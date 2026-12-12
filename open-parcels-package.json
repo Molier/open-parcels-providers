@@ -2,7 +2,7 @@
   "schema": 1,
   "package": "official",
   "name": "Open Parcels official",
-  "version": "1.0.33",
+  "version": "1.0.34",
   "items": [
     {
       "kind": "provider",
@@ -983,6 +983,21 @@
         "i18n/pl.json": "f9b35334815dc14206feb88b9ff13d790c98aadbf093b546a521e372596660d0",
         "open-parcels-provider.json": "84371692f3b4a4d71a72c33e49eedca0a2d7926a7c340e1c228b2d80ccbfa353",
         "provider.mjs": "8cce4b7f1dfb78dac03e27cb2145e27a3a2af5446f125572bbb8c73592e547d7"
+      }
+    },
+    {
+      "kind": "provider",
+      "id": "parcel_scraper",
+      "folder": "providers/parcel_scraper",
+      "files": {
+        "i18n/de.json": "21981bd81fa72ae8d9548ad92da84cfcbbad3e6add8c5cecee2571b48c493fe5",
+        "i18n/es.json": "5967e122820204e551fe326000011d42ea2c608ca1b7060087c4a36fdde56456",
+        "i18n/fr.json": "63c2297d26d013ca77b4a445bca4d2b32d47f033562f5837d424d435d9e8d814",
+        "i18n/it.json": "196ea2b230515ea360835d8cb6eacc0b147b06032167195dcc63f83498a1cc1f",
+        "i18n/nl.json": "9c8cfba125b47976e820aff35972165108a680912c8592784770ed40d340689c",
+        "i18n/pl.json": "02baf82c2648df17de789ac06d5fa1763cc5c3504a8eca42e529bb722028c06e",
+        "open-parcels-provider.json": "337063ff448e52ff736c1161617bc4e39934d580ee80beb15da2dea826b1a3d1",
+        "provider.mjs": "a456fb09eb236a09d90e5a40fdf57b535d8abc891cca33f24e783d3699f088f6"
       }
     },
     {
