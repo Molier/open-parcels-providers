@@ -147,11 +147,6 @@ async function track(context, trackingNumbers) {
     if (response.status === 401) {
       throw new TransientError("The Universal Parcel Scraper refused the token (HTTP 401).");
     }
-    if (response.status === 429) {
-      log.record(asked.slice(0, asked.indexOf(code)), now, trackingNumbers);
-      await context.session.save({ ...state, checked: log.toJSON() });
-      return { snapshots, complete: false, asked: asked.slice(0, asked.indexOf(code)) };
-    }
     if (response.status !== 200) {
       throw new TransientError(`The Universal Parcel Scraper answered HTTP ${response.status}.`);
     }

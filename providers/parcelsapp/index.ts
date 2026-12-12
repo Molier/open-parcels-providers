@@ -146,8 +146,8 @@ async function call(
   if (response.status === 401 || response.status === 403) {
     throw new TransientError(`The Parcels API refused the key (HTTP ${response.status}).`);
   }
-  // 402: the plan's quota is used up; 429: rate limited. Both pass with time.
-  if (response.status === 402 || response.status === 429) {
+  // 402: the plan's quota is used up; passes with the next cycle. (429 is the core's: it pauses.)
+  if (response.status === 402) {
     throw new TransientError(
       `The Parcels API is not taking requests now (HTTP ${response.status}).`,
     );
@@ -198,6 +198,8 @@ async function track(
   const log = RecheckLog.from(state["checked"]);
   const report = unknownReporter(context, "status");
   const snapshots: ParcelSnapshot[] = [];
+  /** Codes answered for this run: the last run's unfinished ones and the ones asked now. */
+  const answered: string[] = [];
   // First what the last run's request finished since.
   const pending = pendingOf(state["pending"]);
   if (pending !== null && now - pending.at < PENDING_MS) {
@@ -206,6 +208,7 @@ async function track(
       const results: Results = new Map();
       readResults(earlier.payload, results);
       const wanted = pending.codes.filter((code) => trackingNumbers.includes(code));
+      answered.push(...wanted);
       snapshots.push(...snapshotsOf(wanted, results, report));
     }
   }
@@ -230,7 +233,7 @@ async function track(
     log.record(asked, now, trackingNumbers);
   }
   await context.session.save({ ...state, checked: log.toJSON(), pending: next });
-  return { snapshots, complete: false, asked };
+  return { snapshots, complete: false, asked: [...new Set([...answered, ...asked])] };
 }
 
 /**

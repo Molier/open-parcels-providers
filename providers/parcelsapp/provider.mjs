@@ -117,7 +117,7 @@ async function call(context, url, body) {
   if (response.status === 401 || response.status === 403) {
     throw new TransientError(`The Parcels API refused the key (HTTP ${response.status}).`);
   }
-  if (response.status === 402 || response.status === 429) {
+  if (response.status === 402) {
     throw new TransientError(
       `The Parcels API is not taking requests now (HTTP ${response.status}).`
     );
@@ -151,6 +151,7 @@ async function track(context, trackingNumbers) {
   const log = RecheckLog2.from(state["checked"]);
   const report = unknownReporter2(context, "status");
   const snapshots = [];
+  const answered = [];
   const pending = pendingOf(state["pending"]);
   if (pending !== null && now - pending.at < PENDING_MS) {
     const earlier = await call(context, new URL(`${API}/${encodeURIComponent(pending.id)}`));
@@ -158,6 +159,7 @@ async function track(context, trackingNumbers) {
       const results = /* @__PURE__ */ new Map();
       readResults(earlier.payload, results);
       const wanted = pending.codes.filter((code) => trackingNumbers.includes(code));
+      answered.push(...wanted);
       snapshots.push(...snapshotsOf(wanted, results, report));
     }
   }
@@ -182,7 +184,7 @@ async function track(context, trackingNumbers) {
     log.record(asked, now, trackingNumbers);
   }
   await context.session.save({ ...state, checked: log.toJSON(), pending: next });
-  return { snapshots, complete: false, asked };
+  return { snapshots, complete: false, asked: [.../* @__PURE__ */ new Set([...answered, ...asked])] };
 }
 var parcelsApp = defineCarrier2({
   id: CARRIER_ID,

@@ -175,16 +175,11 @@ async function track(
     }
     // 404: every source says it does not know the code; 502: no source answered for it (the
     // scraper has none for this number, or they all failed); 400: it needs an input we lack.
-    // None is a broken server: the code is asked again at its next recheck.
+    // None is a broken server: the code is asked again at its next recheck. (A 429 is the core's:
+    // it pauses the host and ends the run.)
     if (response.status === 404 || response.status === 502 || response.status === 400) continue;
     if (response.status === 401) {
       throw new TransientError("The Universal Parcel Scraper refused the token (HTTP 401).");
-    }
-    if (response.status === 429) {
-      // Busy or rate-limited: stop this run, the rest wait for the next.
-      log.record(asked.slice(0, asked.indexOf(code)), now, trackingNumbers);
-      await context.session.save({ ...state, checked: log.toJSON() });
-      return { snapshots, complete: false, asked: asked.slice(0, asked.indexOf(code)) };
     }
     if (response.status !== 200) {
       throw new TransientError(`The Universal Parcel Scraper answered HTTP ${response.status}.`);

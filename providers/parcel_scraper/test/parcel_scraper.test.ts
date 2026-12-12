@@ -82,11 +82,9 @@ describe("Universal Parcel Scraper", () => {
     expect(result.asked).toHaveLength(3);
   });
 
-  it("stops the run when the scraper is busy, keeping the rest for later", async () => {
+  it("leaves a busy scraper alone until it asks to be asked again", async () => {
     const world = new World(parcelScraper, [on(ROUTE, json({ error: "busy" }, 429))]);
-    const result = await world.track([CODE, "ZZ987654321QQ"], CONFIG, SECRET);
-    expect(result.asked).toEqual([]);
-    expect(result.snapshots).toEqual([]);
+    await expect(world.track([CODE, "ZZ987654321QQ"], CONFIG, SECRET)).rejects.toThrow(/slow down/);
   });
 
   it("reads a delivery as delivered at its newest scan", async () => {
