@@ -30,6 +30,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:\\d{24}|J?JD\\d{16}|8YDR\\d{9}|\\d{2}[A-Z]{3}\\d{7}A\\d{3})$"
   }
 }

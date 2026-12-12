@@ -42,6 +42,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:SPX(?:ID|MY|TH|VN)\\d{11}[0-9A-Z]|SPXPH\\d{10,16}[A-Z]?|SPEPH\\d{11}[0-9A-Z]|BR\\d{12}[0-9A-Z](?:SPXLM\\d{8})?|(?:ID|TH)\\d{12}[0-9A-Z]?|(?:MY|VN)\\d{12}[0-9A-Z]|PH\\d{12,14}[A-Z]?)$"
   }
 }

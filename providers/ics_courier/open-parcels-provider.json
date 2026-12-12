@@ -22,6 +22,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:(?:ND|GR)[0-9A-Z]{12}[A-Z]\\d[A-Z]\\d[A-Z]\\d)$"
   }
 }

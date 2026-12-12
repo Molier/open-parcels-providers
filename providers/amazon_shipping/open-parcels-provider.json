@@ -38,6 +38,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:TB[ACM]\\d{12}|(?:UK|GB|FR|IT|ES)\\d{10})$"
   }
 }

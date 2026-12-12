@@ -22,6 +22,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:703-?\\d{3}-?\\d{8}(?:\\d{2})?|\\d{3}-\\d{8}|SK[A-HJ-NP-Z0-9]{5}\\d{2}[A-HJ-NP-Z0-9]{9})$"
   }
 }

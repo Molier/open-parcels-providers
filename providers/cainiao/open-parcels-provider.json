@@ -22,6 +22,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:LP(?:\\d{14}|\\d{17})|CNG\\d{14}|(?:DOFR|CNFR)\\d{13}HD|AP\\d{14}|AECA\\d{14}|CNBR\\d{11}|CNMEX\\d{10}|CNUSUP\\d{11}|CACAINIAO\\d{11}|JNCN\\d{12}|1MCAINIXX\\d{10}|ECSC00AARO\\d{8}|RL[A-Z]{1,2}\\d{8}|PA00\\d{8}|F0{6}\\d{8}|9C\\d{4}[IJ]\\d{6})$"
   }
 }

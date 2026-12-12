@@ -30,6 +30,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:AMZNL\\d{12}|DRNFLY\\d{12}|INTLCM[A-Z]?\\d{8,20}|CRIN\\d{14})$"
   }
 }

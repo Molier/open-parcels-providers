@@ -22,6 +22,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:44\\d{16})$"
   }
 }

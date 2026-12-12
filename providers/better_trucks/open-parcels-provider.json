@@ -22,6 +22,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:BTP[A_][0-9A-Z]{11}|BTS_[0-9A-Z]{10,11})$"
   }
 }

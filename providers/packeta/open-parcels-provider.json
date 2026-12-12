@@ -23,6 +23,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:Z\\d{10}|[1-9]\\d{9})$"
   }
 }

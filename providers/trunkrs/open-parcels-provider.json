@@ -23,6 +23,6 @@
     "home_postcode": true
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:4\\d{8})$"
   }
 }

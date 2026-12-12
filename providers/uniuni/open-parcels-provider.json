@@ -22,6 +22,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:UUS[A-Z0-9]{16}|UUSC\\d{12}|U\\d{15}|UR\\d{17}|BAUNI\\d{15}|UD\\d{14}|4C\\d{9}US|[A-Z]{2}\\d{2}(?:CA|US)A0[A-Z]\\d{9}|JY\\d{2}CA\\d{2}A\\d{9}|N\\d{2}[ET]\\dD\\d{10}|SPRCA\\d{11})$"
   }
 }

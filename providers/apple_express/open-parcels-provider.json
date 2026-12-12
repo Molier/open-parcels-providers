@@ -22,6 +22,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:APPL\\d{13}|102\\d{10}|CACAINIAO\\d{11}|\\d{8,9})$"
   }
 }

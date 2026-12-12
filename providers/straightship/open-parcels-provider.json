@@ -22,6 +22,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^$"
+    "accepts": "^(?:STRTD(?:\\d{9}|\\d{16,17})|STRCA\\d{13}|STSH[A-Z]{2}\\d{11})$"
   }
 }
