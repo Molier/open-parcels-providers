@@ -1,0 +1,9 @@
+{
+  "API key": "Chiave API",
+  "Address": "Indirizzo",
+  "Address of your Universal Parcel Scraper server (parcel-scraper serve), for example http://192.168.1.10:8080": "Indirizzo del tuo server Universal Parcel Scraper (parcel-scraper serve), per esempio http://192.168.1.10:8080",
+  "Allow an address on your own network": "Consenti un indirizzo nella tua rete",
+  "On: the address may be on your own network (a LAN address). Off, such an address is refused.": "Attivo: l’indirizzo può trovarsi nella tua rete (un indirizzo locale). Disattivo, un tale indirizzo viene rifiutato.",
+  "The server's SCRAPER_TOKEN, sent as a bearer token with every request.": "Il SCRAPER_TOKEN del server, inviato come token bearer a ogni richiesta.",
+  "Token": "Token"
+}

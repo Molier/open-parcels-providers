@@ -1,0 +1,9 @@
+{
+  "API key": "Clé d’API",
+  "Address": "Adresse",
+  "Address of your Universal Parcel Scraper server (parcel-scraper serve), for example http://192.168.1.10:8080": "Adresse de votre serveur Universal Parcel Scraper (parcel-scraper serve), par exemple http://192.168.1.10:8080",
+  "Allow an address on your own network": "Autoriser une adresse sur votre propre réseau",
+  "On: the address may be on your own network (a LAN address). Off, such an address is refused.": "Activé : l’adresse peut se trouver sur votre propre réseau (adresse locale). Désactivé, une telle adresse est refusée.",
+  "The server's SCRAPER_TOKEN, sent as a bearer token with every request.": "Le SCRAPER_TOKEN du serveur, envoyé comme jeton bearer avec chaque requête.",
+  "Token": "Jeton"
+}

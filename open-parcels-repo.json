@@ -72,6 +72,7 @@
     { "id": "otto", "kind": "declarative", "folder": "providers/otto" },
     { "id": "paack", "kind": "code", "folder": "providers/paack" },
     { "id": "packeta", "kind": "code", "folder": "providers/packeta" },
+    { "id": "parcel_scraper", "kind": "code", "folder": "providers/parcel_scraper" },
     { "id": "paypal", "kind": "declarative", "folder": "providers/paypal" },
     { "id": "pdn_express", "kind": "code", "folder": "providers/pdn_express" },
     { "id": "planzer", "kind": "code", "folder": "providers/planzer" },
