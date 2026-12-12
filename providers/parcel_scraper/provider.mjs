@@ -107,6 +107,26 @@ function trackUrl(base) {
   const root = base.endsWith("/") ? base : `${base}/`;
   return new URL("v1/track", root);
 }
+function ask(context, input) {
+  return context.http.request(trackUrl(context.config.url), {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      authorization: `Bearer ${context.secret.token}`
+    },
+    body: JSON.stringify({ ...input, budgetMs: BUDGET_MS }),
+    timeoutMs: BUDGET_MS + 15e3
+  });
+}
+function needsPostcode(response) {
+  try {
+    const payload = JSON.parse(response.body);
+    return isObject2(payload) && text(payload["field"]) === "postcode";
+  } catch {
+    return false;
+  }
+}
 async function track(context, trackingNumbers) {
   const now = context.clock.now().getTime();
   const state = sessionObject2(context.session);
@@ -115,19 +135,22 @@ async function track(context, trackingNumbers) {
   const report = unknownReporter2(context, "stage");
   const snapshots = [];
   for (const code of asked) {
-    const response = await context.http.request(trackUrl(context.config.url), {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        "content-type": "application/json",
-        authorization: `Bearer ${context.secret.token}`
-      },
-      body: JSON.stringify({ number: code, budgetMs: BUDGET_MS }),
-      timeoutMs: BUDGET_MS + 15e3
-    });
-    if (response.status === 404 || response.status === 400) continue;
+    let response = await ask(context, { number: code });
+    if (response.status === 400 && context.home && needsPostcode(response)) {
+      response = await ask(context, {
+        number: code,
+        postcode: context.home.postcode,
+        postcodeCountry: context.home.country
+      });
+    }
+    if (response.status === 404 || response.status === 502 || response.status === 400) continue;
     if (response.status === 401) {
       throw new TransientError("The Universal Parcel Scraper refused the token (HTTP 401).");
+    }
+    if (response.status === 429) {
+      log.record(asked.slice(0, asked.indexOf(code)), now, trackingNumbers);
+      await context.session.save({ ...state, checked: log.toJSON() });
+      return { snapshots, complete: false, asked: asked.slice(0, asked.indexOf(code)) };
     }
     if (response.status !== 200) {
       throw new TransientError(`The Universal Parcel Scraper answered HTTP ${response.status}.`);

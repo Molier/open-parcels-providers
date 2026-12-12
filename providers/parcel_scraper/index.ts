@@ -128,6 +128,30 @@ function trackUrl(base: string): URL {
   return new URL("v1/track", root);
 }
 
+/** One `POST /v1/track`; the scraper finds the carrier itself. */
+function ask(context: ProviderContext<Config, Secret>, input: Record<string, unknown>) {
+  return context.http.request(trackUrl(context.config.url), {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      authorization: `Bearer ${context.secret.token}`,
+    },
+    body: JSON.stringify({ ...input, budgetMs: BUDGET_MS }),
+    timeoutMs: BUDGET_MS + 15_000,
+  });
+}
+
+/** Whether a 400 names the postcode as the input the carrier needs. */
+function needsPostcode(response: { readonly body: string }): boolean {
+  try {
+    const payload: unknown = JSON.parse(response.body);
+    return isObject(payload) && text(payload["field"]) === "postcode";
+  } catch {
+    return false;
+  }
+}
+
 async function track(
   context: ProviderContext<Config, Secret>,
   trackingNumbers: readonly string[],
@@ -139,21 +163,28 @@ async function track(
   const report = unknownReporter(context, "stage");
   const snapshots: ParcelSnapshot[] = [];
   for (const code of asked) {
-    // The scraper finds the carrier itself; it is a fallback for parcels no carrier here follows.
-    const response = await context.http.request(trackUrl(context.config.url), {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        "content-type": "application/json",
-        authorization: `Bearer ${context.secret.token}`,
-      },
-      body: JSON.stringify({ number: code, budgetMs: BUDGET_MS }),
-      timeoutMs: BUDGET_MS + 15_000,
-    });
-    // 404: no source knows the code; 400: the carrier needs an input we do not have (a postcode).
-    if (response.status === 404 || response.status === 400) continue;
+    let response = await ask(context, { number: code });
+    // A carrier that needs the recipient's postcode names it (400, field `postcode`): ask once
+    // more with Home's, never before, so the postcode goes only where it is needed.
+    if (response.status === 400 && context.home && needsPostcode(response)) {
+      response = await ask(context, {
+        number: code,
+        postcode: context.home.postcode,
+        postcodeCountry: context.home.country,
+      });
+    }
+    // 404: every source says it does not know the code; 502: no source answered for it (the
+    // scraper has none for this number, or they all failed); 400: it needs an input we lack.
+    // None is a broken server: the code is asked again at its next recheck.
+    if (response.status === 404 || response.status === 502 || response.status === 400) continue;
     if (response.status === 401) {
       throw new TransientError("The Universal Parcel Scraper refused the token (HTTP 401).");
+    }
+    if (response.status === 429) {
+      // Busy or rate-limited: stop this run, the rest wait for the next.
+      log.record(asked.slice(0, asked.indexOf(code)), now, trackingNumbers);
+      await context.session.save({ ...state, checked: log.toJSON() });
+      return { snapshots, complete: false, asked: asked.slice(0, asked.indexOf(code)) };
     }
     if (response.status !== 200) {
       throw new TransientError(`The Universal Parcel Scraper answered HTTP ${response.status}.`);

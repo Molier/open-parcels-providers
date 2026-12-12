@@ -68,15 +68,24 @@ describe("Universal Parcel Scraper", () => {
     ]);
   });
 
-  it("files nothing for a code no source knows, or one that needs a postcode", async () => {
+  it("files nothing, and does not fail, for a code no source knows, answers or can take", async () => {
     const world = new World(parcelScraper, [
       on(
         ROUTE,
         json({ error: "not_found" }, 404),
+        json({ error: "No enabled source returned tracking history", attempts: [] }, 502),
         json({ error: "postcode", field: "postcode" }, 400),
       ),
     ]);
+    const result = await world.track([CODE, "ZZ987654321QQ", "YY111111111ZZ"], CONFIG, SECRET);
+    expect(result.snapshots).toEqual([]);
+    expect(result.asked).toHaveLength(3);
+  });
+
+  it("stops the run when the scraper is busy, keeping the rest for later", async () => {
+    const world = new World(parcelScraper, [on(ROUTE, json({ error: "busy" }, 429))]);
     const result = await world.track([CODE, "ZZ987654321QQ"], CONFIG, SECRET);
+    expect(result.asked).toEqual([]);
     expect(result.snapshots).toEqual([]);
   });
 
