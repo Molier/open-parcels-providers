@@ -88,6 +88,7 @@ var asArray2 = server.asArray;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var isOAuthRefusal = server.isOAuthRefusal;
 var isObject2 = server.isObject;
@@ -374,6 +375,23 @@ async function fetchPostnordAccount(context, secret) {
   return { snapshots, complete: true };
 }
 
+// providers/postnord/check-digits.ts
+var FORMATS = [
+  // S10 (DK)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>DK)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  },
+  // S10 (SE)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>SE)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/postnord/index.ts
 var HOST = "api2.postnord.com";
 var API = `https://${HOST}/rest/shipment/v5/trackandtrace/recipientview`;
@@ -416,6 +434,7 @@ function track(context, barcodes) {
 }
 var postnord = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: [accountSignIn(), { type: "none", kinds: ["tracking"] }],

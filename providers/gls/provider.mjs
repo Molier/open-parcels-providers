@@ -40,6 +40,7 @@ var asArray2 = server.asArray;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var echoRef2 = server.echoRef;
 var epoch = server.epoch;
@@ -913,6 +914,25 @@ function plSnapshot(raw, barcode, report) {
   });
 }
 
+// providers/gls/check-digits.ts
+var FORMATS = [
+  // GLS (12)
+  {
+    pattern: /^(?<SerialNumber>([0-9]){11})(?<CheckDigit>[0-9])$/u,
+    checksum: {
+      name: "mod10",
+      modulo: 10,
+      evens_multiplier: 1,
+      odds_multiplier: 3,
+      reverse: false
+    },
+    prepend: { when: /^[0-9]/u, digits: "1" }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/gls/index.ts
 var BARCODE_PATTERN = carrierPattern2("gls");
 var POSTCODE = postcodeSchema({ pattern: /^[A-Za-z0-9 -]{3,10}$/ });
@@ -998,6 +1018,7 @@ async function track(context, barcodes) {
 var paced = { intervalMs: 5e3, burst: 2 };
 var gls = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

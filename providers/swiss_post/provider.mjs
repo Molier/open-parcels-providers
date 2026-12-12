@@ -80,6 +80,7 @@ var UnexpectedResponseError = server.UnexpectedResponseError;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var isOAuthRefusal = server.isOAuthRefusal;
 var isObject2 = server.isObject;
@@ -469,6 +470,18 @@ var TrackerSession = class _TrackerSession {
   }
 };
 
+// providers/swiss_post/check-digits.ts
+var FORMATS = [
+  // S10 (CH)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>CH)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/swiss_post/index.ts
 var CODE_PATTERN = carrierPattern2("swiss_post");
 var TEXTS_TTL_MS = 24 * 60 * 60 * 1e3;
@@ -549,6 +562,7 @@ function resetWordingCache() {
 }
 var swissPost = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: [accountSignIn(), { type: "none", kinds: ["tracking"] }],

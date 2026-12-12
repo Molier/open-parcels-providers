@@ -23,6 +23,7 @@ var TransientError = server.TransientError;
 var UnexpectedResponseError = server.UnexpectedResponseError;
 var asObject2 = server.asObject;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var echoRef2 = server.echoRef;
 var isObject2 = server.isObject;
@@ -190,6 +191,18 @@ function trackingSnapshot(raw, barcode, report) {
   });
 }
 
+// providers/oesterreichische_post/check-digits.ts
+var FORMATS = [
+  // S10 (AT)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>AT)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/oesterreichische_post/index.ts
 var configSchema = z2.looseObject({
   /** Language of event texts and place names; the carrier knows only German and English. */
@@ -208,6 +221,7 @@ function track(context, barcodes) {
 }
 var oesterreichischePost = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

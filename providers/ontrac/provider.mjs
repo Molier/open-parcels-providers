@@ -45,6 +45,7 @@ var TransientError = server.TransientError;
 var UnexpectedResponseError = server.UnexpectedResponseError;
 var asObject2 = server.asObject;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var echoRef2 = server.echoRef;
 var isObject2 = server.isObject;
@@ -165,6 +166,37 @@ function withoutPersonalData(raw) {
   return Object.fromEntries(Object.entries(raw).filter(([key]) => !PERSONAL_KEYS.has(key)));
 }
 
+// providers/ontrac/check-digits.ts
+var FORMATS = [
+  // OnTrac
+  {
+    pattern: /^C(?<SerialNumber>([0-9]){13})(?<CheckDigit>[0-9])$/u,
+    checksum: {
+      name: "mod10",
+      modulo: 10,
+      evens_multiplier: 1,
+      odds_multiplier: 2,
+      reverse: false
+    },
+    prepend: { when: /^(?!4).+$/u, digits: "4" }
+  },
+  // OnTrac D
+  {
+    pattern: /^D(?<SerialNumber>([0-9]){13})(?<CheckDigit>[0-9])$/u,
+    checksum: {
+      name: "mod10",
+      modulo: 10,
+      evens_multiplier: 1,
+      odds_multiplier: 2,
+      reverse: false
+    },
+    prepend: { when: /^(?!5).+$/u, digits: "5" }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/ontrac/index.ts
 var configSchema = z2.looseObject({});
 var secretSchema = z2.null();
@@ -179,6 +211,7 @@ function track(context, barcodes) {
 }
 var ontrac = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

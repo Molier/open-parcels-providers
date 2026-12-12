@@ -22,6 +22,7 @@ import {
 } from "../../provider/api.js";
 import { FedExSession, HOST } from "./api.js";
 import { FEDEX_EMAIL_RULES } from "./email-rules.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const CARRIER_ID = "fedex";
 
@@ -118,6 +119,7 @@ async function track(context: ProviderContext<unknown, Secret>, barcodes: readon
 /** FedEx: the official Track API, with the user's own developer API key. */
 export const fedex = defineCarrier<unknown, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   emailRules: FEDEX_EMAIL_RULES,
   configSchema: z.looseObject({}),
   secretSchema,

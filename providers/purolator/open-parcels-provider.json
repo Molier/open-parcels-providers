@@ -20,5 +20,8 @@
     "secrets": [],
     "session": false,
     "user_agent": true
+  },
+  "tracking": {
+    "accepts": "^(?:(?:([A-Z]){3}([0-9]){9})|(?:[0-5]([0-9]){10})(?:[0-9]))$"
   }
 }

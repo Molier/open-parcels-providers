@@ -25,5 +25,8 @@
   },
   "email": {
     "from_domains": [".evri.com", ".myhermes.co.uk"]
+  },
+  "tracking": {
+    "accepts": "^$"
   }
 }

@@ -14,6 +14,7 @@ import {
   trackBatches,
 } from "../../provider/api.js";
 import { CARRIER_ID, resultSnapshot, STRINGS } from "./parse.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const HOST = "api.posta.sk";
 /** The documented cap on codes per request. */
@@ -74,6 +75,7 @@ function track(context: ProviderContext<Config, null>, barcodes: readonly string
 
 export const slovenskaPosta = defineCarrier<Config, null>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

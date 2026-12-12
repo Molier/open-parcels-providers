@@ -13,6 +13,7 @@ import { readAccount } from "./account.js";
 import { TokenKeeper } from "./auth.js";
 import { CARRIER_ID, scanSnapshot } from "./scans.js";
 import { API_BASE, API_HOST, AUTH_HOST, getJson, parcelOf, resultOf, text } from "./shared.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const BARCODE = carrierPattern("posta_slovenije");
 
@@ -79,6 +80,7 @@ async function fetchAccount(context: ProviderContext<Config, Secret>) {
 /** Pošta Slovenije: the public lookup and the MojaPošta account. */
 export const postaSlovenije = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: [

@@ -68,6 +68,7 @@ var UnexpectedResponseError = server.UnexpectedResponseError;
 var asArray2 = server.asArray;
 var asObject2 = server.asObject;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
@@ -136,6 +137,18 @@ function resultSnapshot(raw, barcode, report) {
   });
 }
 
+// providers/slovenska_posta/check-digits.ts
+var FORMATS = [
+  // S10 (SK)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>SK)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/slovenska_posta/index.ts
 var HOST = "api.posta.sk";
 var BATCH_SIZE = 100;
@@ -184,6 +197,7 @@ function track(context, barcodes) {
 }
 var slovenskaPosta = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

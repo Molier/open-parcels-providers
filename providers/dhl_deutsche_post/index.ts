@@ -14,6 +14,7 @@ import { DEUTSCHE_POST_EMAIL_RULES } from "./post-email-rules.js";
 import { isDeutschePostCode } from "./post-formats.js";
 import { trackCodes as trackLetters } from "./post-tracking.js";
 import { trackCodes } from "./tracking.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 /**
  * Sign-in data. A German account connection stores the refresh token from the pasted-link sign-in, a
@@ -77,6 +78,7 @@ type Config = z.infer<typeof configSchema>;
  */
 export const dhlDeutschePost = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   emailRules: [...DHL_EMAIL_RULES, ...DEUTSCHE_POST_EMAIL_RULES],

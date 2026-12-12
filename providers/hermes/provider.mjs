@@ -27,6 +27,7 @@ var asArray2 = server.asArray;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var echoRef2 = server.echoRef;
 var expectStatus2 = server.expectStatus;
@@ -472,6 +473,24 @@ function trackingSnapshot(raw, barcode, report) {
   });
 }
 
+// providers/hermes/check-digits.ts
+var FORMATS = [
+  // Hermes (14)
+  {
+    pattern: /^(?<SerialNumber>([0-9]){13})(?<CheckDigit>[0-9])$/u,
+    checksum: {
+      name: "mod10",
+      modulo: 10,
+      evens_multiplier: 3,
+      odds_multiplier: 1,
+      reverse: false
+    }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/hermes/index.ts
 var FORECAST_CONCURRENCY = 2;
 var FORECAST_LIMIT = 20;
@@ -530,6 +549,7 @@ function track(context, barcodes) {
 }
 var hermes = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   emailRules: HERMES_EMAIL_RULES,

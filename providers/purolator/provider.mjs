@@ -48,6 +48,7 @@ var asArray2 = server.asArray;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
@@ -60,6 +61,18 @@ var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
+
+// providers/purolator/check-digits.ts
+var FORMATS = [
+  // Purolator (12)
+  {
+    pattern: /^(?<SerialNumber>[0-5]([0-9]){10})(?<CheckDigit>[0-9])$/u,
+    checksum: { name: "luhn" }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
 
 // providers/purolator/index.ts
 var CARRIER_ID = "purolator";
@@ -180,6 +193,7 @@ async function track(context, barcodes) {
 }
 var purolator = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema: z2.null(),
   signIn: { type: "none" },

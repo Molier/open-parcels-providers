@@ -24,6 +24,7 @@ import {
   type SnapshotEvent,
   rulesTrackingUrl,
 } from "../../provider/api.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const CARRIER_ID = "correos";
 const HOST = "localizador.correos.es";
@@ -123,6 +124,7 @@ async function track(context: ProviderContext<Config, Secret>, barcodes: readonl
 
 export const correos = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

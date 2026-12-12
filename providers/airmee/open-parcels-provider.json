@@ -20,5 +20,8 @@
     "secrets": ["api_key", "token"],
     "session": true,
     "user_agent": false
+  },
+  "tracking": {
+    "accepts": "^$"
   }
 }

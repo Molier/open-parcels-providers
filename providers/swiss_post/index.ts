@@ -14,6 +14,7 @@ import {
 import { accountSignIn, APP_HOST, fetchSwissPostAccount, LOGIN_HOST } from "./account.js";
 import { CARRIER_ID, shipmentSnapshot } from "./parse.js";
 import { HOST, LABEL, TrackerSession } from "./session.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const CODE_PATTERN = carrierPattern("swiss_post");
 /** The wording table is the same for every parcel, about 130 KB; refreshed once a day. */
@@ -128,6 +129,7 @@ export function resetWordingCache(): void {
 
 export const swissPost = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: [accountSignIn<Config>(), { type: "none", kinds: ["tracking"] }],

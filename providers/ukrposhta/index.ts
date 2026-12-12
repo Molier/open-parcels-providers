@@ -24,6 +24,7 @@ import {
   text,
   type Json,
 } from "../../provider/api.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const CARRIER_ID = "ukrposhta";
 const API_HOST = "www.ukrposhta.ua";
@@ -155,6 +156,7 @@ function track(context: ProviderContext<Config, Secret>, barcodes: readonly stri
 
 export const ukrposhta = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

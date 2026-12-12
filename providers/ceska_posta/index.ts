@@ -32,6 +32,7 @@ import {
   ZONE,
   type CpEvent,
 } from "./events.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const CARRIER_ID = "ceska_posta";
 const HISTORY_HOST = "b2c.cpost.cz";
@@ -178,6 +179,7 @@ function track(context: ProviderContext<Config, Secret>, barcodes: readonly stri
 
 export const ceskaPosta = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

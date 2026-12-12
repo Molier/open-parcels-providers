@@ -26,6 +26,7 @@ import {
   type ProviderHttp,
   type SnapshotEvent,
 } from "../../provider/api.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const CARRIER_ID = "purolator";
 const HOST = "public-tracking.purolator.com";
@@ -170,6 +171,7 @@ async function track(context: ProviderContext<Config, null>, barcodes: readonly 
 /** Purolator (Canada): the public tracking website's lookup, by tracking number. */
 export const purolator = defineCarrier<Config, null>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema: z.null(),
   signIn: { type: "none" },

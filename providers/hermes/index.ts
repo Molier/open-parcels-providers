@@ -20,6 +20,7 @@ import {
   readForecast,
   trackingSnapshot,
 } from "./tracking.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 /** Public lookups run at most this many at a time while an account run adds forecasts. */
 const FORECAST_CONCURRENCY = 2;
@@ -113,6 +114,7 @@ function track(context: ProviderContext<Config, Secret>, barcodes: readonly stri
 
 export const hermes = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   emailRules: HERMES_EMAIL_RULES,

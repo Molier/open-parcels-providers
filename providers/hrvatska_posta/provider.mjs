@@ -142,6 +142,7 @@ import { z } from "zod";
 // open-parcels-api:api
 var UnexpectedResponseError = server.UnexpectedResponseError;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var cleanText2 = server.cleanText;
 var defineCarrier2 = server.defineCarrier;
 var expectStatus2 = server.expectStatus;
@@ -492,6 +493,18 @@ function trackingSnapshot(page, report) {
   });
 }
 
+// providers/hrvatska_posta/check-digits.ts
+var FORMATS = [
+  // S10 (HR)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>HR)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/hrvatska_posta/index.ts
 var configSchema = z2.looseObject({});
 var secretSchema = z2.null();
@@ -506,6 +519,7 @@ async function track(context, barcodes) {
 }
 var hrvatskaPosta = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

@@ -7,6 +7,7 @@ import {
   TRACKING_HOST,
   trackingSnapshot,
 } from "./tracking.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const configSchema = z.looseObject({});
 type Config = z.infer<typeof configSchema>;
@@ -27,6 +28,7 @@ async function track(context: ProviderContext<Config, Secret>, barcodes: readonl
 
 export const magyarPosta = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

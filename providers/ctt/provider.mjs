@@ -25,6 +25,7 @@ var asArray2 = server.asArray;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var expectStatus2 = server.expectStatus;
 var isObject2 = server.isObject;
@@ -240,6 +241,18 @@ async function lookUpPortal(http, code) {
   return null;
 }
 
+// providers/ctt/check-digits.ts
+var FORMATS = [
+  // S10 (PT)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>PT)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/ctt/index.ts
 var CARRIER_ID = "ctt";
 var PLAUSIBLE = carrierPattern2("ctt");
@@ -303,6 +316,7 @@ async function track(context, barcodes) {
 }
 var ctt = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

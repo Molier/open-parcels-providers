@@ -28,5 +28,8 @@
     "secrets": [],
     "session": false,
     "user_agent": false
+  },
+  "tracking": {
+    "accepts": "^$"
   }
 }

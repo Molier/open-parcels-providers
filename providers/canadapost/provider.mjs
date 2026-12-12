@@ -26,6 +26,7 @@ var asArray2 = server.asArray;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var isOAuthRefusalBody2 = server.isOAuthRefusalBody;
 var isObject2 = server.isObject;
@@ -406,6 +407,29 @@ function toSnapshot(detail, pin, options2, report) {
   });
 }
 
+// providers/canadapost/check-digits.ts
+var FORMATS = [
+  // Canada Post (16)
+  {
+    pattern: /^(?<SerialNumber>(?<OriginId>([0-9]){7})([0-9]){8})(?<CheckDigit>[0-9])$/u,
+    checksum: {
+      name: "mod10",
+      modulo: 10,
+      evens_multiplier: 3,
+      odds_multiplier: 1,
+      reverse: false
+    }
+  },
+  // S10 (CA)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>CA)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/canadapost/index.ts
 var configSchema = z3.looseObject({
   /** Zone for dates Canada Post gives without an offset (the delivery day). */
@@ -464,6 +488,7 @@ async function fetchAccount(context) {
 }
 var canadapost = defineCarrier2({
   id: CARRIER_ID2,
+  checkTrackingNumber,
   emailRules: CANADAPOST_EMAIL_RULES,
   configSchema,
   secretSchema,

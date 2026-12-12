@@ -24,6 +24,7 @@ var UnexpectedResponseError = server.UnexpectedResponseError;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var expectStatus2 = server.expectStatus;
 var isObject2 = server.isObject;
@@ -99,6 +100,18 @@ function toSnapshot(raw, barcode, report) {
   });
 }
 
+// providers/la_poste/check-digits.ts
+var FORMATS = [
+  // S10 (FR)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>FR)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/la_poste/index.ts
 var API_HOST = "www.laposte.fr";
 var BARCODE_PATTERN = carrierPattern2("la_poste");
@@ -145,6 +158,7 @@ async function track(context, barcodes) {
 }
 var laposte = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

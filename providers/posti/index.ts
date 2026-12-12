@@ -17,6 +17,7 @@ import {
   PostiTracking,
   trackingSnapshot,
 } from "./tracking.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const BARCODE = carrierPattern("posti");
 
@@ -46,6 +47,7 @@ function track(context: ProviderContext<Config, Secret>, barcodes: readonly stri
 /** Posti (Finland): public tracking on a throwaway anonymous token, and the OmaPosti account. */
 export const posti = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: [bankSignIn<Config>(), { type: "none", kinds: ["tracking"] }],

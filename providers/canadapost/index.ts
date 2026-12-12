@@ -20,6 +20,7 @@ import {
   TRACKING_HOST,
   type Options,
 } from "./tracking.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const configSchema = z.looseObject({
   /** Zone for dates Canada Post gives without an offset (the delivery day). */
@@ -96,6 +97,7 @@ async function fetchAccount(context: ProviderContext<Config, Secret>) {
 
 export const canadapost = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   emailRules: CANADAPOST_EMAIL_RULES,
   configSchema,
   secretSchema,

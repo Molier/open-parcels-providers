@@ -15,6 +15,7 @@ import {
   type ProviderHttp,
 } from "../../provider/api.js";
 import { CARRIER_ID, toSnapshot } from "./parse.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const API_HOST = "www.laposte.fr";
 const BARCODE_PATTERN = carrierPattern("la_poste");
@@ -76,6 +77,7 @@ async function track(context: ProviderContext<Config, Secret>, barcodes: readonl
 
 export const laposte = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

@@ -26,6 +26,7 @@ import {
 } from "../../provider/api.js";
 import { ACCOUNT_HOST, fetchBpostAccount, type Credentials } from "./account.js";
 import { stepStatus } from "./status.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const CARRIER_ID = "bpost";
 const HOST = "track.bpost.cloud";
@@ -180,6 +181,7 @@ type Secret = Credentials | null;
 
 export const bpost = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: [

@@ -26,6 +26,7 @@ var asArray2 = server.asArray;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
@@ -378,6 +379,18 @@ var TokenKeeper = class {
   }
 };
 
+// providers/posta_slovenije/check-digits.ts
+var FORMATS = [
+  // S10 (SI)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>SI)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/posta_slovenije/index.ts
 var BARCODE = carrierPattern2("posta_slovenije");
 var configSchema = z3.object({});
@@ -428,6 +441,7 @@ async function fetchAccount(context) {
 }
 var postaSlovenije = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: [

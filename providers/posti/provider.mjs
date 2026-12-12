@@ -26,6 +26,7 @@ var UnexpectedResponseError = server.UnexpectedResponseError;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var cleanText2 = server.cleanText;
 var defineCarrier2 = server.defineCarrier;
 var isOAuthRefusal = server.isOAuthRefusal;
@@ -784,6 +785,18 @@ function bankSignIn() {
   };
 }
 
+// providers/posti/check-digits.ts
+var FORMATS = [
+  // S10 (FI)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>FI)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/posti/index.ts
 var BARCODE = carrierPattern2("posti");
 var configSchema = z4.object({});
@@ -804,6 +817,7 @@ function track(context, barcodes) {
 }
 var posti = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: [bankSignIn(), { type: "none", kinds: ["tracking"] }],

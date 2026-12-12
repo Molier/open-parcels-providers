@@ -26,6 +26,7 @@ var TransientError = server.TransientError;
 var UnexpectedResponseError = server.UnexpectedResponseError;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var restoreJar2 = server.restoreJar;
 var rulesStatus2 = server.rulesStatus;
@@ -884,6 +885,23 @@ async function trackDe(context, barcodes) {
   });
 }
 
+// providers/dpd/check-digits.ts
+var FORMATS = [
+  // DPD (28)
+  {
+    pattern: /^(?<SerialNumber>(?<DestinationZip>([0-9]){7})([0-9]){14}(?<ServiceType>([0-9]){3})(?<CountryCode>([0-9]){3}))(?<CheckDigit>[0-9A-Z])$/u,
+    checksum: { name: "mod_37_36", modulo: 36, alphabet: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ" }
+  },
+  // DPD (14)
+  {
+    pattern: /^(?<SerialNumber>([0-9]){14})(?<CheckDigit>[0-9A-Z])$/u,
+    checksum: { name: "mod_37_36", modulo: 36, alphabet: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ" }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/dpd/index.ts
 var configSchema = z4.object({
   /**
@@ -902,6 +920,7 @@ var secretSchema = z4.object({
 var ACCOUNT_LIMIT = { intervalMs: 4e3, burst: 2 };
 var dpd = defineCarrier2({
   id: "dpd",
+  checkTrackingNumber,
   emailRules: DPD_EMAIL_RULES,
   configSchema,
   secretSchema,

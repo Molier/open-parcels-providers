@@ -21,5 +21,8 @@
     "session": true,
     "user_agent": false,
     "home_postcode": true
+  },
+  "tracking": {
+    "accepts": ".*"
   }
 }

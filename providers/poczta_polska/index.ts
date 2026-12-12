@@ -22,6 +22,7 @@ import {
   trackEach,
 } from "../../provider/api.js";
 import { codeStatus } from "./status.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const CARRIER_ID = "poczta_polska";
 const ZONE = "Europe/Warsaw";
@@ -176,6 +177,7 @@ function track(context: ProviderContext<Config, Secret>, barcodes: readonly stri
 /** Poczta Polska: the public tracking behind the e-monitoring portal. */
 export const pocztaPolska = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

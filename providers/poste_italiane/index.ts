@@ -19,6 +19,7 @@ import {
   trackEach,
 } from "../../provider/api.js";
 import { estimateDay, isPickupSentence, sentenceStatus } from "./status.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 /** Poste Italiane's fields are strings; a number in one is not taken as text. */
 const text = (value: unknown): string | null => kitText(value, { numbers: false });
@@ -138,6 +139,7 @@ function track(context: ProviderContext<Config, Secret>, barcodes: readonly stri
 /** Poste Italiane: the public "Dove e quando" tracking. */
 export const posteItaliane = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

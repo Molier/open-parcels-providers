@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineCarrier, type ProviderContext, trackEach } from "../../provider/api.js";
 import { CARRIER_ID, TRACKING_HOST } from "./shared.js";
 import { BARCODE_PATTERN, lookUp, trackingSnapshot } from "./tracking.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const configSchema = z.looseObject({});
 type Config = z.infer<typeof configSchema>;
@@ -23,6 +24,7 @@ function track(context: ProviderContext<Config, Secret>, barcodes: readonly stri
 
 export const nzPost = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

@@ -22,6 +22,7 @@ import {
 } from "../../provider/api.js";
 import { EXPRESS_HOST, expressSnapshot, isExpressCode, lookUpExpress } from "./express.js";
 import { lookUpPortal, PORTAL_HOST } from "./portal.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const CARRIER_ID = "ctt";
 const PLAUSIBLE = carrierPattern("ctt");
@@ -108,6 +109,7 @@ async function track(context: ProviderContext<Config, Secret>, barcodes: readonl
 
 export const ctt = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

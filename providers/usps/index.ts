@@ -16,6 +16,7 @@ import { API_HOST, UspsClient } from "./client.js";
 import { USPS_EMAIL_RULES } from "./email-rules.js";
 import { fetchInformed, INFORMED_API_HOST } from "./informed.js";
 import { informedSignIn } from "./journey.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 /** Offset-less timestamps are the carrier's local time; numbers are epoch ms. */
 const LOCAL_TIME = { naive: { zone: "America/New_York" }, epoch: "ms" } as const;
@@ -127,6 +128,7 @@ async function track(context: ProviderContext<Config, Secret>, barcodes: readonl
 
 export const usps = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   emailRules: USPS_EMAIL_RULES,
   configSchema,
   secretSchema,

@@ -90,6 +90,7 @@ var UnexpectedResponseError = server.UnexpectedResponseError;
 var asArray2 = server.asArray;
 var asObject2 = server.asObject;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var dayWindow2 = server.dayWindow;
 var defineCarrier2 = server.defineCarrier;
 var isObject2 = server.isObject;
@@ -174,6 +175,18 @@ function buildHistory(events) {
     }
   }
   return newestFirst2(history);
+}
+
+// providers/ceska_posta/check-digits.ts
+var FORMATS = [
+  // S10 (CZ)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>CZ)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
 }
 
 // providers/ceska_posta/index.ts
@@ -277,6 +290,7 @@ function track(context, barcodes) {
 }
 var ceskaPosta = defineCarrier2({
   id: CARRIER_ID2,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

@@ -21,6 +21,7 @@ import {
   type ProviderHttp,
   type SnapshotEvent,
 } from "../../provider/api.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const CARRIER_ID = "posta_srbije";
 const HOST = "api.posta.rs";
@@ -222,6 +223,7 @@ async function track(context: ProviderContext<Config, null>, barcodes: readonly 
 /** Pošta Srbije (Serbia): the item tracking its app uses, by tracking number. */
 export const postaSrbije = defineCarrier<Config, null>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema: z.null(),
   signIn: { type: "none" },

@@ -27,5 +27,8 @@
   },
   "email": {
     "from_domains": [".canadapost.postescanada.ca"]
+  },
+  "tracking": {
+    "accepts": "^(?:(?:(?:([0-9]){7})([0-9]){8})(?:[0-9])|(?:([A-Z]){2})(?:([0-9]){8})(?:([0-9]))(?:CA))$"
   }
 }

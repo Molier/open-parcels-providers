@@ -61,6 +61,7 @@ var asArray2 = server.asArray;
 var asObject2 = server.asObject;
 var carrierKey2 = server.carrierKey;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
@@ -328,6 +329,18 @@ async function fetchBpostAccount(context) {
   return { snapshots, complete: false };
 }
 
+// providers/bpost/check-digits.ts
+var FORMATS = [
+  // S10 (BE)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>BE)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/bpost/index.ts
 var CARRIER_ID2 = "bpost";
 var HOST = "track.bpost.cloud";
@@ -437,6 +450,7 @@ var secretSchema = z3.object({
 }).nullable();
 var bpost = defineCarrier2({
   id: CARRIER_ID2,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: [

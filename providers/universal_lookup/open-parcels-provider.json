@@ -20,5 +20,8 @@
     "secrets": [],
     "session": true,
     "user_agent": false
+  },
+  "tracking": {
+    "accepts": ".*"
   }
 }

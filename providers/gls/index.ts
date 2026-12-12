@@ -17,6 +17,7 @@ import { CA_HOST, caSnapshot, lookUpCa, lookUpUs, US_HOST, usSnapshot } from "./
 import { lookUpNl, nlSnapshot } from "./nl.js";
 import { lookUpPl, PL_HOST, plSnapshot } from "./pl.js";
 import { CARRIER_ID, COUNTRIES, GROUP_COUNTRIES, NL_HOST, type NationalCountry } from "./shared.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 /** GLS parcel numbers: digits, or short letter-and-digit references. Anything else is never sent. */
 const BARCODE_PATTERN = carrierPattern("gls");
@@ -134,6 +135,7 @@ const paced = { intervalMs: 5_000, burst: 2 };
 
 export const gls = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

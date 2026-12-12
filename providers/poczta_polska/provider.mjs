@@ -23,6 +23,7 @@ var TransientError = server.TransientError;
 var UnexpectedResponseError = server.UnexpectedResponseError;
 var asObject2 = server.asObject;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var echoRef2 = server.echoRef;
 var isObject2 = server.isObject;
@@ -39,6 +40,18 @@ var trackEach2 = server.trackEach;
 // providers/poczta_polska/status.ts
 function codeStatus(code) {
   return ruleStatus2("poczta_polska", code);
+}
+
+// providers/poczta_polska/check-digits.ts
+var FORMATS = [
+  // S10 (PL)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>PL)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
 }
 
 // providers/poczta_polska/index.ts
@@ -158,6 +171,7 @@ function track(context, barcodes) {
 }
 var pocztaPolska = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

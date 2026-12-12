@@ -10,6 +10,7 @@ import {
   PUBLIC_HOST,
 } from "./keys.js";
 import { trackCodes } from "./tracking.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 /**
  * Optional: the user's own UPS developer app (client id and secret), for UPS's official Tracking
@@ -29,6 +30,7 @@ const secretSchema = z
  */
 export const ups = defineCarrier({
   id: "ups",
+  checkTrackingNumber,
   emailRules: UPS_EMAIL_RULES,
   configSchema: z.looseObject({
     /** The locale sent to UPS. It only changes display texts; the mapped keys do not depend on it. */

@@ -21,6 +21,7 @@ import { z } from "zod";
 // open-parcels-api:api
 var TransientError = server.TransientError;
 var carrierPattern2 = server.carrierPattern;
+var checkDigits2 = server.checkDigits;
 var defineCarrier2 = server.defineCarrier;
 var echoRef2 = server.echoRef;
 var isObject2 = server.isObject;
@@ -120,6 +121,18 @@ function trackingSnapshot(raw, barcode, report) {
   });
 }
 
+// providers/nz_post/check-digits.ts
+var FORMATS = [
+  // S10 (NZ)
+  {
+    pattern: /^(?<ServiceType>([A-Z]){2})(?<SerialNumber>([0-9]){8})(?<CheckDigit>([0-9]))(?<CountryCode>NZ)$/u,
+    checksum: { name: "s10", weightings: [8, 6, 4, 2, 3, 5, 9, 7], modulo: 11 }
+  }
+];
+function checkTrackingNumber(number) {
+  return checkDigits2(number, FORMATS);
+}
+
 // providers/nz_post/index.ts
 var configSchema = z2.looseObject({});
 var secretSchema = z2.null();
@@ -134,6 +147,7 @@ function track(context, barcodes) {
 }
 var nzPost = defineCarrier2({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: { type: "none" },

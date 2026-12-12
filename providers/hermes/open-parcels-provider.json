@@ -28,5 +28,8 @@
   },
   "email": {
     "from_domains": [".hermesworld.com", ".myhermes.de"]
+  },
+  "tracking": {
+    "accepts": "^(?:(?:([0-9]){13})(?:[0-9])|H(?:([0-9]){19}))$"
   }
 }

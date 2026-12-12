@@ -15,6 +15,7 @@ import {
 
 import { ACCOUNT_HOST, accountSignIn, fetchPostnordAccount } from "./account.js";
 import { CARRIER_ID, shipmentSnapshot } from "./parcel.js";
+import { checkTrackingNumber } from "./check-digits.js";
 
 const HOST = "api2.postnord.com";
 const API = `https://${HOST}/rest/shipment/v5/trackandtrace/recipientview`;
@@ -68,6 +69,7 @@ function track(context: ProviderContext<Config, Secret>, barcodes: readonly stri
 /** PostNord (Denmark, Sweden, Norway, Finland): the public recipient view and the receiver app account. */
 export const postnord = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
+  checkTrackingNumber,
   configSchema,
   secretSchema,
   signIn: [accountSignIn<Config>(), { type: "none", kinds: ["tracking"] }],
