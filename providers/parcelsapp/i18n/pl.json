@@ -1,0 +1,6 @@
+{
+  "API key": "Klucz API",
+  "Destination country": "Kraj docelowy",
+  "Destination country (two letters, such as DE) for numbers that need one; empty: Home's country.": "Kraj docelowy (dwie litery, np. DE) dla numerów, które go wymagają; puste: kraj Domu.",
+  "Your API key from parcelsapp.com (Parcels API), sent as a bearer token.": "Twój klucz API z parcelsapp.com (Parcels API), wysyłany jako token bearer."
+}

@@ -1,0 +1,6 @@
+{
+  "API key": "API-sleutel",
+  "Destination country": "Land van bestemming",
+  "Destination country (two letters, such as DE) for numbers that need one; empty: Home's country.": "Land van bestemming (twee letters, zoals DE) voor nummers die er een nodig hebben; leeg: het land van Thuis.",
+  "Your API key from parcelsapp.com (Parcels API), sent as a bearer token.": "Je API-sleutel van parcelsapp.com (Parcels API), als bearer-token verstuurd."
+}

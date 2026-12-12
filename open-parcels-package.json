@@ -1002,6 +1002,21 @@
     },
     {
       "kind": "provider",
+      "id": "parcelsapp",
+      "folder": "providers/parcelsapp",
+      "files": {
+        "i18n/de.json": "aaf4199b273729fea3bfcc8b48a32ef693f3b36f3035041fd1f289e973d37d8a",
+        "i18n/es.json": "41d772c52ed023b31f177ee1f5ab371b60f79f6b0af3db46082889865586a715",
+        "i18n/fr.json": "b392d81d7ee118471212d80ee09a9970760936fd5584da163ce854b6417f1f2e",
+        "i18n/it.json": "f7a6de0cc00fcc75ee6ba45613bae3c98847be50398c376815d41ff122af78c2",
+        "i18n/nl.json": "4cb38bcd7acb2994f987e40f9c6465eb34fc0bb52d7608b2502a92ce173cefd0",
+        "i18n/pl.json": "fa3bf1406997ffbb4cec1823399049e5949ea47f1316d3c40dbbf83138338fe6",
+        "open-parcels-provider.json": "d159f20341a4f1e2934055ffdb085a05401fc9d953fe196154548e676c1a5b89",
+        "provider.mjs": "0d2aa1cdf510946c38e10371eb735e259c34061d869c16ff93536aaf0fc4360a"
+      }
+    },
+    {
+      "kind": "provider",
       "id": "paypal",
       "folder": "providers/paypal",
       "files": {
