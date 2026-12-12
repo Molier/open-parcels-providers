@@ -70,7 +70,11 @@ describe("Universal Parcel Scraper", () => {
 
   it("files nothing for a code no source knows, or one that needs a postcode", async () => {
     const world = new World(parcelScraper, [
-      on(ROUTE, json({ error: "not_found" }, 404), json({ error: "postcode", field: "postcode" }, 400)),
+      on(
+        ROUTE,
+        json({ error: "not_found" }, 404),
+        json({ error: "postcode", field: "postcode" }, 400),
+      ),
     ]);
     const result = await world.track([CODE, "ZZ987654321QQ"], CONFIG, SECRET);
     expect(result.snapshots).toEqual([]);
@@ -81,7 +85,12 @@ describe("Universal Parcel Scraper", () => {
       on(
         ROUTE,
         answer("delivered", [
-          { instant: "2026-11-19T12:00:00Z", description: "Delivered", stage: "delivered", stage_source: "carrier" },
+          {
+            instant: "2026-11-19T12:00:00Z",
+            description: "Delivered",
+            stage: "delivered",
+            stage_source: "carrier",
+          },
         ]),
       ),
     ]);
