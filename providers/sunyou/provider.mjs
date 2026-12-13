@@ -28,7 +28,7 @@ var echoRef2 = server.echoRef;
 var isoTime2 = server.isoTime;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -79,7 +79,7 @@ function orderSnapshot(raw, requested, report) {
   }
   const echoed = text(raw["orderNo"]);
   const kept = Object.fromEntries(Object.entries(raw).filter(([key]) => key !== "displayStatus"));
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     // Filed under the code tracked; the carrier's own number (a re-label) is only a reference.
     trackingNumber: requested,

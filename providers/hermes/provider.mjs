@@ -38,7 +38,7 @@ var parseJsonBody2 = server.parseJsonBody;
 var readJson = server.readJson;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -105,7 +105,7 @@ function accountSnapshot(raw, report) {
   const delivered = asObject2(raw["metaInformation"])["delivered"] === true && status !== "at_pickup_point";
   const address = asObject2(raw["address"]);
   const statusText = asObject2(block["text"]);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -455,7 +455,7 @@ function trackingSnapshot(raw, barcode, report) {
   const attributes = asObject2(raw["parcelAttributes"]);
   const delivered = status === "delivered" || attributes["delivered"] === true && status !== "at_pickup_point";
   const forecast = readForecast(raw);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text3(raw["barcode"]), barcode),

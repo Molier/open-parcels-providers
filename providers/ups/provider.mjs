@@ -139,7 +139,7 @@ var restoreJar2 = server.restoreJar;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
 var serializeJar2 = server.serializeJar;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 
 // providers/ups/email-rules.ts
@@ -421,7 +421,7 @@ function normalizePublic(deps, code, raw, locale) {
   const delivered = raw["isDelivered"] === true;
   const deliveredAt = delivered ? events.findLast((e) => e.status === "delivered")?.at ?? events.at(-1)?.at ?? null : null;
   const window = delivered ? { from: null, to: null } : plannedWindow(raw);
-  return snapshot2({
+  return snapshot({
     carrier: "ups",
     trackingNumber: code,
     status,
@@ -493,7 +493,7 @@ function normalizeOfficial(deps, code, pkg, locale) {
   const latestType = latest === void 0 ? null : statusType(latest);
   const status = mapAndReport(deps, "type", latestType);
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: "ups",
     trackingNumber: code,
     status,

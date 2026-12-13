@@ -35,7 +35,7 @@ var parseLocal2 = server.parseLocal;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -87,7 +87,7 @@ function expressSnapshot(raw, code, report) {
       }
     ];
   });
-  return snapshot2({
+  return snapshot({
     carrier: "ctt",
     trackingNumber: code,
     status,
@@ -282,7 +282,7 @@ function portalSnapshot(raw, code, report) {
     ];
   });
   const barcode = text(raw["ObjectCode"]) ?? code;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

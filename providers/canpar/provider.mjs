@@ -33,7 +33,7 @@ var parseLocal2 = server.parseLocal;
 var requestJson2 = server.requestJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -109,7 +109,7 @@ function toSnapshot(raw, code, report) {
   const delivered = raw["delivered"] === true && status === "delivered";
   const address = asObject2(newest["address"]);
   const window = delivered || status === "returning" ? null : dayWindow2(text(raw["estimated_delivery_date"]), ZONE);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     externalRef: echoRef2(text(raw["barcode"]), code),

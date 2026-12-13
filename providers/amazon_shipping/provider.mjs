@@ -30,7 +30,7 @@ var isoTime2 = server.isoTime;
 var readObject = server.readObject;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var zonedIso2 = server.zonedIso;
@@ -306,7 +306,7 @@ function amazonShippingSnapshot(raw, barcode, report) {
       }
     ]
   );
-  return snapshot2({
+  return snapshot({
     carrier: AMAZON_ID,
     trackingNumber: barcode,
     status,

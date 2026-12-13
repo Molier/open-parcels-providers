@@ -33,7 +33,7 @@ var own2 = server.own;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -195,7 +195,7 @@ async function fetchVintedAccount(deps, refreshToken, timeline) {
     const wantEvents = !finished && details < DETAIL_LIMIT;
     details += wantEvents ? 1 : 0;
     const events = wantEvents ? await timeline.lookUp(deps.http, code) : null;
-    const base = events === null ? snapshot2({
+    const base = events === null ? snapshot({
       carrier: "vinted_go",
       trackingNumber: code,
       // The finished shipment's resolution, in the shared table as `resolution:<value>`.
@@ -267,7 +267,7 @@ function vintedSnapshot(events, barcode, report) {
     report(group);
   }
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

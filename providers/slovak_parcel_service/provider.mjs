@@ -31,7 +31,7 @@ var newestFirst2 = server.newestFirst;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -79,7 +79,7 @@ function shipmentSnapshot(raw, report) {
   }
   const history = newestFirst2(entries);
   const deliveredAt = status === "delivered" ? history.find((e) => e.status === "delivered")?.at ?? null : null;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

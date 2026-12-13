@@ -34,7 +34,7 @@ var newestFirst2 = server.newestFirst;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -169,7 +169,7 @@ function acsSnapshot(raw, barcode, report) {
     const rawStatus = label(event);
     return rawStatus === null ? [] : [{ at, rawStatus, status: eventMapped, location: null }];
   });
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text(raw["trackingNumber"]), barcode),

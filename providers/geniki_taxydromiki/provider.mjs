@@ -29,7 +29,7 @@ var own2 = server.own;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -159,7 +159,7 @@ function toSnapshot(raw, barcode, report) {
       history.push({ at: scan.at, rawStatus, status: mapCode(scan.code), location: scan.location });
     }
   }
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

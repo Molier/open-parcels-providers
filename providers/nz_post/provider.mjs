@@ -29,7 +29,7 @@ var isoTime2 = server.isoTime;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -105,7 +105,7 @@ function trackingSnapshot(raw, barcode, report) {
   const status = latest?.status ?? null;
   const delivered = status === "delivered";
   const code = text3(raw["tracking_reference"]) ?? barcode;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     // Filed under the code tracked; the carrier's own number (a re-label) is only a reference.
     trackingNumber: barcode,

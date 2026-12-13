@@ -31,7 +31,7 @@ var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var unescapeHtml2 = server.unescapeHtml;
 var zonedIso2 = server.zonedIso;
@@ -104,7 +104,7 @@ function ampereSnapshot(input, report) {
   }
   const delivered = status === "delivered";
   const barcode = firstById(input.html, "barcode-value") ?? input.parcelToken;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

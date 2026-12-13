@@ -31,7 +31,7 @@ var isoTime2 = server.isoTime;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 
 // providers/an_post/auth.ts
@@ -143,7 +143,7 @@ function anPostSnapshot(item, report) {
     report(String(category));
   }
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

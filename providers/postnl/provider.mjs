@@ -85,7 +85,7 @@ var objects2 = server.objects;
 var pastedRedirect2 = server.pastedRedirect;
 var readObject = server.readObject;
 var rulesStatus2 = server.rulesStatus;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 
 // providers/postnl/auth.ts
@@ -320,7 +320,7 @@ function shipmentSnapshot(input, report) {
   const dimensions = asObject2(asObject2(details["details"])["dimensions"]);
   const grams = num(dimensions["weight"], DECIMAL2);
   const receiverTitle = text(shipment["receiverTitle"], STRINGS2);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID2,
     trackingNumber: text(shipment["barcode"], STRINGS2) ?? "",
     direction: input.direction,

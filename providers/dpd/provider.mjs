@@ -32,7 +32,7 @@ var restoreJar2 = server.restoreJar;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
 var serializeJar2 = server.serializeJar;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var textOf2 = server.textOf;
 var trackEach2 = server.trackEach;
 var unescapeHtml2 = server.unescapeHtml;
@@ -391,7 +391,7 @@ function accountSnapshot(parcel, today, report) {
   const delivered = status === "delivered";
   const deliveredDay = delivered ? dayOf("Delivered") ?? dayInSentence(row.sentence, today) : null;
   const loadedDay = status === "out_for_delivery" ? dayOf("CarLoad") : null;
-  return snapshot2({
+  return snapshot({
     carrier: "dpd",
     trackingNumber: row.barcode,
     direction: tab === "incoming" ? "receiving" : "sending",
@@ -814,7 +814,7 @@ function lifeCycleSnapshot(barcode, data, report) {
     status = "returning";
   }
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: "dpd",
     trackingNumber: barcode,
     status,

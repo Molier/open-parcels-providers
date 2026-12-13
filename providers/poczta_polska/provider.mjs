@@ -33,7 +33,7 @@ var positive2 = server.positive;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -131,7 +131,7 @@ function toSnapshot(raw, barcode, report) {
   }
   const delivered = status === "delivered" || mail["finished"] === true && status === null;
   const office = asObject2(latestEvent?.["postOffice"]);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text3(raw["number"]), barcode),

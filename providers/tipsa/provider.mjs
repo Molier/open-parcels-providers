@@ -42,7 +42,7 @@ var expectStatus2 = server.expectStatus;
 var own2 = server.own;
 var recipientPostcode2 = server.recipientPostcode;
 var ruleStatus2 = server.ruleStatus;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var trackEach2 = server.trackEach;
 var walkHtml2 = server.walkHtml;
 var zonedIso2 = server.zonedIso;
@@ -324,7 +324,7 @@ function tipsaSnapshot(page, barcode, report) {
   const deliveredRow = history.find((event) => event.status === "delivered");
   const fields = page.fields;
   const sender = fields["sender"];
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

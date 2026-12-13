@@ -55,7 +55,7 @@ var readJson = server.readJson;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -147,7 +147,7 @@ function trackingSnapshot(raw, barcode, report) {
   const latest = history[0];
   const status = latest?.status ?? null;
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text3(raw["Tracking"]), barcode),

@@ -138,7 +138,7 @@ var ruleFieldsStatus2 = server.ruleFieldsStatus;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
 var serializeJar2 = server.serializeJar;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var textOf2 = server.textOf;
 var unescapeHtml2 = server.unescapeHtml;
@@ -376,7 +376,7 @@ function normalizeDe(deps, element) {
   }
   const planned = delivered ? { from: null, to: null } : window(zustellung);
   const rawStatus = asString(verlauf["status"]) ?? asString(verlauf["kurzStatus"]);
-  return snapshot2({
+  return snapshot({
     carrier: "dhl_deutsche_post",
     trackingNumber: barcode,
     direction: outgoing ? "sending" : "receiving",
@@ -811,7 +811,7 @@ function normalizeIberia(deps, code, raw) {
     return at === null || rawStatus === null ? [] : [{ at, rawStatus, status: eventStatus, location: text(event["Town"]) }];
   });
   const weight = num(raw["Weight"], { decimalComma: true });
-  return snapshot2({
+  return snapshot({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     status,
@@ -887,7 +887,7 @@ function normalizeGateway(deps, code, raw) {
   const status = deliveredAt !== null && latest === null ? "delivered" : latest;
   const delivered = status === "delivered";
   const pickup = status === "at_pickup_point";
-  return snapshot2({
+  return snapshot({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     status,
@@ -1000,7 +1000,7 @@ function normalizeNl(deps, parcel, sent) {
   const destination = asObject2(parcel["destination"]);
   const pickup = text(destination["locationType"]) === "SERVICEPOINT";
   const window2 = deliveryWindow(parcel);
-  return snapshot2({
+  return snapshot({
     carrier: "dhl_deutsche_post",
     trackingNumber: barcode,
     direction: sent || parcel["isReturn"] === true ? "sending" : "receiving",
@@ -1169,7 +1169,7 @@ function publicSnapshot(code, raw, report) {
   const status = plStatus(text(raw["status"]), text(raw["timelineStep"]), report);
   const delivered = status === "delivered";
   const shipmentNumber = text(raw["shipmentNumber"]);
-  return snapshot2({
+  return snapshot({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     externalRef: shipmentNumber !== null && shipmentNumber !== code ? shipmentNumber : null,
@@ -1309,7 +1309,7 @@ function accountSnapshot(raw, report) {
   const timeline = asObject2(raw["menuTimelineLabel"]);
   const status = plStatus(text(raw["status"]), text(timeline["status"]), report);
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: "dhl_deutsche_post",
     trackingNumber: number,
     status,
@@ -1462,7 +1462,7 @@ function normalizeSweden(deps, code, raw) {
     const rawStatus = text(event["eventText"]);
     return at === null || rawStatus === null ? [] : [{ at, rawStatus, status: mapEvent3(event, method), location: null }];
   });
-  return snapshot2({
+  return snapshot({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     status,
@@ -1858,7 +1858,7 @@ function normalize(deps, code, element, language) {
   const delivered = status === "delivered";
   const deliveredAt = delivered ? isoTime2(verlauf["datumAktuellerStatus"], { naive: { zone: BERLIN } }) ?? texts.findLast((e) => e.status === "delivered")?.at ?? null : null;
   const echoed = text(asObject2(details["sendungsnummern"])["sendungsnummer"]);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -1981,7 +1981,7 @@ function normalizeUnified(deps, code, shipment) {
   const from = isoTime2(frame?.["estimatedFrom"], { naive: "reject" }) ?? eta;
   const to = isoTime2(frame?.["estimatedThrough"], { naive: "reject" }) ?? eta;
   const deliveredAt = delivered ? history3.findLast((e) => e.status === "delivered")?.at ?? isoTime2(status["timestamp"], { naive: "reject" }) : null;
-  return snapshot2({
+  return snapshot({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     status: mapped,

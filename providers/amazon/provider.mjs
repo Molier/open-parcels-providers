@@ -42,7 +42,7 @@ var resolveStatus2 = server.resolveStatus;
 var restoreJar2 = server.restoreJar;
 var returnSnapshot2 = server.returnSnapshot;
 var serializeJar2 = server.serializeJar;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var unescapeHtml2 = server.unescapeHtml;
 var wallTimeAt2 = server.wallTimeAt;
 var zonedIso2 = server.zonedIso;
@@ -805,7 +805,7 @@ function buildSnapshot(input) {
   const trackingId = track?.trackingId ?? null;
   const carrier = track === null ? AMAZON_ID : carrierFor(input.rules, track.carrierCode, input.report);
   const handoff = trackingId !== null && carrier !== null && carrier !== AMAZON_ID ? { carrier, trackingNumber: trackingId } : null;
-  return snapshot2({
+  return snapshot({
     carrier: AMAZON_ID,
     trackingNumber: trackingId ?? key,
     status,

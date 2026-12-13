@@ -317,7 +317,7 @@ var cleanText3 = server.cleanText;
 var defineCarrier2 = server.defineCarrier;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var trackEach2 = server.trackEach;
 
 // providers/speedee/parse.ts
@@ -406,7 +406,7 @@ function pageSnapshot(html, barcode, report) {
     status = history.find((event) => event.status !== null)?.status ?? null;
   }
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

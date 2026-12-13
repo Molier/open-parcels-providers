@@ -71,7 +71,7 @@ var readObject = server.readObject;
 var recipientPostcode2 = server.recipientPostcode;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -265,7 +265,7 @@ function accountSnapshot(raw, report) {
   const details = asObject2(raw["viewParcelDetails"]);
   const grams = raw["weightInGrams"] ?? details["weightInGrams"];
   const day = text(eta["day"]);
-  return snapshot2({
+  return snapshot({
     carrier: "bpost",
     trackingNumber: barcode,
     direction: ["SENDER", "SHIPPER", "OUTGOING"].includes(
@@ -420,7 +420,7 @@ function bpostSnapshot(input, report) {
   const window = delivered ? { from: null, to: null } : plannedWindow(item);
   const point = item["deliveryPoint"];
   const grams = item["weightInGrams"];
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID2,
     trackingNumber: barcode,
     status,

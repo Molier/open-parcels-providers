@@ -65,7 +65,7 @@ var readJson = server.readJson;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -300,7 +300,7 @@ function airmeeSnapshot(raw, token, report) {
   }
   const status = [rawStatus, ...codes.slice(0, -1).reverse()].map((code) => code === null ? void 0 : stageOf(code)).find((mapped) => mapped !== void 0) ?? null;
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: token,
     status,

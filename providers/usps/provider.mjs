@@ -104,7 +104,7 @@ var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var wallTimeAt2 = server.wallTimeAt;
@@ -420,7 +420,7 @@ function informedSnapshot(raw, zone, report) {
     text(info["text2"]),
     zone
   );
-  return snapshot2({
+  return snapshot({
     carrier: "usps",
     trackingNumber: barcode,
     status,
@@ -907,7 +907,7 @@ function uspsSnapshot(raw, barcode, report) {
   const events = history(raw);
   const delivered = status === "delivered";
   const code = text(raw["trackingNumber"]) ?? barcode;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

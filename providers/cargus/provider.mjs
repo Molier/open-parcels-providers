@@ -37,7 +37,7 @@ var newestFirst2 = server.newestFirst;
 var parseJsonBody2 = server.parseJsonBody;
 var ruleTextStatus2 = server.ruleTextStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unescapeHtml2 = server.unescapeHtml;
@@ -155,7 +155,7 @@ function traceSnapshot(trace, report, extra = {}) {
   }
   const delivered = status === "delivered";
   const code = text(trace["awbBarcode"]) ?? "";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

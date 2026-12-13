@@ -28,7 +28,7 @@ var isTimeZone2 = server.isTimeZone;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var zonedIso2 = server.zonedIso;
@@ -176,7 +176,7 @@ function eventsSnapshot(events, barcode, report) {
   if (key !== null && status === null) {
     report(key);
   }
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

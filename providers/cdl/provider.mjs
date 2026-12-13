@@ -30,7 +30,7 @@ var parseLocal2 = server.parseLocal;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -102,7 +102,7 @@ function toSnapshot(raw, code, report) {
     status: map(scan.wording),
     location: null
   })).reverse();
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

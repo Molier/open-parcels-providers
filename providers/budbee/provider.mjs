@@ -30,7 +30,7 @@ var joinParts2 = server.joinParts;
 var requestJson2 = server.requestJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -166,7 +166,7 @@ function toSnapshot(raw, code, report) {
   }
   const outgoing = OUTGOING_TYPES.has(text(dig2(raw, "consignment", "type")) ?? "") || rawStatus === "CollectedShippingLabel";
   const barcode = text(raw["token"]) ?? code;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     direction: outgoing ? "sending" : "receiving",

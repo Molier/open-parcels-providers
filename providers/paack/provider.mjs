@@ -43,7 +43,7 @@ var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 
 // providers/paack/shared.ts
@@ -166,7 +166,7 @@ function trackingSnapshot(raw, barcode, postalCode, report) {
   const delivered = status === "delivered";
   const planned = window(raw, track2);
   const ownCode = text3(track2["external_id"]) ?? barcode;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(ownCode, barcode),

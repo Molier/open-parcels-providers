@@ -39,7 +39,7 @@ var readJson = server.readJson;
 var requiredList2 = server.requiredList;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -389,7 +389,7 @@ function toSnapshot(detail, pin, options2, report) {
   const delivered = detail["delivered"] === true || status === "delivered";
   const planned = delivered ? { from: null, to: null } : window(detail, options2.zone);
   const deliveredEvent = dated.find((d) => d.at !== null && mapEvent(d.event) === "delivered");
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID2,
     trackingNumber: pin,
     status,
@@ -475,7 +475,7 @@ async function fetchAccount(context) {
     const detail = details < DETAIL_LIMIT ? await lookUp2(context.http, pin) : null;
     details += 1;
     snapshots.push(
-      detail === null ? snapshot2({
+      detail === null ? snapshot({
         carrier: CARRIER_ID2,
         trackingNumber: pin,
         status: null,

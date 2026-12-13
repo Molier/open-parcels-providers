@@ -31,7 +31,7 @@ var objects2 = server.objects;
 var readObject = server.readObject;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -169,7 +169,7 @@ function toSnapshot(raw, barcode, report) {
   const delivered = status === "delivered";
   const day = delivered ? null : estimateDay(text3(raw["dataPrevistaConsegna"]));
   const code = text3(raw["idTracciatura"]) ?? barcode;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID2,
     // Filed under the code tracked; the carrier's own number (a re-label) is only a reference.
     trackingNumber: barcode,

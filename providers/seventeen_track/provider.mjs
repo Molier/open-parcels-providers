@@ -30,7 +30,7 @@ var num = server.num;
 var objects2 = server.objects;
 var readJson = server.readJson;
 var sessionObject2 = server.sessionObject;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 
 // providers/seventeen_track/api.ts
@@ -153,7 +153,7 @@ function toSnapshot(entry, report) {
   const status = statusOf(main, report) ?? events[0]?.status ?? null;
   const metrics = isObject2(info["time_metrics"]) ? info["time_metrics"] : {};
   const estimate = isObject2(metrics["estimated_delivery_date"]) ? metrics["estimated_delivery_date"] : {};
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

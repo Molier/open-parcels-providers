@@ -31,7 +31,7 @@ var isoTime2 = server.isoTime;
 var objects2 = server.objects;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -100,7 +100,7 @@ function uniuniSnapshot(raw, barcode, report) {
   }
   const events = history(raw);
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text(raw["tno"]), barcode),

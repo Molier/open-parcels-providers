@@ -30,7 +30,7 @@ function asTracked(found, tracked) {
     externalRef: found.externalRef ?? (ownNumber ? echo : null)
   };
 }
-var spelling = (code) => code.toUpperCase().replace(/[\s.-]/gu, "");
+var spelling = (code) => code.toUpperCase().replace(/[\s./-]/gu, "");
 async function trackBatches(trackingNumbers, options, size, lookUp) {
   if (!Number.isInteger(size) || size < 1) {
     throw new RangeError("trackBatches needs a batch size of at least 1.");
@@ -75,7 +75,7 @@ var newestFirst2 = server.newestFirst;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 
 // providers/slovenska_posta/parse.ts
@@ -123,7 +123,7 @@ function resultSnapshot(raw, barcode, report) {
     report(code);
   }
   const atPoint = status === "at_pickup_point";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

@@ -28,7 +28,7 @@ var newestFirst2 = server.newestFirst;
 var objects2 = server.objects;
 var readJson = server.readJson;
 var sessionObject2 = server.sessionObject;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var unknownReporter2 = server.unknownReporter;
 
@@ -93,7 +93,7 @@ function toSnapshot(payload, code, report) {
   const stage = text(result["current_stage"]) ?? text(result["status"]);
   if (events.length === 0 && stage === null) return null;
   const status = statusOf(stage, report) ?? events[0]?.status ?? null;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

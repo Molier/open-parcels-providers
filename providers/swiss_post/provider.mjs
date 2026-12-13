@@ -95,7 +95,7 @@ var restoreJar2 = server.restoreJar;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
 var serializeJar2 = server.serializeJar;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -168,7 +168,7 @@ function shipmentSnapshot(raw, events2, texts, report) {
   const officeZip = text(raw["deliveryPostOfficeZip"]);
   const pickup = !delivered && (officeZip !== null || text(raw["avis"]) !== null);
   const barcode = text(raw["shipmentNumber"]) ?? "";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -324,7 +324,7 @@ function accountSnapshot(raw, report) {
   const range = asObject2(address["timeRange"]);
   const from = epochTime(range["from"]);
   const to = epochTime(range["to"]);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     direction: raw["userIsSender"] === true ? "sending" : "receiving",

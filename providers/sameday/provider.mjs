@@ -30,7 +30,7 @@ var newestFirst2 = server.newestFirst;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -70,7 +70,7 @@ function awbSnapshot(raw, barcode, country, report) {
     location: location(event.raw)
   }));
   const atPoint = status === "at_pickup_point";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

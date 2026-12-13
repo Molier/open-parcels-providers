@@ -32,7 +32,7 @@ var newestFirst2 = server.newestFirst;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 
 // providers/shopee_xpress/parse.ts
@@ -84,7 +84,7 @@ function orderSnapshot(raw, requested, market, report) {
   const delivered = status === "delivered";
   const estimate = asObject2(raw["edd_info"]);
   const echoed = text(asObject2(raw["order_info"])["spx_tn"], STRINGS);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     // Filed under the code tracked; the carrier's own number (a re-label) is only a reference.
     trackingNumber: requested,

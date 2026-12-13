@@ -46,7 +46,7 @@ var readJson = server.readJson;
 var recipientPostcode2 = server.recipientPostcode;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -312,7 +312,7 @@ function toSnapshot(raw, barcode, report) {
     report(stage);
   }
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

@@ -71,7 +71,7 @@ var parseJsonBody2 = server.parseJsonBody;
 var readObject = server.readObject;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -292,7 +292,7 @@ function trackingSnapshot(raw, code, report) {
   const delivered = status === "delivered";
   const sender = asArray2(raw["addresses"]).filter(isObject2).find((entry) => entry["type"] === SENDER_ADDRESS || entry["type"] === "SENDER");
   const point = asObject2(raw["accessPoint"]);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -355,7 +355,7 @@ function accountSnapshot(raw, timeline, report) {
   const delivered = status === "delivered";
   const way = direction(raw);
   const point = asObject2(raw["toDeliveryPoint"]);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: number,
     direction: way,

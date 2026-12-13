@@ -99,7 +99,7 @@ var readJson = server.readJson;
 var readObject = server.readObject;
 var ruleFieldsStatus2 = server.ruleFieldsStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var unknownReporter2 = server.unknownReporter;
 
@@ -153,7 +153,7 @@ function toSnapshot(raw, extras, reports) {
   const { type, code } = readStatus(last["status"], reports);
   const status = mapStatus2(type, code, hasPickupPoint);
   const bound = text(raw["bound"])?.toUpperCase();
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     direction: bound === "OUT" ? "sending" : "receiving",

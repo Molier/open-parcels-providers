@@ -49,7 +49,7 @@ var expectStatus2 = server.expectStatus;
 var isObject2 = server.isObject;
 var readObject = server.readObject;
 var rulesStatus2 = server.rulesStatus;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var zonedIso2 = server.zonedIso;
@@ -168,7 +168,7 @@ function trackingSnapshot(barcode, rawRows, report) {
   }
   history.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

@@ -35,7 +35,7 @@ var objects2 = server.objects;
 var ruleStatus2 = server.ruleStatus;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -142,7 +142,7 @@ function scanSnapshot(input, report) {
   } else if (delivered && lastOther !== void 0 && isPickup(lastOther.code)) {
     point = pickupPoint(lastOther.row);
   }
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: input.barcode,
     direction: input.direction,

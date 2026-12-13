@@ -44,7 +44,7 @@ var readJson = server.readJson;
 var recipientPostcode2 = server.recipientPostcode;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -102,7 +102,7 @@ function trunkrsSnapshot(raw, barcode, postcode, report) {
   }
   const delivered = status === "delivered";
   const slot = asObject2(raw["timeSlot"]);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

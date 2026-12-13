@@ -29,7 +29,7 @@ var isoTime2 = server.isoTime;
 var readJson = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -102,7 +102,7 @@ function trackingSnapshot(raw, barcode, report) {
   const delivered = status === "delivered";
   const receivedHop = [...list].reverse().find((hop) => ruleStatus2(CARRIER_ID, text(hop["code"])) === "delivered");
   const planned = delivered ? null : novaTime(raw["scheduled_delivery_date"]);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

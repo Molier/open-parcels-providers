@@ -67,7 +67,7 @@ var parseJsonBody2 = server.parseJsonBody;
 var pastedRedirect2 = server.pastedRedirect;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var unknownReporter2 = server.unknownReporter;
 
@@ -264,7 +264,7 @@ function toSnapshot(raw, report) {
       return at === null || rawStatus === null ? [] : [{ at, rawStatus, status: null, location: null }];
     })
   ).slice(0, HISTORY_LIMIT);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: number,
     direction: text(raw["direction"])?.toLowerCase() === "send" ? "sending" : "receiving",

@@ -30,7 +30,7 @@ function asTracked(found, tracked) {
     externalRef: found.externalRef ?? (ownNumber ? echo : null)
   };
 }
-var spelling = (code) => code.toUpperCase().replace(/[\s.-]/gu, "");
+var spelling = (code) => code.toUpperCase().replace(/[\s./-]/gu, "");
 async function trackBatches(trackingNumbers, options, size, lookUp) {
   if (!Number.isInteger(size) || size < 1) {
     throw new RangeError("trackBatches needs a batch size of at least 1.");
@@ -97,7 +97,7 @@ var num = server.num;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
+var snapshot = server.snapshot;
 var text = server.text;
 var unknownReporter2 = server.unknownReporter;
 
@@ -181,7 +181,7 @@ function toSnapshot(raw, barcode, report) {
   });
   const day = delivered || expected === null ? null : localDay2(expected, ZONE);
   const weight = num(raw["weight"]);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status: mapped,
