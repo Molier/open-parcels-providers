@@ -26,6 +26,6 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": "^(?:[A-Z]{2}\\d{10}|[A-Z]\\d{11}|\\d[A-Z]\\d{10})$"
+    "accepts": "^(?:\\d{9,12}|\\d{20})$"
   }
 }

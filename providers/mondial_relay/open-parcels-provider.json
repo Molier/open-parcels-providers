@@ -31,6 +31,7 @@
     "home_postcode": true
   },
   "tracking": {
-    "accepts": "^(?:\\d{8}|\\d{10}|\\d{12}|\\d{14}|\\d{26})$"
+    "accepts": "^(?:\\d{8}|\\d{10}|\\d{12}|\\d{14}|\\d{26})$",
+    "needs_postcode": true
   }
 }

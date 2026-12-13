@@ -4,7 +4,7 @@ import { TransientError } from "../../../src/provider/errors.js";
 import { json, on, World } from "../harness.js";
 
 // Made-up labels and values only.
-const LABEL = "AX0000000001";
+const LABEL = "30000000001";
 const AU = "GET www.aramex.com.au/umbraco/api/TrackingApi/GetTrackingData";
 const NZ = "GET www.aramex.co.nz/umbraco/api/TrackingApi/GetTrackingData";
 

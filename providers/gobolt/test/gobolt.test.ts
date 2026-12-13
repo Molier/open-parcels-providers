@@ -8,7 +8,7 @@ import { fakeContext, fakeNetwork, inOrder, json, raw, type Answer } from "../ha
 const scripted = (replies: Answer[]) => fakeNetwork([inOrder(...replies)], () => raw("", 500));
 
 // Made-up codes and values only.
-const CODE = "ZZTEST000001";
+const CODE = "ZZ0TEST00001";
 const plugin = registerBuiltin(gobolt);
 
 function parcel(label_status: string, extra: Record<string, unknown> = {}): Answer {

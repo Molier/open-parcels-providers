@@ -23,6 +23,7 @@
     "home_postcode": true
   },
   "tracking": {
-    "accepts": "^(?:(?:([A-Z]){2})(?:([0-9]){8})(?:([0-9]))(?:BE))$"
+    "accepts": "^(?:(?:([A-Z]){2})(?:([0-9]){8})(?:([0-9]))(?:BE))$",
+    "needs_postcode": true
   }
 }
