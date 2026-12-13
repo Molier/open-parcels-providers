@@ -2,7 +2,7 @@
   "schema": 1,
   "package": "official",
   "name": "Open Parcels official",
-  "version": "1.0.37",
+  "version": "1.0.38",
   "items": [
     {
       "kind": "provider",
@@ -69,7 +69,7 @@
         "i18n/it.json": "2287205ecdb44ae0f2e941e7f230754e4a6330a08a2d27dd92619f85d6bcff75",
         "i18n/nl.json": "8e6f746cc622ebff315a55b7ef55bf728c8634ee73ab826c87c7e9cf662277af",
         "i18n/pl.json": "fdfe03ce221a164433d672e4c3b971417b3444907a8de331b488179638dd4485",
-        "open-parcels-provider.json": "230f7764f8b6eb54498cfa783e221bcc5e008ad5010b565b14083c0436a58e2b",
+        "open-parcels-provider.json": "5e955d6f37369e65132568a1415b1416a8cf377cbf66723fca3588480caf5b3f",
         "provider.mjs": "1c48fc0fcfb6afd4f9ce563d51753283350a9931f839394b3f37e768bbe6b3a8"
       }
     },
@@ -997,7 +997,7 @@
         "i18n/nl.json": "9c8cfba125b47976e820aff35972165108a680912c8592784770ed40d340689c",
         "i18n/pl.json": "02baf82c2648df17de789ac06d5fa1763cc5c3504a8eca42e529bb722028c06e",
         "open-parcels-provider.json": "6b228ae7b299c8ab8c1bc2063d10189b924a7b058f9e03b397e4eea361b7d630",
-        "provider.mjs": "7cd15e2a8ad241bec2c7f1b69faafe5dd5cd5111eea8a180076786c371e5cfa0"
+        "provider.mjs": "27950989ba8a726402a00bf34168cf56d005e197c3ce57222db23e45e6d3f784"
       }
     },
     {
@@ -1012,7 +1012,7 @@
         "i18n/nl.json": "4cb38bcd7acb2994f987e40f9c6465eb34fc0bb52d7608b2502a92ce173cefd0",
         "i18n/pl.json": "fa3bf1406997ffbb4cec1823399049e5949ea47f1316d3c40dbbf83138338fe6",
         "open-parcels-provider.json": "2c8651407430b4a3a15ec3b74d5bd34b72be3061d8129c4b7a5666f7c9ec75d1",
-        "provider.mjs": "0ffa03fb802752c1fef7ead947e95157b5b70a62f2396b74c20254051ba06a6a"
+        "provider.mjs": "7248bbb1da2891302ccc528b5466d0260942507b4597254e5378ff725484df57"
       }
     },
     {
@@ -1270,7 +1270,7 @@
         "i18n/nl.json": "249f7c3dfd5368482b3a2a88b6a3c6ef70b54c818a76a21e27869512e6ee4fc0",
         "i18n/pl.json": "c3ecdc0a3bdebe6d4579f514413ad0ab8bf0235109d953cea2843a07fa84830c",
         "open-parcels-provider.json": "109f562014ddfa07dc309c35f8e6bd45f089c54c1eda2cc57266d68d9bb73038",
-        "provider.mjs": "765ea0c37cd99c97a529108af9689eef0dbc6bccafd1309c38891f76f79ddd56"
+        "provider.mjs": "73c7a02c236b28774124e5a17bf6f11714d1f4a61ce40b1763c07afd3b933462"
       }
     },
     {
@@ -1482,8 +1482,8 @@
         "i18n/it.json": "1a6440dd4ecae531c156bd609e8f01b81bc928605417233ecf8b9e3e7e886645",
         "i18n/nl.json": "494c3ba4fc79bfb22db7de1fd9fc539063d238498e146fd1c5a2c5a7bc42deb4",
         "i18n/pl.json": "b54a6a22fdc915531fef50b343f397beceece5bd4e5bf1cfa8aba00f18736067",
-        "open-parcels-provider.json": "56190615091bd06e631704b9838d7eba8f04cd132cfed12b1d0952f685fcf81f",
-        "provider.mjs": "f1e6de2efb34b30f71883d12ee2ed0df2603c59bf1c69a8ba2ef42a71adc5bb3"
+        "open-parcels-provider.json": "9c68280ca44e7b96a70317f8413a13538cf384b7b3c9887b904f3c4a0a1ec6bc",
+        "provider.mjs": "c7ab64fc27fc6c97990332f3f5f0d73be1695249a2040269232dea0db344b426"
       }
     },
     {
