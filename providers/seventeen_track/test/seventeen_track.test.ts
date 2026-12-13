@@ -170,6 +170,23 @@ describe("17TRACK", () => {
     expect(result.snapshots).toEqual([]);
   });
 
+  it("answers empty for a number 17TRACK refuses to register, instead of never asking it", async () => {
+    const w = world({
+      [QUOTA]: [quota(5)],
+      [REGISTER]: [
+        ok({
+          accepted: [],
+          rejected: [{ number: CODE, error: { code: -18010012, message: "invalid number" } }],
+        }),
+      ],
+    });
+    const result = await w.track([CODE], {}, SECRET);
+    expect(result.asked).toEqual([CODE]);
+    expect(result.snapshots.map((found) => [found.trackingNumber, found.empty])).toEqual([
+      [CODE, true],
+    ]);
+  });
+
   it("refuses a wrong key as a sign-in problem", async () => {
     const w = world({
       [QUOTA]: [

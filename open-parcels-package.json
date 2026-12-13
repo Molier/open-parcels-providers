@@ -2,7 +2,7 @@
   "schema": 1,
   "package": "official",
   "name": "Open Parcels official",
-  "version": "1.0.39",
+  "version": "1.0.40",
   "items": [
     {
       "kind": "provider",
@@ -1270,7 +1270,7 @@
         "i18n/nl.json": "249f7c3dfd5368482b3a2a88b6a3c6ef70b54c818a76a21e27869512e6ee4fc0",
         "i18n/pl.json": "c3ecdc0a3bdebe6d4579f514413ad0ab8bf0235109d953cea2843a07fa84830c",
         "open-parcels-provider.json": "109f562014ddfa07dc309c35f8e6bd45f089c54c1eda2cc57266d68d9bb73038",
-        "provider.mjs": "73c7a02c236b28774124e5a17bf6f11714d1f4a61ce40b1763c07afd3b933462"
+        "provider.mjs": "8471c40a72f4caba1407d0027c0abe0ce0a25943b3e57c34edc06e1ee95a2d18"
       }
     },
     {

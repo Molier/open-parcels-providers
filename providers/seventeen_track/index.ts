@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   defineCarrier,
+  emptyAnswer,
   isObject,
   isoTime,
   newestFirst,
@@ -145,17 +146,26 @@ async function allowance(context: ProviderContext<unknown, Secret>, state: State
 
 /**
  * Registers what the quota allows, adding the numbers 17TRACK now follows to `state.registered`;
- * returns those it newly accepted (it has no answer for them yet).
+ * returns those it newly accepted (it has no answer for them yet) and those it refused for good
+ * (a number it does not take: it never answers about it). A used-up quota refuses nothing for
+ * good: those numbers are registered on a later run.
  */
 async function register(
   context: ProviderContext<unknown, Secret>,
   state: State,
   wanted: readonly string[],
   now: number,
-): Promise<Set<string>> {
+): Promise<{ accepted: Set<string>; refused: Set<string> }> {
   const left = wanted.length === 0 ? 0 : await allowance(context, state, now);
+  if (left < wanted.length) {
+    context.logger.warn(
+      { waiting: wanted.length - left, pausedUntil: state.pausedUntil },
+      "17TRACK's registration quota is used up: numbers wait for it.",
+    );
+  }
   const known = new Set(state.registered);
   const accepted = new Set<string>();
+  const refused = new Set<string>();
   for (const batch of chunks(wanted.slice(0, left))) {
     const answer = answerOf(
       await call(
@@ -174,12 +184,20 @@ async function register(
     for (const rejection of answer.rejected) {
       if (isAlreadyRegistered(rejection)) known.add(rejection.number);
       if (isQuotaRejection(rejection)) state.pausedUntil = now + QUOTA_MS;
+      else if (!isAlreadyRegistered(rejection)) {
+        refused.add(rejection.number);
+        // Codes only: the number itself never goes to the log.
+        context.logger.info(
+          { code: rejection.code, reason: rejection.message },
+          "17TRACK refused to register a number.",
+        );
+      }
     }
     state.quotaLeft = Math.max(0, (state.quotaLeft ?? 0) - answer.accepted.length);
     if (state.pausedUntil !== null && state.pausedUntil > now) break;
   }
   state.registered = [...known];
-  return accepted;
+  return { accepted, refused };
 }
 
 async function track(
@@ -192,7 +210,7 @@ async function track(
   const state: State = parsed.success ? parsed.data : stateSchema.parse({});
   const log = RecheckLog.from(stored["checked"]);
   const due = log.due(trackingNumbers, now, RECHECK_MS, context.forced);
-  const justRegistered = await register(
+  const { accepted: justRegistered, refused } = await register(
     context,
     state,
     due.filter((code) => !state.registered.includes(code)),
@@ -204,7 +222,8 @@ async function track(
   const report = (key: string): void => {
     context.reportUnknown("status", key);
   };
-  const snapshots: ParcelSnapshot[] = [];
+  // A number 17TRACK refuses is one it cannot say anything about: asked, and empty.
+  const snapshots: ParcelSnapshot[] = [...refused].map((code) => emptyAnswer(CARRIER_ID, code));
   const dropped = new Set<string>();
   for (const batch of chunks(asked)) {
     const answer = answerOf(
@@ -225,12 +244,12 @@ async function track(
   }
   const tracked = new Set(trackingNumbers);
   state.registered = state.registered.filter((code) => tracked.has(code) && !dropped.has(code));
-  log.record(asked, now, trackingNumbers);
+  log.record([...asked, ...refused], now, trackingNumbers);
   await context.session.save({ ...stored, account: state, checked: log.toJSON() });
   return {
     snapshots,
     complete: false,
-    asked,
+    asked: [...asked, ...refused],
     ...(justRegistered.size === 0 ? {} : { askAgainInMs: AFTER_REGISTERING_MS }),
   };
 }

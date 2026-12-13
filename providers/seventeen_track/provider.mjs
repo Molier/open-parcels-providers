@@ -23,6 +23,7 @@ var RecheckLog2 = server.RecheckLog;
 var SignInRejectedError = server.SignInRejectedError;
 var TransientError = server.TransientError;
 var defineCarrier2 = server.defineCarrier;
+var emptyAnswer2 = server.emptyAnswer;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
@@ -191,8 +192,15 @@ async function allowance(context, state, now) {
 }
 async function register(context, state, wanted, now) {
   const left = wanted.length === 0 ? 0 : await allowance(context, state, now);
+  if (left < wanted.length) {
+    context.logger.warn(
+      { waiting: wanted.length - left, pausedUntil: state.pausedUntil },
+      "17TRACK's registration quota is used up: numbers wait for it."
+    );
+  }
   const known = new Set(state.registered);
   const accepted = /* @__PURE__ */ new Set();
+  const refused = /* @__PURE__ */ new Set();
   for (const batch of chunks(wanted.slice(0, left))) {
     const answer = answerOf(
       await call(
@@ -211,12 +219,19 @@ async function register(context, state, wanted, now) {
     for (const rejection of answer.rejected) {
       if (isAlreadyRegistered(rejection)) known.add(rejection.number);
       if (isQuotaRejection(rejection)) state.pausedUntil = now + QUOTA_MS;
+      else if (!isAlreadyRegistered(rejection)) {
+        refused.add(rejection.number);
+        context.logger.info(
+          { code: rejection.code, reason: rejection.message },
+          "17TRACK refused to register a number."
+        );
+      }
     }
     state.quotaLeft = Math.max(0, (state.quotaLeft ?? 0) - answer.accepted.length);
     if (state.pausedUntil !== null && state.pausedUntil > now) break;
   }
   state.registered = [...known];
-  return accepted;
+  return { accepted, refused };
 }
 async function track(context, trackingNumbers) {
   const now = context.clock.now().getTime();
@@ -225,7 +240,7 @@ async function track(context, trackingNumbers) {
   const state = parsed.success ? parsed.data : stateSchema.parse({});
   const log = RecheckLog2.from(stored["checked"]);
   const due = log.due(trackingNumbers, now, RECHECK_MS, context.forced);
-  const justRegistered = await register(
+  const { accepted: justRegistered, refused } = await register(
     context,
     state,
     due.filter((code) => !state.registered.includes(code)),
@@ -235,7 +250,7 @@ async function track(context, trackingNumbers) {
   const report = (key) => {
     context.reportUnknown("status", key);
   };
-  const snapshots = [];
+  const snapshots = [...refused].map((code) => emptyAnswer2(CARRIER_ID, code));
   const dropped = /* @__PURE__ */ new Set();
   for (const batch of chunks(asked)) {
     const answer = answerOf(
@@ -255,12 +270,12 @@ async function track(context, trackingNumbers) {
   }
   const tracked = new Set(trackingNumbers);
   state.registered = state.registered.filter((code) => tracked.has(code) && !dropped.has(code));
-  log.record(asked, now, trackingNumbers);
+  log.record([...asked, ...refused], now, trackingNumbers);
   await context.session.save({ ...stored, account: state, checked: log.toJSON() });
   return {
     snapshots,
     complete: false,
-    asked,
+    asked: [...asked, ...refused],
     ...justRegistered.size === 0 ? {} : { askAgainInMs: AFTER_REGISTERING_MS }
   };
 }
