@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   defineCarrier,
+  emptyAnswer,
   isObject,
   isoTime,
   newestFirst,
@@ -35,6 +36,8 @@ const PER_RUN = 20;
  * 30 minutes after its last update, so an older one is dropped.
  */
 const PENDING_MS = 25 * 60 * 1000;
+/** A request still processing is read again this soon. */
+const PENDING_AGAIN_MS = 2 * 60 * 1000;
 
 const configSchema = z.object({
   country: z
@@ -85,9 +88,18 @@ function eventTime(event: Json): string | null {
   return isoTime(offset === null ? local : `${local}${offset}`, { naive: "utc" });
 }
 
+/**
+ * A state that asks for more input ("Enter the recipient's postal code to track with GLS") carries
+ * `require_fields`: Parcels' own placeholder, never a scan.
+ */
+function asksForInput(state: Json): boolean {
+  return Array.isArray(state["require_fields"]) && state["require_fields"].length > 0;
+}
+
 function history(shipment: Json): SnapshotEvent[] {
   const events: SnapshotEvent[] = [];
   for (const event of objects(shipment["states"])) {
+    if (asksForInput(event)) continue;
     const at = eventTime(event);
     const rawStatus = text(event["status"]);
     if (at === null || rawStatus === null) continue;
@@ -102,6 +114,10 @@ function toSnapshot(
   report: (key: string) => void,
 ): ParcelSnapshot | null {
   const events = history(shipment);
+  // Only a request for more input: Parcels knows the number but has nothing to say.
+  if (events.length === 0 && objects(shipment["states"]).some(asksForInput)) {
+    return emptyAnswer(CARRIER_ID, code);
+  }
   const status = statusOf(text(shipment["status"]), report);
   if (events.length === 0 && status === null) return null;
   return snapshot({
@@ -212,7 +228,7 @@ async function track(
       snapshots.push(...snapshotsOf(wanted, results, report));
     }
   }
-  const asked = log.due(trackingNumbers, now, RECHECK_MS).slice(0, PER_RUN);
+  const asked = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
   let next: Pending | null = null;
   if (asked.length > 0) {
     const country = context.config.country?.toUpperCase() ?? context.home?.country ?? null;
@@ -233,7 +249,13 @@ async function track(
     log.record(asked, now, trackingNumbers);
   }
   await context.session.save({ ...state, checked: log.toJSON(), pending: next });
-  return { snapshots, complete: false, asked: [...new Set([...answered, ...asked])] };
+  return {
+    snapshots,
+    complete: false,
+    asked: [...new Set([...answered, ...asked])],
+    // A request still processing is read on the next run: soon, not on the usual schedule.
+    ...(next === null ? {} : { askAgainInMs: PENDING_AGAIN_MS }),
+  };
 }
 
 /**

@@ -35,6 +35,8 @@ const CARRIER_ID = "17track";
 const RECHECK_MS = 6 * 60 * 60 * 1000;
 /** How long a quota answer is trusted, and how long registering pauses once it is used up. */
 const QUOTA_MS = 12 * 60 * 60 * 1000;
+/** A number just registered is read this long after, once 17TRACK has fetched it. */
+const AFTER_REGISTERING_MS = 5 * 60 * 1000;
 
 const secretSchema = z.object({ apiKey: z.string().min(1).meta({ title: "API key" }) });
 
@@ -141,15 +143,19 @@ async function allowance(context: ProviderContext<unknown, Secret>, state: State
   return state.quotaLeft;
 }
 
-/** Registers what the quota allows; returns the numbers 17TRACK now follows. */
+/**
+ * Registers what the quota allows, adding the numbers 17TRACK now follows to `state.registered`;
+ * returns those it newly accepted (it has no answer for them yet).
+ */
 async function register(
   context: ProviderContext<unknown, Secret>,
   state: State,
   wanted: readonly string[],
   now: number,
-): Promise<void> {
+): Promise<Set<string>> {
   const left = wanted.length === 0 ? 0 : await allowance(context, state, now);
   const known = new Set(state.registered);
+  const accepted = new Set<string>();
   for (const batch of chunks(wanted.slice(0, left))) {
     const answer = answerOf(
       await call(
@@ -160,7 +166,10 @@ async function register(
     );
     for (const entry of answer.accepted) {
       const number = text(entry["number"]);
-      if (number !== null) known.add(number);
+      if (number !== null) {
+        known.add(number);
+        accepted.add(number);
+      }
     }
     for (const rejection of answer.rejected) {
       if (isAlreadyRegistered(rejection)) known.add(rejection.number);
@@ -170,6 +179,7 @@ async function register(
     if (state.pausedUntil !== null && state.pausedUntil > now) break;
   }
   state.registered = [...known];
+  return accepted;
 }
 
 async function track(
@@ -181,14 +191,16 @@ async function track(
   const parsed = stateSchema.safeParse(stored["account"] ?? {});
   const state: State = parsed.success ? parsed.data : stateSchema.parse({});
   const log = RecheckLog.from(stored["checked"]);
-  const due = log.due(trackingNumbers, now, RECHECK_MS);
-  await register(
+  const due = log.due(trackingNumbers, now, RECHECK_MS, context.forced);
+  const justRegistered = await register(
     context,
     state,
     due.filter((code) => !state.registered.includes(code)),
     now,
   );
-  const asked = due.filter((code) => state.registered.includes(code));
+  // 17TRACK knows a number only a while after it was registered: those just registered are read
+  // on a run a few minutes from now (`askAgainInMs`), not now and not hours later.
+  const asked = due.filter((code) => state.registered.includes(code) && !justRegistered.has(code));
   const report = (key: string): void => {
     context.reportUnknown("status", key);
   };
@@ -215,7 +227,12 @@ async function track(
   state.registered = state.registered.filter((code) => tracked.has(code) && !dropped.has(code));
   log.record(asked, now, trackingNumbers);
   await context.session.save({ ...stored, account: state, checked: log.toJSON() });
-  return { snapshots, complete: false, asked };
+  return {
+    snapshots,
+    complete: false,
+    asked,
+    ...(justRegistered.size === 0 ? {} : { askAgainInMs: AFTER_REGISTERING_MS }),
+  };
 }
 
 /**

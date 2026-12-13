@@ -86,5 +86,8 @@
       "connection_kinds": ["shop"],
       "url": "https://www.{storefront}/your-orders/orders"
     }
-  ]
+  ],
+  "tracking": {
+    "accepts": "^(?:DE\\d{10})$"
+  }
 }

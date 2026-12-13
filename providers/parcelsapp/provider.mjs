@@ -22,6 +22,7 @@ import { z } from "zod";
 var RecheckLog2 = server.RecheckLog;
 var TransientError = server.TransientError;
 var defineCarrier2 = server.defineCarrier;
+var emptyAnswer2 = server.emptyAnswer;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
@@ -38,6 +39,7 @@ var API = "https://parcelsapp.com/api/v5/trackings";
 var RECHECK_MS = 3 * 60 * 60 * 1e3;
 var PER_RUN = 20;
 var PENDING_MS = 25 * 60 * 1e3;
+var PENDING_AGAIN_MS = 2 * 60 * 1e3;
 var configSchema = z2.object({
   country: z2.string().regex(/^[A-Za-z]{2}$/u).optional().describe(
     "Destination country (two letters, such as DE) for numbers that need one; empty: Home's country."
@@ -70,9 +72,13 @@ function eventTime(event) {
   const offset = text(event["utcOffset"]);
   return isoTime2(offset === null ? local : `${local}${offset}`, { naive: "utc" });
 }
+function asksForInput(state) {
+  return Array.isArray(state["require_fields"]) && state["require_fields"].length > 0;
+}
 function history(shipment) {
   const events = [];
   for (const event of objects2(shipment["states"])) {
+    if (asksForInput(event)) continue;
     const at = eventTime(event);
     const rawStatus = text(event["status"]);
     if (at === null || rawStatus === null) continue;
@@ -82,6 +88,9 @@ function history(shipment) {
 }
 function toSnapshot(shipment, code, report) {
   const events = history(shipment);
+  if (events.length === 0 && objects2(shipment["states"]).some(asksForInput)) {
+    return emptyAnswer2(CARRIER_ID, code);
+  }
   const status = statusOf(text(shipment["status"]), report);
   if (events.length === 0 && status === null) return null;
   return snapshot({
@@ -163,7 +172,7 @@ async function track(context, trackingNumbers) {
       snapshots.push(...snapshotsOf(wanted, results, report));
     }
   }
-  const asked = log.due(trackingNumbers, now, RECHECK_MS).slice(0, PER_RUN);
+  const asked = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
   let next = null;
   if (asked.length > 0) {
     const country = context.config.country?.toUpperCase() ?? context.home?.country ?? null;
@@ -184,7 +193,13 @@ async function track(context, trackingNumbers) {
     log.record(asked, now, trackingNumbers);
   }
   await context.session.save({ ...state, checked: log.toJSON(), pending: next });
-  return { snapshots, complete: false, asked: [.../* @__PURE__ */ new Set([...answered, ...asked])] };
+  return {
+    snapshots,
+    complete: false,
+    asked: [.../* @__PURE__ */ new Set([...answered, ...asked])],
+    // A request still processing is read on the next run: soon, not on the usual schedule.
+    ...next === null ? {} : { askAgainInMs: PENDING_AGAIN_MS }
+  };
 }
 var parcelsApp = defineCarrier2({
   id: CARRIER_ID,

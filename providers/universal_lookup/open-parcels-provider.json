@@ -22,6 +22,10 @@
     "user_agent": false
   },
   "tracking": {
-    "accepts": ".*"
+    "accepts": ".*",
+    "placeholders": [
+      "^(?:pending: )?your package may not have been sent yet$",
+      "^enter the recipient's postal code to track with "
+    ]
   }
 }

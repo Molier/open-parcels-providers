@@ -99,6 +99,7 @@ function registrationsLeft(quota) {
 var CARRIER_ID = "17track";
 var RECHECK_MS = 6 * 60 * 60 * 1e3;
 var QUOTA_MS = 12 * 60 * 60 * 1e3;
+var AFTER_REGISTERING_MS = 5 * 60 * 1e3;
 var secretSchema = z2.object({ apiKey: z2.string().min(1).meta({ title: "API key" }) });
 var STATUSES = {
   NotFound: null,
@@ -191,6 +192,7 @@ async function allowance(context, state, now) {
 async function register(context, state, wanted, now) {
   const left = wanted.length === 0 ? 0 : await allowance(context, state, now);
   const known = new Set(state.registered);
+  const accepted = /* @__PURE__ */ new Set();
   for (const batch of chunks(wanted.slice(0, left))) {
     const answer = answerOf(
       await call(
@@ -201,7 +203,10 @@ async function register(context, state, wanted, now) {
     );
     for (const entry of answer.accepted) {
       const number = text(entry["number"]);
-      if (number !== null) known.add(number);
+      if (number !== null) {
+        known.add(number);
+        accepted.add(number);
+      }
     }
     for (const rejection of answer.rejected) {
       if (isAlreadyRegistered(rejection)) known.add(rejection.number);
@@ -211,6 +216,7 @@ async function register(context, state, wanted, now) {
     if (state.pausedUntil !== null && state.pausedUntil > now) break;
   }
   state.registered = [...known];
+  return accepted;
 }
 async function track(context, trackingNumbers) {
   const now = context.clock.now().getTime();
@@ -218,14 +224,14 @@ async function track(context, trackingNumbers) {
   const parsed = stateSchema.safeParse(stored["account"] ?? {});
   const state = parsed.success ? parsed.data : stateSchema.parse({});
   const log = RecheckLog2.from(stored["checked"]);
-  const due = log.due(trackingNumbers, now, RECHECK_MS);
-  await register(
+  const due = log.due(trackingNumbers, now, RECHECK_MS, context.forced);
+  const justRegistered = await register(
     context,
     state,
     due.filter((code) => !state.registered.includes(code)),
     now
   );
-  const asked = due.filter((code) => state.registered.includes(code));
+  const asked = due.filter((code) => state.registered.includes(code) && !justRegistered.has(code));
   const report = (key) => {
     context.reportUnknown("status", key);
   };
@@ -251,7 +257,12 @@ async function track(context, trackingNumbers) {
   state.registered = state.registered.filter((code) => tracked.has(code) && !dropped.has(code));
   log.record(asked, now, trackingNumbers);
   await context.session.save({ ...stored, account: state, checked: log.toJSON() });
-  return { snapshots, complete: false, asked };
+  return {
+    snapshots,
+    complete: false,
+    asked,
+    ...justRegistered.size === 0 ? {} : { askAgainInMs: AFTER_REGISTERING_MS }
+  };
 }
 var seventeenTrack = defineCarrier2({
   id: CARRIER_ID,

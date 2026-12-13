@@ -89,9 +89,46 @@ describe("Parcels API", () => {
         }),
       ),
     ]);
-    expect((await world.track([CODE], CONFIG, SECRET)).snapshots).toEqual([]);
+    const first = await world.track([CODE], CONFIG, SECRET);
+    expect(first.snapshots).toEqual([]);
+    // Read again in minutes, not on the usual schedule.
+    expect(first.askAgainInMs).toBe(2 * 60 * 1000);
     const later = await world.track([CODE], CONFIG, SECRET);
     expect(later.snapshots[0]).toMatchObject({ status: "delivered" });
+  });
+
+  it("counts a state that only asks for the postcode as an empty answer, not a scan", async () => {
+    // As Parcels answered live (2026-12-13) for a GLS number without a postcode; code made up.
+    const world = new World(parcelsApp, [
+      on(
+        CREATE,
+        json({
+          request_id: "req-1",
+          status: "completed",
+          done: true,
+          results: [
+            {
+              tracking_number: CODE,
+              state: "completed",
+              shipment: {
+                status: "transit",
+                states: [
+                  {
+                    date: "2026-12-13T11:39:38Z",
+                    require_fields: [{ label: "Postal Code", name: "zipcode", type: "text" }],
+                    carrier: 0,
+                    status: "Enter the recipient's postal code to track with GLS",
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      ),
+    ]);
+    const result = await world.track([CODE], CONFIG, SECRET);
+    expect(result.snapshots).toHaveLength(1);
+    expect(result.snapshots[0]).toMatchObject({ trackingNumber: CODE, empty: true, history: [] });
   });
 
   it("waits when the key is refused or the quota is used up", async () => {

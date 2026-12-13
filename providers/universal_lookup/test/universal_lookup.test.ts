@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { universalLookup } from "../../../src/carriers/universal_lookup/index.js";
+import { withoutPlaceholders } from "../../../src/engine/placeholders.js";
 import { TransientError } from "../../../src/provider/errors.js";
+import { builtinManifest } from "../../manifests.js";
 import { json, onPrefix, World } from "../harness.js";
 
 // Made-up codes and a made-up service address; the answers follow the service's shape.
@@ -142,3 +144,41 @@ describe("universal lookup", () => {
 function world(): World {
   return new World(universalLookup);
 }
+
+describe("universal lookup placeholders", () => {
+  // The service's answer as seen live (2026-12-13), with a made-up code: pkge's and Parcels'
+  // placeholder pages passed on as events.
+  it("leaves an answer of only placeholder scans empty, by the manifest's list", async () => {
+    const world = new World(universalLookup, [
+      onPrefix(
+        LOOKUP,
+        found(CODE, "transit", [
+          {
+            date: "2026-06-11T16:20:08Z",
+            description: "Your package may not have been sent yet",
+            source: "pkge",
+            status: "Pending",
+          },
+          {
+            date: "2026-12-13T11:39:13Z",
+            source: "parcelsapp",
+            status: "Enter the recipient's postal code to track with GLS",
+          },
+        ]),
+      ),
+    ]);
+    const result = withoutPlaceholders(
+      builtinManifest("universal_lookup"),
+      await world.track([CODE], CONFIG),
+    );
+    expect(result.snapshots).toHaveLength(1);
+    expect(result.snapshots[0]).toMatchObject({ trackingNumber: CODE, empty: true, history: [] });
+  });
+
+  it("asks a forced code again at once, whatever its recheck interval says", async () => {
+    const world = new World(universalLookup, [onPrefix(LOOKUP, notFound(CODE), notFound(CODE))]);
+    await world.track([CODE], CONFIG);
+    expect((await world.track([CODE], CONFIG)).asked).toEqual([]);
+    expect((await world.track([CODE], CONFIG, null, { forced: [CODE] })).asked).toEqual([CODE]);
+  });
+});

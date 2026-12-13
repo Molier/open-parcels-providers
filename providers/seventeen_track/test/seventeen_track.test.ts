@@ -55,17 +55,24 @@ function world(table: Record<string, Answer[]>, session?: unknown): World {
 }
 
 describe("17TRACK", () => {
-  it("registers a new number once, then reads it with gettrackinfo", async () => {
+  it("registers a new number once, asks to run again in minutes, then reads it", async () => {
     const w = world({
       [QUOTA]: [quota(10)],
       [REGISTER]: [ok({ accepted: [{ number: CODE }], rejected: [] })],
       [INFO]: [ok({ accepted: [info(CODE, "OutForDelivery")], rejected: [] })],
     });
-    const result = await w.track([CODE], {}, SECRET);
-    expect(w.requests()).toEqual([QUOTA, REGISTER, INFO]);
+    const first = await w.track([CODE], {}, SECRET);
+    expect(w.requests()).toEqual([QUOTA, REGISTER]);
     expect(w.calls[1]?.headers.get("17token")).toBe(SECRET.apiKey);
     expect(JSON.parse(w.calls[1]?.body ?? "null")).toEqual([{ number: CODE }]);
+    // Not asked yet (its lookup state stays), and the next run comes in five minutes.
+    expect(first.asked).toEqual([]);
+    expect(first.askAgainInMs).toBe(5 * 60 * 1000);
+    w.clock.advance(5 * 60 * 1000);
+    const result = await w.track([CODE], {}, SECRET);
+    expect(w.requests()).toEqual([QUOTA, REGISTER, INFO]);
     expect(result.asked).toEqual([CODE]);
+    expect(result.askAgainInMs).toBeUndefined();
     expect(result.snapshots[0]).toMatchObject({
       carrier: "17track",
       trackingNumber: CODE,
@@ -91,12 +98,30 @@ describe("17TRACK", () => {
       ],
     });
     await w.track([CODE], {}, SECRET);
+    await w.track([CODE], {}, SECRET);
     w.clock.advance(60 * 60 * 1000);
     expect((await w.track([CODE], {}, SECRET)).asked).toEqual([]);
     w.clock.advance(5 * 60 * 60 * 1000);
     const later = await w.track([CODE], {}, SECRET);
     expect(later.snapshots[0]?.status).toBe("delivered");
     expect(w.requests()).toEqual([QUOTA, REGISTER, INFO, INFO]);
+  });
+
+  it("asks a forced number again at once, whenever it was last asked", async () => {
+    const w = world({
+      [QUOTA]: [quota(10)],
+      [REGISTER]: [ok({ accepted: [{ number: CODE }], rejected: [] })],
+      [INFO]: [
+        ok({ accepted: [info(CODE, "InTransit")], rejected: [] }),
+        ok({ accepted: [info(CODE, "Delivered")], rejected: [] }),
+      ],
+    });
+    await w.track([CODE], {}, SECRET);
+    await w.track([CODE], {}, SECRET);
+    expect((await w.track([CODE], {}, SECRET)).asked).toEqual([]);
+    const forced = await w.track([CODE], {}, SECRET, { forced: [CODE] });
+    expect(forced.asked).toEqual([CODE]);
+    expect(forced.snapshots[0]?.status).toBe("delivered");
   });
 
   it("registers nothing once the quota is used up, and leaves those numbers' state alone", async () => {
@@ -118,7 +143,9 @@ describe("17TRACK", () => {
     });
     const result = await w.track([CODE, OTHER], {}, SECRET);
     expect(JSON.parse(w.calls[1]?.body ?? "null")).toEqual([{ number: CODE }]);
-    expect(result.asked).toEqual([CODE]);
+    // Just registered: read on the next run.
+    expect(result.asked).toEqual([]);
+    expect(result.askAgainInMs).toBe(5 * 60 * 1000);
   });
 
   it("stops registering when 17TRACK refuses for quota, and counts already registered numbers", async () => {

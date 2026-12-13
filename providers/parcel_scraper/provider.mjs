@@ -131,7 +131,7 @@ async function track(context, trackingNumbers) {
   const now = context.clock.now().getTime();
   const state = sessionObject2(context.session);
   const log = RecheckLog2.from(state["checked"]);
-  const asked = log.due(trackingNumbers, now, RECHECK_MS).slice(0, PER_RUN);
+  const asked = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
   const report = unknownReporter2(context, "stage");
   const snapshots = [];
   for (const code of asked) {
