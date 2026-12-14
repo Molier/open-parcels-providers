@@ -44,7 +44,6 @@ var SITE_HOST = "www.acscourier.net";
 var SITE_ORIGIN = `https://${SITE_HOST}`;
 var TRACKING_PAGE = `${SITE_ORIGIN}/en/quick-access/non-registered-users/track-and-trace/`;
 var TOKEN_PATTERN = /publictoken\s*=\s*["']([^"']+)["']/i;
-var NOT_FOUND_NOTE = "Shipment not found";
 var REFUSED_PAUSE_SECONDS = 30 * 60;
 async function freshToken(http) {
   const response = await http.request(new URL(TRACKING_PAGE), {
@@ -114,7 +113,9 @@ async function lookUp(http, session, barcode, run = { fetched: false }) {
       "ACS Courier tracking listed something that is not a parcel."
     );
   }
-  return item["notes"] === NOT_FOUND_NOTE ? null : item;
+  const status = item["shipmentStatusId"];
+  const unknown = (status === void 0 || status === 0) && asArray2(item["statusHistory"]).length === 0;
+  return unknown ? null : item;
 }
 
 // providers/acs_courier/index.ts
