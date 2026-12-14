@@ -16,7 +16,6 @@ const SITE_ORIGIN = `https://${SITE_HOST}`;
 const TRACKING_PAGE = `${SITE_ORIGIN}/en/quick-access/non-registered-users/track-and-trace/`;
 
 const TOKEN_PATTERN = /publictoken\s*=\s*["']([^"']+)["']/i;
-const NOT_FOUND_NOTE = "Shipment not found";
 /** After the lookup is refused twice in a row, wait this long before trying again. */
 const REFUSED_PAUSE_SECONDS = 30 * 60;
 
@@ -108,5 +107,10 @@ export async function lookUp(
       "ACS Courier tracking listed something that is not a parcel.",
     );
   }
-  return item["notes"] === NOT_FOUND_NOTE ? null : item;
+  // ACS answers a number it does not know with an empty item: status 0 (or none) and no history. Its
+  // note says so in the site's language ("Shipment not found", "Η αποστολή δεν βρέθηκε").
+  const status = item["shipmentStatusId"];
+  const unknown =
+    (status === undefined || status === 0) && asArray(item["statusHistory"]).length === 0;
+  return unknown ? null : item;
 }

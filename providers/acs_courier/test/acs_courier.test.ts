@@ -81,6 +81,20 @@ describe("ACS Courier tracking", () => {
     expect((await w.track([CODE])).snapshots).toEqual([]);
   });
 
+  it("treats an empty item as not found, whatever language its note is in", async () => {
+    const w = new World(acsCourier);
+    w.stored = { token: "tok-1" };
+    const empty = {
+      trackingNumber: CODE,
+      notes: "Η αποστολή δεν βρέθηκε",
+      shipmentStatusId: 0,
+      isDelivered: false,
+      statusHistory: [],
+    };
+    w.routes = [on(SEARCH, json({ items: [empty] }))];
+    expect((await w.track([CODE])).snapshots).toEqual([]);
+  });
+
   it("reports an unmapped control point and status id", async () => {
     const w = new World(acsCourier);
     w.stored = { token: "tok-1" };
