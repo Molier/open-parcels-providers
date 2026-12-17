@@ -1,6 +1,7 @@
 #!/bin/sh
-# Rejects commits that would publish local data or secrets. Installed by `npm install` (the
-# workspace `prepare` script sets core.hooksPath to tools/hooks).
+# Rejects commits that would publish local data or secrets. Install it once per clone with
+# `git config core.hooksPath tools/hooks` (this repository has no package.json to do it);
+# tools/gate.sh refuses to run without it.
 # Personal patterns (names, local paths) go one extended regex per line into the untracked
 # .git/info/pii-patterns, so they are never committed themselves.
 set -eu

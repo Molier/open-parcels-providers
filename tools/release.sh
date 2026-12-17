@@ -1,7 +1,10 @@
 #!/bin/sh
-# Tags the current commit vX.Y.Z and builds the release tarball the server vendors.
+# Tags the current commit vX.Y.Z and builds the release tarball attached to the GitHub release.
 # Before: node tools/build-bundles.mjs, node tools/package-manifest.mjs X.Y.Z && tools/sign-package <key>, then commit both files.
+# Runs tools/gate.sh (the server's gate over this commit) before tagging and names the server
+# commit it passed on in the tag message.
 # Usage: tools/release.sh <X.Y.Z>   (then: git push origin main vX.Y.Z; gh release create ...)
+#   OPENPARCELS_SERVER_DIR / OPENPARCELS_SERVER_REF as for tools/gate.sh.
 set -eu
 version=${1:?usage: tools/release.sh <X.Y.Z>}
 case "$version" in
@@ -19,15 +22,19 @@ node tools/build-bundles.mjs --check
 # then tools/sign-package, committed before the release).
 grep -q "\"version\": \"$version\"" open-parcels-package.json || { echo "open-parcels-package.json is not $version" >&2; exit 1; }
 committed=$(mktemp)
+trap 'rm -f "$committed"' EXIT
 cp open-parcels-package.json "$committed"
 node tools/package-manifest.mjs "$version" > /dev/null
 if ! cmp -s open-parcels-package.json "$committed"; then
-  mv "$committed" open-parcels-package.json
+  cp "$committed" open-parcels-package.json
   echo "open-parcels-package.json does not match the files" >&2; exit 1
 fi
-rm -f "$committed"
 [ -f open-parcels-package.json.sig ] || { echo "open-parcels-package.json is not signed" >&2; exit 1; }
-git tag -a "v$version" -m "open-parcels-providers $version"
+# The server's gate over exactly this commit, against one server commit.
+server_dir=$(cd "${OPENPARCELS_SERVER_DIR:-../open-parcels}" && pwd)
+server_ref=$(git -C "$server_dir" rev-parse --verify "${OPENPARCELS_SERVER_REF:-HEAD}^{commit}")
+OPENPARCELS_SERVER_DIR="$server_dir" OPENPARCELS_SERVER_REF="$server_ref" tools/gate.sh
+git tag -a "v$version" -m "open-parcels-providers $version" -m "Gate passed on open-parcels $server_ref."
 out="open-parcels-providers-$version.tgz"
 git archive --format=tar.gz --prefix=open-parcels-providers/ -o "$out" "v$version"
 sha256sum "$out"

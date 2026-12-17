@@ -49,16 +49,19 @@ first: the server defines the provider API, the manifest format and the gate.
 
 ## The gate
 
-There is no separate build here yet: the server lays out a checkout of this repository and runs its
-own gate over it (format, ESLint, knip, tsc, vitest, build). From the server checkout:
+The server's gate (format, ESLint, knip, tsc, vitest, build) is this repository's gate:
+`tools/gate.sh` lays the committed tree (HEAD) out into a clean copy of a server checkout at one
+commit (`OPENPARCELS_SERVER_DIR`, default `../open-parcels`; `OPENPARCELS_SERVER_REF`, default its
+HEAD) and runs it there. `tools/release.sh` runs it before tagging and names the server commit in
+the tag. While developing, the same by hand from the server checkout:
 
 ```sh
 OPENPARCELS_PROVIDERS_DIR=../open-parcels-providers npm run providers
 npm run gate
 ```
 
-Install the pre-commit hook once per clone: `git config core.hooksPath tools/hooks`. Never bypass it
-with `--no-verify`.
+Install the pre-commit hook once per clone: `git config core.hooksPath tools/hooks` (`tools/gate.sh`
+refuses to run without it). Never bypass it with `--no-verify`.
 
 ## Releases
 
@@ -70,12 +73,11 @@ with `--no-verify`.
   The server installs items of this repository as verified only when the signature and every hash
   match: the providers (manifest, bundle or a declarative provider's `email-rules.json`,
   translations) and the themes.
-- **Every change to `main` is released**: bump with `tools/release.sh <version>`, which tags the
-  commit and builds the tarball (`git archive`, prefix `open-parcels-providers/`) that is
-  attached to the GitHub release and printed with its SHA-256.
-- **The server pins one release:** copy the tarball to the server's
-  `server/vendor/open-parcels-providers-<version>.tgz`, set `openParcelsProviders` in
-  `server/package.json` to the version and SHA-256, run its gate, commit both in one step.
+- **Every change to `main` is released**: bump with `tools/release.sh <version>`, which runs
+  `tools/gate.sh`, tags the commit and builds the tarball (`git archive`, prefix
+  `open-parcels-providers/`) that is attached to the GitHub release and printed with its SHA-256.
+- **The server vendors no release** (its decision record 0007): servers install the official set
+  from the signed releases, and the server's gate lays out the newest release tag for its tests.
 
 ## GitHub Actions
 
