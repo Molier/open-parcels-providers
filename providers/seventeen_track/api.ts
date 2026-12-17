@@ -52,7 +52,7 @@ function failure(payload: Json): never {
   const errors = objects(isObject(payload["data"]) ? payload["data"]["errors"] : undefined);
   // Only the refusal codes, never words in the message: a carrier-side change must not read as a
   // wrong key and stop the connection until the user signs in again (AU-3-4).
-  const codes = [payload["code"], ...errors.map((error) => error["code"])].map(num);
+  const codes = [payload["code"], ...errors.map((error) => error["code"])].map((code) => num(code));
   if (codes.some((code) => code !== null && KEY_REFUSED.has(code))) {
     throw new SignInRejectedError("17TRACK refused the API key. Enter it again.");
   }
