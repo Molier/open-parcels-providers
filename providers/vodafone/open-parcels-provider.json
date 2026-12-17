@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "vodafone",
+  "name": "Vodafone",
+  "countries": ["DE"],
+  "provides": {
+    "connections": [],
+    "live": false,
+    "fallback": false
+  },
+  "permissions": {
+    "network": [],
+    "image_hosts": [],
+    "secrets": [],
+    "session": false,
+    "user_agent": false
+  },
+  "email": {
+    "from_domains": [".kundenservice.vodafone.com"]
+  }
+}

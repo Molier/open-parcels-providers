@@ -1,0 +1,98 @@
+[
+  {
+    "id": "order-vodafone",
+    "name": "Vodafone order confirmations",
+    "kind": "order",
+    "senders": {
+      "addresses": ["nicht.antworten@kundenservice.vodafone.com"]
+    },
+    "subject": ["eingangsbestätigung"],
+    "extract": {
+      "order_number": [
+        {
+          "pattern": "(?<![\\w-])auftragsnummer:?\\s{0,5}(?<order_number>\\d{9})\\b"
+        }
+      ],
+      "item": [
+        {
+          "pattern": "^[ \\t]*\\d{1,3}[ \\t]*(?<item>[^\\n]{2,120}?)\\s{0,3}auftragsdatum:",
+          "flags": ["i", "m"]
+        }
+      ]
+    },
+    "event_keywords": [
+      {
+        "event": "order_confirmed",
+        "patterns": ["eingangsbestätigung"],
+        "in": ["subject"]
+      }
+    ],
+    "require": ["order_number"],
+    "tests": [
+      {
+        "fixture": "vodafone-order.eml",
+        "expect": [
+          {
+            "ruleId": "order-vodafone",
+            "kind": "order",
+            "event": "order_confirmed",
+            "orderNumbers": ["512345678"],
+            "items": ["Beispiel-Router 5G"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "parcel-vodafone",
+    "name": "Vodafone shipping notices",
+    "kind": "parcel",
+    "senders": {
+      "addresses": ["nicht.antworten@kundenservice.vodafone.com"]
+    },
+    "subject": ["sendung ist unterwegs"],
+    "carrier": "dhl_deutsche_post",
+    "carrier_from": "carrier",
+    "extract": {
+      "tracking_number": [
+        {
+          "pattern": "paketnummer:?\\s{0,5}(?<tracking_number>\\d{18})\\b"
+        }
+      ],
+      "carrier": [
+        {
+          "pattern": "mit (?<carrier>DHL|DPD|GLS|UPS|Hermes) verschickt"
+        }
+      ],
+      "order_number": [
+        {
+          "pattern": "(?<![\\w-])auftragsnummer:?\\s{0,5}(?<order_number>\\d{9})\\b"
+        }
+      ],
+      "item": [
+        {
+          "pattern": "^[ \\t]*\\d{1,3}[ \\t]*(?<item>[^\\n]{2,120}?)\\s{0,3}auftragsdatum:",
+          "flags": ["i", "m"]
+        }
+      ]
+    },
+    "default_status": "in_transit",
+    "require": ["tracking_number"],
+    "tests": [
+      {
+        "fixture": "vodafone-shipped.eml",
+        "expect": [
+          {
+            "ruleId": "parcel-vodafone",
+            "kind": "parcel",
+            "carrier": "dhl_deutsche_post",
+            "trackingNumbers": ["003401234500012348"],
+            "orderNumbers": ["512345678"],
+            "items": ["Beispiel-Router 5G"],
+            "status": "in_transit"
+          }
+        ]
+      }
+    ]
+  }
+]

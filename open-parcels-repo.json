@@ -110,6 +110,7 @@
     { "id": "ups", "kind": "code", "folder": "providers/ups" },
     { "id": "usps", "kind": "code", "folder": "providers/usps" },
     { "id": "vinted_go", "kind": "code", "folder": "providers/vinted_go" },
+    { "id": "vodafone", "kind": "declarative", "folder": "providers/vodafone" },
     { "id": "zalando", "kind": "declarative", "folder": "providers/zalando" }
   ],
   "themes": [

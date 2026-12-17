@@ -1,0 +1,20 @@
+From: Vodafone <nicht.antworten@kundenservice.vodafone.com>
+To: erika.mustermann@example.com
+Subject: Eingangsbestätigung für Ihre Bestellung
+Date: Tue, 01 Dec 2026 10:15:00 +0100
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Hallo Erika Mustermann,</p>
+<p>vielen Dank für Ihre Bestellung. Wir haben sie erhalten und bearbeiten sie jetzt.</p>
+<table>
+<tr><td>Menge</td><td>Artikelbezeichnung</td></tr>
+<tr><td>1</td><td>Beispiel-Router 5G</td></tr>
+</table>
+<p>Auftragsdatum: 01.12.2026</p>
+<p>Auftragsnummer: 512345678</p>
+<p>Lieferadresse: Erika Mustermann, Beispielstraße 1, 12345 Musterstadt</p>
+<p>Ihr Vodafone-Team</p>
+</body></html>
