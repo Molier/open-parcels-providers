@@ -19,7 +19,7 @@ import * as server from "open-parcels/provider";
 import { z } from "zod";
 
 // open-parcels-api:api
-var RateLimitedError2 = server.RateLimitedError;
+var NetworkError2 = server.NetworkError;
 var SignInRejectedError = server.SignInRejectedError;
 var TransientError = server.TransientError;
 var UnexpectedResponseError = server.UnexpectedResponseError;
@@ -35,10 +35,10 @@ var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var parseJsonBody2 = server.parseJsonBody;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -105,7 +105,7 @@ function accountSnapshot(raw, report) {
   const delivered = asObject2(raw["metaInformation"])["delivered"] === true && status !== "at_pickup_point";
   const address = asObject2(raw["address"]);
   const statusText = asObject2(block["text"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -135,7 +135,7 @@ function isHtml(response) {
   return type.toLowerCase().includes("html") || response.body.trimStart().startsWith("<");
 }
 function parseJson(response, what) {
-  return readJson(response, `Hermes ${what}`);
+  return readJson2(response, `Hermes ${what}`);
 }
 var HermesAccount = class {
   constructor(http, logger) {
@@ -398,7 +398,7 @@ async function lookUp(http, barcode) {
     return null;
   }
   expectStatus2(response, "Hermes tracking", 200);
-  const payload = readJson(response, "Hermes tracking");
+  const payload = readJson2(response, "Hermes tracking");
   if (!Array.isArray(payload)) {
     throw new UnexpectedResponseError("Hermes tracking did not answer with a list.");
   }
@@ -455,7 +455,7 @@ function trackingSnapshot(raw, barcode, report) {
   const attributes = asObject2(raw["parcelAttributes"]);
   const delivered = status === "delivered" || attributes["delivered"] === true && status !== "at_pickup_point";
   const forecast = readForecast(raw);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text3(raw["barcode"]), barcode),
@@ -514,7 +514,7 @@ async function addForecasts(http, logger, snapshots) {
           result[next.index] = { ...next.parcel, ...readForecast(raw) };
         }
       } catch (error) {
-        stopped ||= error instanceof RateLimitedError2;
+        stopped ||= !(error instanceof TransientError) || error instanceof NetworkError2;
         logger.debug(
           { error: error instanceof Error ? error.name : "unknown" },
           "Hermes forecast lookup failed."

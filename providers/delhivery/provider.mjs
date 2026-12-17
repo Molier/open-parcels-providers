@@ -31,7 +31,7 @@ var objects2 = server.objects;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -101,7 +101,7 @@ function toSnapshot(raw, barcode, report) {
   }
   const events = history(raw);
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

@@ -46,7 +46,7 @@ var newestFirst2 = server.newestFirst;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var zonedIso2 = server.zonedIso;
@@ -115,7 +115,7 @@ function aramexSnapshot(result, barcode, country, report) {
   const window = delivered ? { from: null, to: null } : etaWindow(result["DeliveryETADate"], zone);
   const label = text(result["LabelNumber"]) ?? barcode;
   const history = ordered.filter((event) => event.rawStatus !== "");
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: label,
     status,

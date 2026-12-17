@@ -40,11 +40,11 @@ var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var objects2 = server.objects;
 var parseJsonBody2 = server.parseJsonBody;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var recipientPostcode2 = server.recipientPostcode;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -76,7 +76,7 @@ async function lookUp(http, barcode, postcode) {
   if (response.body.trim() === "") {
     return null;
   }
-  const payload = readJson(response, "Trunkrs");
+  const payload = readJson2(response, "Trunkrs");
   return isObject2(payload) ? payload : null;
 }
 function mapState(state) {
@@ -102,7 +102,7 @@ function trunkrsSnapshot(raw, barcode, postcode, report) {
   }
   const delivered = status === "delivered";
   const slot = asObject2(raw["timeSlot"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

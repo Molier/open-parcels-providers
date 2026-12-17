@@ -71,7 +71,7 @@ var parseJsonBody2 = server.parseJsonBody;
 var readObject = server.readObject;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -166,8 +166,13 @@ function pinSignIn() {
           body: JSON.stringify({ pin: (input["code"] ?? "").trim(), deviceId: state.deviceId })
         }
       );
-      if ([400, 401, 404, 422].includes(response.status)) {
+      if ([400, 401, 422].includes(response.status)) {
         throw new SignInRejectedError("PPL did not accept the PIN.");
+      }
+      if (response.status === 404) {
+        throw new UnexpectedResponseError(
+          "PPL's PIN check did not know the registration (HTTP 404)."
+        );
       }
       if (response.status !== 200) {
         throw new TransientError(`PPL's PIN check answered HTTP ${response.status}.`);
@@ -292,7 +297,7 @@ function trackingSnapshot(raw, code, report) {
   const delivered = status === "delivered";
   const sender = asArray2(raw["addresses"]).filter(isObject2).find((entry) => entry["type"] === SENDER_ADDRESS || entry["type"] === "SENDER");
   const point = asObject2(raw["accessPoint"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -355,7 +360,7 @@ function accountSnapshot(raw, timeline, report) {
   const delivered = status === "delivered";
   const way = direction(raw);
   const point = asObject2(raw["toDeliveryPoint"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: number,
     direction: way,

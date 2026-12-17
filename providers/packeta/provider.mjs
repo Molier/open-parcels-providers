@@ -29,7 +29,7 @@ var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -117,7 +117,7 @@ function trackingSnapshot(raw, barcode, reportCode, reportText) {
   const delivered = status === "delivered";
   const pickupPoint = text3(raw["branchAddress"]);
   const ownCode = text3(raw["barcode"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     // Filed under the code as tracked; Packeta's own spelling is only a reference.
     trackingNumber: barcode,

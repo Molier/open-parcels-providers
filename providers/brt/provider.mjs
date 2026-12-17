@@ -34,7 +34,7 @@ var num = server.num;
 var parseJsonBody2 = server.parseJsonBody;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var unknownReporter2 = server.unknownReporter;
 
@@ -146,7 +146,7 @@ function shipmentSnapshot(shipment, detail, direction, report) {
   const pickup = text(state["deliveryType"]) === "PARCELSHOP";
   const receiver = text(asObject2(detail?.["receiver"])["name"]);
   const number = text(shipment["parcelNumber"]) ?? "";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: number,
     direction,

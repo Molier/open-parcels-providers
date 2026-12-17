@@ -42,11 +42,11 @@ var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var objects2 = server.objects;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var recipientPostcode2 = server.recipientPostcode;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -77,7 +77,7 @@ async function resolve(http, logger, code) {
     logger,
     new URL(`https://${HOST}/v1/parcels/reference/${encodeURIComponent(code)}`)
   );
-  const payload = asObject2(readJson(response, "Evri reference lookup"));
+  const payload = asObject2(readJson2(response, "Evri reference lookup"));
   if (response.status === 400 && objects2(payload["errors"]).some(
     (error) => (text(error["message"]) ?? "").startsWith("Invalid reference:")
   )) {
@@ -100,7 +100,7 @@ async function detail(http, logger, ids) {
   if (response.status !== 200) {
     throw new TransientError(`Evri parcel lookup answered HTTP ${response.status}.`);
   }
-  const results = asObject2(readJson(response, "Evri parcel lookup"))["results"];
+  const results = asObject2(readJson2(response, "Evri parcel lookup"))["results"];
   if (!Array.isArray(results)) {
     throw new UnexpectedResponseError("Evri's parcel lookup has no results.");
   }
@@ -312,7 +312,7 @@ function toSnapshot(raw, barcode, report) {
     report(stage);
   }
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

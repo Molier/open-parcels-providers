@@ -43,8 +43,9 @@ var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
+var trackEach2 = server.trackEach;
 
 // providers/paack/shared.ts
 var CARRIER_ID = "paack";
@@ -166,7 +167,7 @@ function trackingSnapshot(raw, barcode, postalCode, report) {
   const delivered = status === "delivered";
   const planned = window(raw, track2);
   const ownCode = text3(track2["external_id"]) ?? barcode;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(ownCode, barcode),
@@ -193,29 +194,27 @@ var configSchema = z2.looseObject({
   postalCodes: z2.record(z2.string(), z2.string().trim().min(1)).optional().meta({ title: "Postcode per tracking number" })
 });
 var secretSchema = z2.null();
+var EVERY_CODE = /^/u;
 async function track(context, barcodes) {
-  const snapshots = [];
   const report = (code) => {
     context.reportUnknown("status_code", code);
   };
-  const asked = [];
-  for (const barcode of barcodes) {
-    const postalCode = context.config.postalCodes?.[barcode] ?? context.config.postalCode ?? context.home?.postcode;
-    if (postalCode === void 0 || !isPlausible(barcode, postalCode)) {
-      continue;
-    }
-    asked.push(barcode);
-    const raw = await lookUp(context.http, barcode, postalCode);
-    if (raw !== null) {
-      snapshots.push(trackingSnapshot(raw, barcode, postalCode, report));
-    }
-  }
-  if (barcodes.length > 0 && asked.length === 0) {
+  const postcodeOf = (barcode) => context.config.postalCodes?.[barcode] ?? context.config.postalCode ?? context.home?.postcode;
+  const askable = barcodes.filter((barcode) => {
+    const postalCode = postcodeOf(barcode);
+    return postalCode !== void 0 && isPlausible(barcode, postalCode);
+  });
+  if (barcodes.length > 0 && askable.length === 0) {
     throw new InvalidConfigError(
       "Paack needs the delivery postcode: set one for the source, or per tracking code."
     );
   }
-  return { snapshots, complete: true, asked };
+  const result = await trackEach2(askable, EVERY_CODE, async (barcode) => {
+    const postalCode = postcodeOf(barcode) ?? "";
+    const raw = await lookUp(context.http, barcode, postalCode);
+    return raw === null ? null : trackingSnapshot(raw, barcode, postalCode, report);
+  });
+  return { snapshots: result.snapshots, complete: true, asked: result.asked ?? askable };
 }
 var paack = defineCarrier2({
   id: CARRIER_ID,

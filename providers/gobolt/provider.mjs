@@ -28,7 +28,7 @@ var newestFirst2 = server.newestFirst;
 var objects2 = server.objects;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -85,7 +85,7 @@ function toSnapshot(raw, barcode, report) {
   const status = mapName(labelStatus) ?? (labelStatus === null ? null : sorted.find((e) => e.status !== null)?.status ?? null);
   const delivered = status === "delivered";
   const deliveryStep = steps(raw).find((s) => mapName(text3(s["name"])) === "delivered");
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

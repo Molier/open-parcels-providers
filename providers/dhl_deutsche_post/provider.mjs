@@ -131,16 +131,18 @@ var own2 = server.own;
 var parseJsonBody2 = server.parseJsonBody;
 var parseLocal2 = server.parseLocal;
 var pastedRedirect2 = server.pastedRedirect;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var readObject = server.readObject;
 var restoreJar2 = server.restoreJar;
 var ruleFieldsStatus2 = server.ruleFieldsStatus;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
 var serializeJar2 = server.serializeJar;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var textOf2 = server.textOf;
+var trackBatches2 = server.trackBatches;
+var trackEach2 = server.trackEach;
 var unescapeHtml2 = server.unescapeHtml;
 var unknownReporter2 = server.unknownReporter;
 
@@ -376,7 +378,7 @@ function normalizeDe(deps, element) {
   }
   const planned = delivered ? { from: null, to: null } : window(zustellung);
   const rawStatus = asString(verlauf["status"]) ?? asString(verlauf["kurzStatus"]);
-  return snapshot({
+  return snapshot2({
     carrier: "dhl_deutsche_post",
     trackingNumber: barcode,
     direction: outgoing ? "sending" : "receiving",
@@ -752,7 +754,7 @@ async function fetchIberia(deps, code) {
   if (!(response.headers.get("content-type") ?? "").includes("application/json")) {
     throw new UnexpectedResponseError("DHL Iberia answered with something other than JSON.");
   }
-  const body = readJson(response, "DHL Iberia");
+  const body = readJson2(response, "DHL Iberia");
   return isObject2(body) && text(body["ExpeditionNumber"])?.toUpperCase() === code ? body : null;
 }
 var iberia = (key, report) => {
@@ -811,7 +813,7 @@ function normalizeIberia(deps, code, raw) {
     return at === null || rawStatus === null ? [] : [{ at, rawStatus, status: eventStatus, location: text(event["Town"]) }];
   });
   const weight = num(raw["Weight"], { decimalComma: true });
-  return snapshot({
+  return snapshot2({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     status,
@@ -887,7 +889,7 @@ function normalizeGateway(deps, code, raw) {
   const status = deliveredAt !== null && latest === null ? "delivered" : latest;
   const delivered = status === "delivered";
   const pickup = status === "at_pickup_point";
-  return snapshot({
+  return snapshot2({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     status,
@@ -972,7 +974,7 @@ async function getJson(deps, jar, credentials, url, budget) {
     if (response.status !== 200) {
       throw new TransientError(`DHL's account answered HTTP ${response.status}.`);
     }
-    return readJson(response, "DHL");
+    return readJson2(response, "DHL");
   }
 }
 function deliveryWindow(parcel) {
@@ -1000,7 +1002,7 @@ function normalizeNl(deps, parcel, sent) {
   const destination = asObject2(parcel["destination"]);
   const pickup = text(destination["locationType"]) === "SERVICEPOINT";
   const window2 = deliveryWindow(parcel);
-  return snapshot({
+  return snapshot2({
     carrier: "dhl_deutsche_post",
     trackingNumber: barcode,
     direction: sent || parcel["isReturn"] === true ? "sending" : "receiving",
@@ -1169,7 +1171,7 @@ function publicSnapshot(code, raw, report) {
   const status = plStatus(text(raw["status"]), text(raw["timelineStep"]), report);
   const delivered = status === "delivered";
   const shipmentNumber = text(raw["shipmentNumber"]);
-  return snapshot({
+  return snapshot2({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     externalRef: shipmentNumber !== null && shipmentNumber !== code ? shipmentNumber : null,
@@ -1263,11 +1265,17 @@ function plSignIn(scope) {
         }
       });
       const token = text(asObject2(asObject2(answer.body)["token"])["token"]);
-      if (![200, 400, 401, 403].includes(answer.status)) {
+      if (answer.status === 403) {
+        throw new UnexpectedResponseError("Mój DHL /auth/validate-code answered HTTP 403.");
+      }
+      if (![200, 400, 401].includes(answer.status)) {
         throw new TransientError(`Mój DHL /auth/validate-code answered HTTP ${answer.status}.`);
       }
-      if (answer.status !== 200 || asObject2(answer.body)["success"] !== true || token === null) {
+      if (answer.status !== 200 || asObject2(answer.body)["success"] !== true) {
         throw new SignInRejectedError("Mój DHL did not accept the SMS code.");
+      }
+      if (token === null) {
+        throw new UnexpectedResponseError("Mój DHL accepted the SMS code but sent no token.");
       }
       await adoptToken(jar, token);
       return { secret: { pl: { deviceId: state.deviceId, jar: serializeJar2(jar) } } };
@@ -1309,7 +1317,7 @@ function accountSnapshot(raw, report) {
   const timeline = asObject2(raw["menuTimelineLabel"]);
   const status = plStatus(text(raw["status"]), text(timeline["status"]), report);
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: "dhl_deutsche_post",
     trackingNumber: number,
     status,
@@ -1399,7 +1407,7 @@ async function fetchSweden(deps, codes2) {
   if (response.status !== 200) {
     throw new TransientError(`DHL Freight Sweden answered HTTP ${response.status}.`);
   }
-  for (const item of asArray2(readJson(response, "DHL Freight Sweden"))) {
+  for (const item of asArray2(readJson2(response, "DHL Freight Sweden"))) {
     const code = text(asObject2(item)["trackingNumber"]);
     if (code !== null && isObject2(item) && shaped.includes(code)) {
       found.set(code, item);
@@ -1462,7 +1470,7 @@ function normalizeSweden(deps, code, raw) {
     const rawStatus = text(event["eventText"]);
     return at === null || rawStatus === null ? [] : [{ at, rawStatus, status: mapEvent3(event, method), location: null }];
   });
-  return snapshot({
+  return snapshot2({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     status,
@@ -1858,7 +1866,7 @@ function normalize(deps, code, element, language) {
   const delivered = status === "delivered";
   const deliveredAt = delivered ? isoTime2(verlauf["datumAktuellerStatus"], { naive: { zone: BERLIN } }) ?? texts.findLast((e) => e.status === "delivered")?.at ?? null : null;
   const echoed = text(asObject2(details["sendungsnummern"])["sendungsnummer"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -1872,27 +1880,23 @@ function normalize(deps, code, element, language) {
     raw: stripRaw2(element)
   });
 }
+var EVERY_CODE = /^/u;
 async function trackCodes(deps, barcodes, language) {
-  const codes2 = barcodes.map((code) => ({ code, key: normalizeCode(code) })).filter(({ key }) => isDeutschePostCode(key));
-  const keys = [...new Set(codes2.map((c) => c.key))];
-  const found = /* @__PURE__ */ new Map();
-  for (let start = 0; start < keys.length; start += BATCH) {
-    for (const [key, element] of await fetchBatch(
-      deps,
-      keys.slice(start, start + BATCH),
-      language
-    )) {
-      found.set(key, element);
+  const letters = barcodes.filter((code) => isDeutschePostCode(normalizeCode(code)));
+  return trackBatches2(
+    letters,
+    { plausible: EVERY_CODE, normalize: normalizeCode },
+    BATCH,
+    async (keys) => {
+      const found = await fetchBatch(deps, keys, language);
+      return new Map(
+        keys.map((key) => {
+          const element = found.get(key);
+          return [key, element === void 0 ? null : normalize(deps, key, element, language)];
+        })
+      );
     }
-  }
-  const snapshots = [];
-  for (const { code, key } of codes2) {
-    const element = found.get(key);
-    if (element !== void 0) {
-      snapshots.push(normalize(deps, code, element, language));
-    }
-  }
-  return { snapshots, complete: true };
+  );
 }
 
 // providers/dhl_deutsche_post/unified.ts
@@ -1981,7 +1985,7 @@ function normalizeUnified(deps, code, shipment) {
   const from = isoTime2(frame?.["estimatedFrom"], { naive: "reject" }) ?? eta;
   const to = isoTime2(frame?.["estimatedThrough"], { naive: "reject" }) ?? eta;
   const deliveredAt = delivered ? history3.findLast((e) => e.status === "delivered")?.at ?? isoTime2(status["timestamp"], { naive: "reject" }) : null;
-  return snapshot({
+  return snapshot2({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     status: mapped,
@@ -1999,20 +2003,20 @@ function normalizeUnified(deps, code, shipment) {
 
 // providers/dhl_deutsche_post/tracking.ts
 var NO_REGIONAL = { iberia: false, sweden: false, poland: false };
+var EVERY_CODE2 = /^/u;
 function normalizeCode2(code) {
   return code.replace(/\s+/g, "").toUpperCase();
 }
 async function trackCodes2(deps, apiKey, barcodes, regional = NO_REGIONAL) {
-  const codes2 = barcodes.map((code) => ({ code, key: normalizeCode2(code) }));
-  const keys = codes2.map((c) => c.key);
+  const keys = barcodes.map(normalizeCode2);
   const gateway = await fetchGateway(deps, keys);
   const sweden = regional.sweden ? await fetchSweden(deps, keys) : /* @__PURE__ */ new Map();
   const poland = regional.poland && apiKey === null ? await lookUpPublic(deps.http, keys) : /* @__PURE__ */ new Map();
   const reportPl = (key) => {
     deps.reportUnknown("status_code", key);
   };
-  const snapshots = [];
-  for (const { code, key } of codes2) {
+  const options = { plausible: EVERY_CODE2, normalize: normalizeCode2, dedupe: false };
+  return trackEach2(barcodes, options, async (key, code) => {
     const answers = [];
     const fromGateway = gateway.get(key);
     if (fromGateway !== void 0) {
@@ -2038,12 +2042,8 @@ async function trackCodes2(deps, apiKey, barcodes, regional = NO_REGIONAL) {
         answers.push({ backend: "unified", parcel: normalizeUnified(deps, code, shipment) });
       }
     }
-    const merged = mergeSnapshots(answers, ["sender", "receiver", "weightKg"]);
-    if (merged !== null) {
-      snapshots.push(merged);
-    }
-  }
-  return { snapshots, complete: true };
+    return mergeSnapshots(answers, ["sender", "receiver", "weightKg"]);
+  });
 }
 
 // providers/dhl_deutsche_post/check-digits.ts
@@ -2137,6 +2137,8 @@ var dhlDeutschePost = defineCarrier2({
       label: "DHL Germany account (sign in in your browser)",
       kinds: ["account"],
       when: (config) => config.account !== "nl" && config.account !== "pl",
+      // DHL ends a finished sign-in on a blank page; reopening the address reaches the callback.
+      resumeOnBlankPage: true,
       start: () => Promise.resolve(startSignIn()),
       finish: (context, state, pasted) => finishSignIn(context.http, state, pasted)
     }),
@@ -2200,9 +2202,11 @@ var dhlDeutschePost = defineCarrier2({
       poland: regions.has("PL")
     });
     const fromPost = letters.length === 0 ? null : await trackCodes(context, letters, context.config.language ?? DEFAULT_LANGUAGE);
+    const skipped = fromDhl?.asked !== void 0 || fromPost?.asked !== void 0;
     return {
       snapshots: [...fromDhl?.snapshots ?? [], ...fromPost?.snapshots ?? []],
-      complete: true
+      complete: !skipped,
+      ...skipped ? { asked: [...fromDhl?.asked ?? parcels, ...fromPost?.asked ?? letters] } : {}
     };
   }
 });

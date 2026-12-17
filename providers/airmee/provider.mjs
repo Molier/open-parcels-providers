@@ -61,11 +61,11 @@ var epochIso2 = server.epochIso;
 var isObject2 = server.isObject;
 var newestFirst2 = server.newestFirst;
 var objects2 = server.objects;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -87,14 +87,18 @@ function field(payload, key) {
   }
   return value;
 }
+var REFUSED = /* @__PURE__ */ new Set([400, 401, 422]);
 function checked(response, what) {
-  if (response.status >= 400 && response.status < 500) {
+  if (REFUSED.has(response.status)) {
     throw new SignInRejectedError(`Airmee refused the ${what} (HTTP ${response.status}).`);
+  }
+  if (response.status >= 400 && response.status < 500) {
+    throw new UnexpectedResponseError(`Airmee's ${what} answered HTTP ${response.status}.`);
   }
   if (response.status !== 200) {
     throw new TransientError(`Airmee's ${what} answered HTTP ${response.status}.`);
   }
-  return readJson(response, "Airmee");
+  return readJson2(response, "Airmee");
 }
 function tokensOf(payload) {
   return {
@@ -191,7 +195,7 @@ var Session = class {
     if (response.status !== 200) {
       throw new TransientError(`Airmee's token refresh answered HTTP ${response.status}.`);
     }
-    this.#tokens = tokensOf(readJson(response, "Airmee"));
+    this.#tokens = tokensOf(readJson2(response, "Airmee"));
     await this.#stored.save(this.#tokens);
   }
 };
@@ -210,7 +214,7 @@ async function list(deps, session, path) {
     if (response.status !== 200) {
       throw new TransientError(`Airmee's ${path} answered HTTP ${response.status}.`);
     }
-    const payload = readJson(response, "Airmee");
+    const payload = readJson2(response, "Airmee");
     if (!Array.isArray(payload)) {
       throw new UnexpectedResponseError(`Airmee's ${path} is not a list.`);
     }
@@ -300,7 +304,7 @@ function airmeeSnapshot(raw, token, report) {
   }
   const status = [rawStatus, ...codes.slice(0, -1).reverse()].map((code) => code === null ? void 0 : stageOf(code)).find((mapped) => mapped !== void 0) ?? null;
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: token,
     status,

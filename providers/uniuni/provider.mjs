@@ -29,9 +29,9 @@ var echoRef2 = server.echoRef;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var objects2 = server.objects;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -51,7 +51,7 @@ async function lookUp(http, barcode) {
   if (response.status !== 200 && response.status !== 400) {
     throw new TransientError(`UniUni answered HTTP ${response.status}.`);
   }
-  const payload = readJson(response, "UniUni");
+  const payload = readJson2(response, "UniUni");
   if (response.status === 400) {
     throw new UnexpectedResponseError("UniUni refused the public tracking request.");
   }
@@ -100,7 +100,7 @@ function uniuniSnapshot(raw, barcode, report) {
   }
   const events = history(raw);
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text(raw["tno"]), barcode),

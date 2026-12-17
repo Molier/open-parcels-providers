@@ -89,13 +89,13 @@ var mayHaveMorePages2 = server.mayHaveMorePages;
 var num = server.num;
 var parseJsonBody2 = server.parseJsonBody;
 var pastedRedirect2 = server.pastedRedirect;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var requiredList2 = server.requiredList;
 var restoreJar2 = server.restoreJar;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
 var serializeJar2 = server.serializeJar;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -168,7 +168,7 @@ function shipmentSnapshot(raw, events2, texts, report) {
   const officeZip = text(raw["deliveryPostOfficeZip"]);
   const pickup = !delivered && (officeZip !== null || text(raw["avis"]) !== null);
   const barcode = text(raw["shipmentNumber"]) ?? "";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -324,7 +324,7 @@ function accountSnapshot(raw, report) {
   const range = asObject2(address["timeRange"]);
   const from = epochTime(range["from"]);
   const to = epochTime(range["to"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     direction: raw["userIsSender"] === true ? "sending" : "receiving",
@@ -403,7 +403,7 @@ var TrackerSession = class _TrackerSession {
     if (response.status !== 200) {
       throw new TransientError(`Swiss Post session handshake answered HTTP ${response.status}.`);
     }
-    const user = asObject2(readJson(response, `${LABEL} session handshake`))["userIdentifier"];
+    const user = asObject2(readJson2(response, `${LABEL} session handshake`))["userIdentifier"];
     const csrf = response.headers.get("x-csrf-token");
     if (typeof user !== "string" || user === "" || csrf === null || csrf === "") {
       throw new UnexpectedResponseError("Swiss Post session handshake lacked its id or token.");
@@ -433,7 +433,7 @@ var TrackerSession = class _TrackerSession {
     if (registration.status !== 200) {
       throw new TransientError(`Swiss Post registration answered HTTP ${registration.status}.`);
     }
-    const digest = asObject2(readJson(registration, `${LABEL} registration`))["hash"];
+    const digest = asObject2(readJson2(registration, `${LABEL} registration`))["hash"];
     if (typeof digest !== "string" || digest === "") {
       throw new UnexpectedResponseError("Swiss Post registration returned no hash.");
     }
@@ -446,7 +446,7 @@ var TrackerSession = class _TrackerSession {
     if (result.status !== 200) {
       throw new TransientError(`Swiss Post shipment answered HTTP ${result.status}.`);
     }
-    const shipments = readJson(result, `${LABEL} shipment`);
+    const shipments = readJson2(result, `${LABEL} shipment`);
     if (!Array.isArray(shipments)) {
       throw new UnexpectedResponseError("Swiss Post shipment answer was not a list.");
     }
@@ -501,7 +501,7 @@ async function wordingTable(session, now, logger) {
   const texts = /* @__PURE__ */ new Map();
   try {
     const response = await session.get("/core/rest/translations/en/shipment-text-messages");
-    const section = response.status === 200 ? asObject2(readJson(response, `${LABEL} wording`))["shipment-text--"] : null;
+    const section = response.status === 200 ? asObject2(readJson2(response, `${LABEL} wording`))["shipment-text--"] : null;
     for (const [key, value] of Object.entries(asObject2(section))) {
       if (typeof value === "string") {
         texts.set(key, value);
@@ -522,7 +522,7 @@ async function wordingTable(session, now, logger) {
 async function events(session, identity, logger) {
   try {
     const response = await session.get(`/api/shipment/id/${encodeURIComponent(identity)}/events`);
-    const payload = response.status === 200 ? readJson(response, `${LABEL} events`) : null;
+    const payload = response.status === 200 ? readJson2(response, `${LABEL} events`) : null;
     return Array.isArray(payload) ? payload.map(asObject2) : [];
   } catch (error) {
     if (error instanceof RateLimitedError2) {

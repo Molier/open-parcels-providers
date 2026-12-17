@@ -95,11 +95,11 @@ var newestFirst2 = server.newestFirst;
 var num = server.num;
 var objects2 = server.objects;
 var pastedRedirect2 = server.pastedRedirect;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var readObject = server.readObject;
 var ruleFieldsStatus2 = server.ruleFieldsStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var unknownReporter2 = server.unknownReporter;
 
@@ -153,7 +153,7 @@ function toSnapshot(raw, extras, reports) {
   const { type, code } = readStatus(last["status"], reports);
   const status = mapStatus2(type, code, hasPickupPoint);
   const bound = text(raw["bound"])?.toUpperCase();
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     direction: bound === "OUT" ? "sending" : "receiving",
@@ -318,7 +318,7 @@ async function list(session, language) {
   let complete = true;
   for (const bound of ["IN", "OUT"]) {
     const response = await session.get(TRACKING, { bound, archived: "FALSE", lang: language });
-    const envelope = readJson(response, "DAO's parcel list");
+    const envelope = readJson2(response, "DAO's parcel list");
     const items = unwrap(envelope, ["items", "data"]);
     if (!Array.isArray(items)) {
       throw new UnexpectedResponseError("DAO's parcel list is not a list.");
@@ -329,7 +329,7 @@ async function list(session, language) {
   return { parcels, complete };
 }
 async function object(session, path, query) {
-  const found = unwrap(readJson(await session.get(path, query), `DAO ${path}`), ["data", "item"]);
+  const found = unwrap(readJson2(await session.get(path, query), `DAO ${path}`), ["data", "item"]);
   if (!isObject2(found)) {
     throw new UnexpectedResponseError("DAO answered without an object.");
   }

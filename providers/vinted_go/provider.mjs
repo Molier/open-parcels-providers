@@ -30,10 +30,10 @@ var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var objects2 = server.objects;
 var own2 = server.own;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -106,7 +106,7 @@ function emailSignIn() {
       if (response.status !== 200) {
         throw new TransientError(`Vinted Go's confirmation answered HTTP ${response.status}.`);
       }
-      return { secret: { refreshToken: tokenPair(readJson(response, "Vinted Go")).refresh } };
+      return { secret: { refreshToken: tokenPair(readJson2(response, "Vinted Go")).refresh } };
     }
   };
 }
@@ -138,7 +138,7 @@ var Session = class {
     if (response.status !== 200) {
       throw new TransientError(`Vinted Go's session refresh answered HTTP ${response.status}.`);
     }
-    const pair = tokenPair(readJson(response, "Vinted Go"));
+    const pair = tokenPair(readJson2(response, "Vinted Go"));
     this.#stored = { ...this.#stored, refresh: pair.refresh, session: pair.session };
     await this.deps.session.save(this.#stored);
     return pair.session;
@@ -159,7 +159,7 @@ async function shipments(deps, session) {
     if (response.status !== 200) {
       throw new TransientError(`Vinted Go's shipments answered HTTP ${response.status}.`);
     }
-    const payload = readJson(response, "Vinted Go");
+    const payload = readJson2(response, "Vinted Go");
     if (!Array.isArray(payload)) {
       throw new UnexpectedResponseError("Vinted Go's shipments are not a list.");
     }
@@ -195,7 +195,7 @@ async function fetchVintedAccount(deps, refreshToken, timeline) {
     const wantEvents = !finished && details < DETAIL_LIMIT;
     details += wantEvents ? 1 : 0;
     const events = wantEvents ? await timeline.lookUp(deps.http, code) : null;
-    const base = events === null ? snapshot({
+    const base = events === null ? snapshot2({
       carrier: "vinted_go",
       trackingNumber: code,
       // The finished shipment's resolution, in the shared table as `resolution:<value>`.
@@ -230,7 +230,7 @@ async function lookUp(http, barcode) {
     return null;
   }
   expectStatus2(response, "Vinted Go", 200);
-  const payload = readJson(response, "Vinted Go");
+  const payload = readJson2(response, "Vinted Go");
   if (!isObject2(payload) || !Array.isArray(payload["tracking_events"])) {
     throw new UnexpectedResponseError("Vinted Go answered without a timeline.");
   }
@@ -267,7 +267,7 @@ function vintedSnapshot(events, barcode, report) {
     report(group);
   }
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

@@ -64,7 +64,7 @@ var mayHaveMorePages2 = server.mayHaveMorePages;
 var num = server.num;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 
 // providers/seur/parse.ts
@@ -102,7 +102,7 @@ function shipmentSnapshot(raw, direction, report) {
   }
   const pickup = raw["tipo_entrega"] === "SHOP";
   const weight = raw["peso"];
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     direction,

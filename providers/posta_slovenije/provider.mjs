@@ -19,6 +19,7 @@ import * as server from "open-parcels/provider";
 import { z } from "zod";
 
 // open-parcels-api:api
+var CaptchaError2 = server.CaptchaError;
 var SignInRejectedError = server.SignInRejectedError;
 var TransientError = server.TransientError;
 var UnexpectedResponseError = server.UnexpectedResponseError;
@@ -35,7 +36,7 @@ var objects2 = server.objects;
 var ruleStatus2 = server.ruleStatus;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -61,14 +62,14 @@ function classify(response) {
     payload = response.json();
   } catch {
     if (BLOCK_PAGE.test(response.body.slice(0, 4096))) {
-      throw new TransientError(
+      throw new CaptchaError2(
         `Pošta Slovenije answered with a block page (HTTP ${response.status}).`
       );
     }
   }
   const json = isObject2(payload) ? payload : null;
   if (response.status === 403 && text3(json?.["errorCode"]) === "error.not.allowed") {
-    throw new TransientError("Pošta Slovenije refused this client (error.not.allowed).");
+    throw new CaptchaError2("Pošta Slovenije refused this client (error.not.allowed).");
   }
   return { status: response.status, payload: json };
 }
@@ -142,7 +143,7 @@ function scanSnapshot(input, report) {
   } else if (delivered && lastOther !== void 0 && isPickup(lastOther.code)) {
     point = pickupPoint(lastOther.row);
   }
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: input.barcode,
     direction: input.direction,

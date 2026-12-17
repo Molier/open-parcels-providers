@@ -26,10 +26,10 @@ var expectStatus2 = server.expectStatus;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var own2 = server.own;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -100,7 +100,7 @@ async function lookUp(http, barcode) {
     timeoutMs: TIMEOUT_MS
   });
   expectStatus2(response, "Geniki Taxydromiki", 200);
-  const payload = readJson(response, "Geniki Taxydromiki");
+  const payload = readJson2(response, "Geniki Taxydromiki");
   if (!isObject2(payload) || payload["success"] !== true) {
     throw new UnexpectedResponseError("Geniki Taxydromiki answered with an unexpected envelope.");
   }
@@ -159,7 +159,7 @@ function toSnapshot(raw, barcode, report) {
       history.push({ at: scan.at, rawStatus, status: mapCode(scan.code), location: scan.location });
     }
   }
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

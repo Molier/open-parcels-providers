@@ -148,7 +148,7 @@ var defineCarrier2 = server.defineCarrier;
 var expectStatus2 = server.expectStatus;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unescapeHtml2 = server.unescapeHtml;
@@ -476,7 +476,7 @@ function trackingSnapshot(page, report) {
     status: entry.status,
     location: entry.location
   })).reverse();
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: page.number,
     status,

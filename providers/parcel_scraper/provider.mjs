@@ -26,16 +26,18 @@ var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var objects2 = server.objects;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var sessionObject2 = server.sessionObject;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
+var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
 
 // providers/parcel_scraper/index.ts
 var CARRIER_ID = "parcel_scraper";
 var RECHECK_MS = 3 * 60 * 60 * 1e3;
 var PER_RUN = 20;
+var EVERY_CODE = /^/u;
 var BUDGET_MS = 45e3;
 var configSchema = z2.object({
   url: z2.url({ protocol: /^https?$/ }).describe(
@@ -93,7 +95,7 @@ function toSnapshot(payload, code, report) {
   const stage = text(result["current_stage"]) ?? text(result["status"]);
   if (events.length === 0 && stage === null) return null;
   const status = statusOf(stage, report) ?? events[0]?.status ?? null;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -131,10 +133,11 @@ async function track(context, trackingNumbers) {
   const now = context.clock.now().getTime();
   const state = sessionObject2(context.session);
   const log = RecheckLog2.from(state["checked"]);
-  const asked = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
+  const due = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
   const report = unknownReporter2(context, "stage");
-  const snapshots = [];
-  for (const code of asked) {
+  let refused = null;
+  const result = await trackEach2(due, EVERY_CODE, async (code) => {
+    if (refused !== null) throw refused;
     let response = await ask(context, { number: code });
     if (response.status === 400 && context.home && needsPostcode(response)) {
       response = await ask(context, {
@@ -143,19 +146,20 @@ async function track(context, trackingNumbers) {
         postcodeCountry: context.home.country
       });
     }
-    if (response.status === 404 || response.status === 502 || response.status === 400) continue;
+    if (response.status === 404 || response.status === 502 || response.status === 400) return null;
     if (response.status === 401) {
-      throw new TransientError("The Universal Parcel Scraper refused the token (HTTP 401).");
+      refused = new TransientError("The Universal Parcel Scraper refused the token (HTTP 401).");
+      throw refused;
     }
     if (response.status !== 200) {
       throw new TransientError(`The Universal Parcel Scraper answered HTTP ${response.status}.`);
     }
-    const found = toSnapshot(readJson(response, "parcel-scraper"), code, report);
-    if (found !== null) snapshots.push(found);
-  }
+    return toSnapshot(readJson2(response, "parcel-scraper"), code, report);
+  });
+  const asked = result.asked ?? due;
   log.record(asked, now, trackingNumbers);
   await context.session.save({ ...state, checked: log.toJSON() });
-  return { snapshots, complete: false, asked };
+  return { snapshots: result.snapshots, complete: false, asked };
 }
 var parcelScraper = defineCarrier2({
   id: CARRIER_ID,

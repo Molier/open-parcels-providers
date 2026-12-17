@@ -115,7 +115,7 @@ var readObject = server.readObject;
 var recipientPostcode2 = server.recipientPostcode;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -352,7 +352,7 @@ function accountSnapshot(raw, direction, report) {
   if (!delivered && expedition["hasProblem"] === true) {
     status = "problem";
   }
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     direction,
@@ -482,7 +482,7 @@ function trackingSnapshot(expedition, barcode, report) {
   const status = current === void 0 ? null : stepStatus2(current.number, pickup);
   const delivered = status === "delivered";
   const window = plannedWindow(expedition);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

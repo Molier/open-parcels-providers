@@ -30,7 +30,7 @@ var newestFirst2 = server.newestFirst;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -74,7 +74,7 @@ function betterTrucksSnapshot(raw, barcode, zone, report) {
   unmapped.forEach(report);
   const delivered = status === "delivered";
   const resolved = text(raw["tracking_number"]) ?? barcode;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: resolved,
     status,

@@ -99,12 +99,12 @@ var isoTime2 = server.isoTime;
 var num = server.num;
 var objects2 = server.objects;
 var parseJsonBody2 = server.parseJsonBody;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var wallTimeAt2 = server.wallTimeAt;
@@ -189,7 +189,7 @@ var UspsClient = class {
         return null;
       }
       expectStatus2(response, "USPS", 200);
-      const payload = readJson(response, "USPS");
+      const payload = readJson2(response, "USPS");
       if (!isObject2(payload)) {
         throw new UnexpectedResponseError("USPS did not answer with a tracking object.");
       }
@@ -420,7 +420,7 @@ function informedSnapshot(raw, zone, report) {
     text(info["text2"]),
     zone
   );
-  return snapshot({
+  return snapshot2({
     carrier: "usps",
     trackingNumber: barcode,
     status,
@@ -907,7 +907,7 @@ function uspsSnapshot(raw, barcode, report) {
   const events = history(raw);
   const delivered = status === "delivered";
   const code = text(raw["trackingNumber"]) ?? barcode;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

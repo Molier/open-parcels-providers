@@ -25,13 +25,13 @@ var UnexpectedResponseError = server.UnexpectedResponseError;
 var carrierPattern2 = server.carrierPattern;
 var defineCarrier2 = server.defineCarrier;
 var isTimeZone2 = server.isTimeZone;
-var readJson = server.readJson;
+var isoTime2 = server.isoTime;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
-var zonedIso2 = server.zonedIso;
 
 // providers/speedx/flight.ts
 function valueEnd(text3, start) {
@@ -123,33 +123,11 @@ function mapEvent(event) {
   }
   return ruleStatus2(CARRIER_ID, key);
 }
-var WALL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?$/;
 function eventTime(event) {
-  const local = text(event["localTs"]);
-  if (local === null) {
-    return null;
-  }
-  const wall = WALL.exec(local);
-  if (wall === null) {
-    const parsed = new Date(local);
-    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-  }
   const zone = text(event["timeZone"]);
-  if (zone === null || !isTimeZone2(zone)) {
-    return null;
-  }
-  const [, y, mo, d, h, mi, s] = wall;
-  return zonedIso2(
-    {
-      year: Number(y),
-      month: Number(mo),
-      day: Number(d),
-      hour: Number(h),
-      minute: Number(mi),
-      second: Number(s ?? 0)
-    },
-    zone
-  );
+  return isoTime2(event["localTs"], {
+    naive: zone !== null && isTimeZone2(zone) ? { zone } : "reject"
+  });
 }
 function eventsSnapshot(events, barcode, report) {
   const seen = /* @__PURE__ */ new Set();
@@ -176,7 +154,7 @@ function eventsSnapshot(events, barcode, report) {
   if (key !== null && status === null) {
     report(key);
   }
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -211,7 +189,7 @@ async function currentScan(http, code) {
   if (response.status !== 200) {
     throw new TransientError(`SpeedX answered HTTP ${response.status}.`);
   }
-  const payload = readJson(response, "SpeedX");
+  const payload = readJson2(response, "SpeedX");
   if (!Array.isArray(payload)) {
     throw new UnexpectedResponseError("SpeedX answered without a list.");
   }

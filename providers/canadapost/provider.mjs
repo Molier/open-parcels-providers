@@ -35,11 +35,11 @@ var joinParts2 = server.joinParts;
 var num = server.num;
 var parseJsonBody2 = server.parseJsonBody;
 var parseLocal2 = server.parseLocal;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var requiredList2 = server.requiredList;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -308,7 +308,7 @@ async function lookUp2(http, pin) {
   if (response.status !== 200 && response.status !== 206) {
     throw new TransientError(`Canada Post tracking answered HTTP ${response.status}.`);
   }
-  const body2 = readJson(response, "Canada Post tracking");
+  const body2 = readJson2(response, "Canada Post tracking");
   if (!isObject2(body2)) {
     throw new UnexpectedResponseError("Canada Post tracking did not answer with an object.");
   }
@@ -389,7 +389,7 @@ function toSnapshot(detail, pin, options2, report) {
   const delivered = detail["delivered"] === true || status === "delivered";
   const planned = delivered ? { from: null, to: null } : window(detail, options2.zone);
   const deliveredEvent = dated.find((d) => d.at !== null && mapEvent(d.event) === "delivered");
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID2,
     trackingNumber: pin,
     status,
@@ -475,7 +475,7 @@ async function fetchAccount(context) {
     const detail = details < DETAIL_LIMIT ? await lookUp2(context.http, pin) : null;
     details += 1;
     snapshots.push(
-      detail === null ? snapshot({
+      detail === null ? snapshot2({
         carrier: CARRIER_ID2,
         trackingNumber: pin,
         status: null,

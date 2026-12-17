@@ -52,7 +52,7 @@ var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var parseJsonBody2 = server.parseJsonBody;
 var ruleStatus2 = server.ruleStatus;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -199,7 +199,7 @@ function toSnapshot(scans, code, report) {
   const delivered = status === "delivered";
   const accepted = unique.find((event) => effectiveCode(event) === "PR");
   const grams = typeof accepted?.["Masa"] === "number" ? accepted["Masa"] : null;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

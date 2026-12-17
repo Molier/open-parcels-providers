@@ -26,10 +26,10 @@ var carrierPattern2 = server.carrierPattern;
 var defineCarrier2 = server.defineCarrier;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -56,7 +56,7 @@ async function lookUp(http, barcode) {
   if (response.status !== 200) {
     throw new TransientError(`Nova Post tracking answered HTTP ${response.status}.`);
   }
-  const payload = readJson(response, "Nova Post tracking");
+  const payload = readJson2(response, "Nova Post tracking");
   if (!isObject2(payload) || !Array.isArray(payload["tracking"])) {
     throw new UnexpectedResponseError("Nova Post tracking answered with an unknown shape.");
   }
@@ -102,7 +102,7 @@ function trackingSnapshot(raw, barcode, report) {
   const delivered = status === "delivered";
   const receivedHop = [...list].reverse().find((hop) => ruleStatus2(CARRIER_ID, text(hop["code"])) === "delivered");
   const planned = delivered ? null : novaTime(raw["scheduled_delivery_date"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

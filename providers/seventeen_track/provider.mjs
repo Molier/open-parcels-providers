@@ -29,10 +29,11 @@ var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var num = server.num;
 var objects2 = server.objects;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var sessionObject2 = server.sessionObject;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
+var trackBatches2 = server.trackBatches;
 
 // providers/seventeen_track/api.ts
 var HOST = "api.17track.net";
@@ -47,10 +48,11 @@ function isAlreadyRegistered(rejection) {
 function isNotRegistered(rejection) {
   return rejection.code === -18019902;
 }
+var KEY_REFUSED = /* @__PURE__ */ new Set([-18010002, -18010005]);
 function failure(payload) {
   const errors = objects2(isObject2(payload["data"]) ? payload["data"]["errors"] : void 0);
-  const message = errors.map((error) => text(error["message"]) ?? "").join(" ");
-  if (/security key|token|unauthori[sz]ed|access denied/iu.test(message)) {
+  const codes = [payload["code"], ...errors.map((error) => error["code"])].map((code) => num(code));
+  if (codes.some((code) => code !== null && KEY_REFUSED.has(code))) {
     throw new SignInRejectedError("17TRACK refused the API key. Enter it again.");
   }
   throw new TransientError(`17TRACK refused the request (code ${String(payload["code"])}).`);
@@ -71,7 +73,7 @@ async function call(context, path, body) {
   if (response.status !== 200) {
     throw new TransientError(`17TRACK answered HTTP ${response.status}.`);
   }
-  const payload = readJson(response, "17TRACK");
+  const payload = readJson2(response, "17TRACK");
   if (!isObject2(payload)) throw new TransientError("17TRACK answered without a JSON object.");
   if (payload["code"] !== 0) failure(payload);
   return isObject2(payload["data"]) ? payload["data"] : {};
@@ -155,7 +157,7 @@ function toSnapshot(entry, report) {
   const status = statusOf(main, report) ?? events[0]?.status ?? null;
   const metrics = isObject2(info["time_metrics"]) ? info["time_metrics"] : {};
   const estimate = isObject2(metrics["estimated_delivery_date"]) ? metrics["estimated_delivery_date"] : {};
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -175,6 +177,8 @@ var stateSchema = z2.object({
   quotaLeft: z2.number().nullable().default(null),
   quotaAt: z2.number().nullable().default(null)
 });
+var EVERY_CODE = /^/u;
+var comparable = (code) => code.replace(/\s+/gu, "").toUpperCase();
 function chunks(list) {
   const out = [];
   for (let start = 0; start < list.length; start += BATCH)
@@ -246,13 +250,12 @@ async function track(context, trackingNumbers) {
     due.filter((code) => !state.registered.includes(code)),
     now
   );
-  const asked = due.filter((code) => state.registered.includes(code) && !justRegistered.has(code));
+  const ready = due.filter((code) => state.registered.includes(code) && !justRegistered.has(code));
   const report = (key) => {
     context.reportUnknown("status", key);
   };
-  const snapshots = [...refused].map((code) => emptyAnswer2(CARRIER_ID, code));
   const dropped = /* @__PURE__ */ new Set();
-  for (const batch of chunks(asked)) {
+  const result = await trackBatches2(ready, EVERY_CODE, BATCH, async (batch) => {
     const answer = answerOf(
       await call(
         context,
@@ -260,14 +263,26 @@ async function track(context, trackingNumbers) {
         batch.map((number) => ({ number }))
       )
     );
+    const found = /* @__PURE__ */ new Map();
     for (const entry of answer.accepted) {
-      const found = toSnapshot(entry, report);
-      if (found !== null) snapshots.push(found);
+      const snapshot3 = toSnapshot(entry, report);
+      if (snapshot3 !== null) found.set(comparable(snapshot3.trackingNumber), snapshot3);
     }
     for (const rejection of answer.rejected) {
       if (isNotRegistered(rejection)) dropped.add(rejection.number);
     }
-  }
+    return new Map(
+      batch.map((code) => [
+        code,
+        found.get(comparable(code)) ?? null
+      ])
+    );
+  });
+  const asked = result.asked ?? ready;
+  const snapshots = [
+    ...[...refused].map((code) => emptyAnswer2(CARRIER_ID, code)),
+    ...result.snapshots
+  ];
   const tracked = new Set(trackingNumbers);
   state.registered = state.registered.filter((code) => tracked.has(code) && !dropped.has(code));
   log.record([...asked, ...refused], now, trackingNumbers);

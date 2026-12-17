@@ -117,11 +117,11 @@ var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var num = server.num;
 var objects2 = server.objects;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -204,7 +204,7 @@ var FedExSession = class {
     if (response.status !== 200) {
       throw new TransientError(`FedEx tracking answered HTTP ${response.status}.`);
     }
-    const output = asObject2(asObject2(readJson(response, "FedEx tracking"))["output"]);
+    const output = asObject2(asObject2(readJson2(response, "FedEx tracking"))["output"]);
     const complete = output["completeTrackResults"];
     if (!Array.isArray(complete)) {
       throw new UnexpectedResponseError("FedEx tracking has no results.");
@@ -408,7 +408,7 @@ function toSnapshot(raw, barcode, report) {
   const window = asObject2(asObject2(raw["estimatedDeliveryTimeWindow"])["window"]);
   const from = isoTime2(window["begins"], { naive: "reject", epoch: "auto", epochStrings: true });
   const to = isoTime2(window["ends"], { naive: "reject", epoch: "auto", epochStrings: true });
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

@@ -15,50 +15,6 @@ import { z as z2 } from "zod";
 // open-parcels-api:api
 import * as server from "open-parcels/provider";
 
-// open-parcels-kit:kit/track.ts
-var defaultNormalize = (code) => code.trim().toUpperCase();
-var asGiven = (code) => code;
-function asTracked(found, tracked) {
-  if (found.trackingNumber === tracked) {
-    return found;
-  }
-  const echo = found.trackingNumber.trim();
-  const ownNumber = echo !== "" && spelling(echo) !== spelling(tracked);
-  return {
-    ...found,
-    trackingNumber: tracked,
-    externalRef: found.externalRef ?? (ownNumber ? echo : null)
-  };
-}
-var spelling = (code) => code.toUpperCase().replace(/[\s./-]/gu, "");
-async function trackBatches(trackingNumbers, options, size, lookUp) {
-  if (!Number.isInteger(size) || size < 1) {
-    throw new RangeError("trackBatches needs a batch size of at least 1.");
-  }
-  const settings = options instanceof RegExp ? { plausible: options, normalize: asGiven } : options;
-  const normalize = settings.normalize ?? defaultNormalize;
-  const tracked = /* @__PURE__ */ new Map();
-  for (const trackingNumber of trackingNumbers) {
-    const code = normalize(trackingNumber);
-    if (!tracked.has(code) && settings.plausible.test(code)) {
-      tracked.set(code, trackingNumber);
-    }
-  }
-  const codes = [...tracked.keys()];
-  const snapshots = [];
-  for (let start = 0; start < codes.length; start += size) {
-    const batch = codes.slice(start, start + size);
-    const found = await lookUp(batch);
-    for (const code of batch) {
-      const snapshot3 = found.get(code) ?? null;
-      if (snapshot3 !== null) {
-        snapshots.push(asTracked(snapshot3, tracked.get(code) ?? code));
-      }
-    }
-  }
-  return { snapshots, complete: false };
-}
-
 // open-parcels-kit:kit/units.ts
 var KG_PER = {
   g: 1e-3,
@@ -97,8 +53,9 @@ var num = server.num;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
+var trackBatches2 = server.trackBatches;
 var unknownReporter2 = server.unknownReporter;
 
 // providers/econt/index.ts
@@ -181,7 +138,7 @@ function toSnapshot(raw, barcode, report) {
   });
   const day = delivered || expected === null ? null : localDay2(expected, ZONE);
   const weight = num(raw["weight"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status: mapped,
@@ -199,7 +156,7 @@ function toSnapshot(raw, barcode, report) {
 function track(context, barcodes) {
   const report = unknownReporter2(context, "status");
   const settings = { plausible: PLAUSIBLE, normalize: (code) => code.trim() };
-  return trackBatches(barcodes, settings, BATCH, async (batch) => {
+  return trackBatches2(barcodes, settings, BATCH, async (batch) => {
     const found = await lookUpBatch(context.http, batch);
     return new Map([...found].map(([code, raw]) => [code, toSnapshot(raw, code, report)]));
   });

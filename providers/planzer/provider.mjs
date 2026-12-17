@@ -51,7 +51,7 @@ var isoTime2 = server.isoTime;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -191,7 +191,7 @@ function trackingSnapshot(raw, barcode, report) {
   const delivered = status === "delivered";
   const window = delivered ? { from: null, to: null } : plannedWindow(raw);
   const newest = events.at(-1);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text3(raw["shipmentNumber"]), barcode),

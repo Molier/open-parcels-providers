@@ -27,10 +27,10 @@ var carrierPattern2 = server.carrierPattern;
 var defineCarrier2 = server.defineCarrier;
 var isObject2 = server.isObject;
 var parseLocal2 = server.parseLocal;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -61,7 +61,7 @@ async function lookUp(http, code) {
   if (response.status !== 200) {
     throw new TransientError(`CDL tracking answered HTTP ${response.status}.`);
   }
-  const body = readJson(response, "CDL tracking");
+  const body = readJson2(response, "CDL tracking");
   if (!isObject2(body) || !Array.isArray(body["trackingEvents"]) || !isObject2(body["trackingInformation"])) {
     throw new UnexpectedResponseError("CDL tracking answered in an unexpected shape.");
   }
@@ -102,7 +102,7 @@ function toSnapshot(raw, code, report) {
     status: map(scan.wording),
     location: null
   })).reverse();
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

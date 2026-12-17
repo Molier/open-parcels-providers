@@ -68,7 +68,7 @@ var pastedRedirect2 = server.pastedRedirect;
 var readObject = server.readObject;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -160,7 +160,7 @@ function plSnapshot(raw, report) {
   const status = lookUpCode("inbox", rawStatus, report) ?? lookUpCode("inbox-group", group);
   const delivered = status === "delivered";
   const operations = asObject2(raw["operations"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -206,7 +206,7 @@ function itSnapshot(raw, report) {
   const latest = sorted[0];
   const status = latest?.status ?? null;
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -467,7 +467,7 @@ function trackingSnapshot(raw, barcode, country, report) {
   const history = detailEvents(raw, report);
   const delivered = status === "delivered";
   const number = text3(raw["trackingNumber"]) ?? barcode;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: number,
     status,

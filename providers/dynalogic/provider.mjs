@@ -44,7 +44,7 @@ var readObject = server.readObject;
 var recipientPostcode2 = server.recipientPostcode;
 var ruleFieldsStatus2 = server.ruleFieldsStatus;
 var rulesStatus2 = server.rulesStatus;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -137,7 +137,7 @@ function toSnapshot(raw, barcode, report) {
   const order = asObject2(raw["OrderData"]);
   const events = history(order);
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

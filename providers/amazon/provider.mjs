@@ -37,12 +37,12 @@ var own2 = server.own;
 var parseArrival2 = server.parseArrival;
 var pastDayOffset2 = server.pastDayOffset;
 var pastedRedirect2 = server.pastedRedirect;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var resolveStatus2 = server.resolveStatus;
 var restoreJar2 = server.restoreJar;
 var returnSnapshot2 = server.returnSnapshot;
 var serializeJar2 = server.serializeJar;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var unescapeHtml2 = server.unescapeHtml;
 var wallTimeAt2 = server.wallTimeAt;
 var zonedIso2 = server.zonedIso;
@@ -198,7 +198,9 @@ async function registerDevice(http, storefront, state, code) {
     if (response.status === 200) {
       const parsed = registrationSchema.safeParse(jsonObject(response, "device registration"));
       if (!parsed.success) {
-        throw new SignInRejectedError("Amazon's device registration returned no refresh token.");
+        throw new UnexpectedResponseError(
+          "Amazon's device registration returned no refresh token."
+        );
       }
       return {
         refreshToken: parsed.data.response.success.tokens.bearer.refresh_token,
@@ -805,7 +807,7 @@ function buildSnapshot(input) {
   const trackingId = track?.trackingId ?? null;
   const carrier = track === null ? AMAZON_ID : carrierFor(input.rules, track.carrierCode, input.report);
   const handoff = trackingId !== null && carrier !== null && carrier !== AMAZON_ID ? { carrier, trackingNumber: trackingId } : null;
-  return snapshot({
+  return snapshot2({
     carrier: AMAZON_ID,
     trackingNumber: trackingId ?? key,
     status,
@@ -1160,8 +1162,7 @@ var sessionSchema = z3.object({
   version: z3.literal(1),
   jar: z3.unknown(),
   shipments: z3.record(z3.string(), shipmentSchema),
-  // Sessions saved before order details were read lack it; their cookies stay valid.
-  orders: z3.record(z3.string(), orderSchema).default({})
+  orders: z3.record(z3.string(), orderSchema)
 });
 function loadSession(saved) {
   const parsed = sessionSchema.safeParse(saved);
@@ -1992,9 +1993,9 @@ var checkpointSchema = z4.object({
   /** Pages of the current year read so far, for the phase text. */
   yearPage: z4.number().int().min(0),
   /** Orders of the current year read so far: the next page's `startIndex` on a mobile list. */
-  yearOrders: z4.number().int().min(0).default(0),
+  yearOrders: z4.number().int().min(0),
   /** The order numbers of the current year's last page, to see a page that repeats it. */
-  lastPage: z4.array(z4.string()).default([]),
+  lastPage: z4.array(z4.string()),
   /** Shipments whose tracking pages are still to be read. */
   pending: z4.array(z4.array(tileSchema).min(1)),
   orders: z4.number().int().min(0),
@@ -2310,7 +2311,7 @@ var mapAnswerSchema = z5.object({
   }).nullable().optional()
 });
 function parseAnswer(response) {
-  const body = readJson(response, "Amazon's courier map");
+  const body = readJson2(response, "Amazon's courier map");
   const parsed = mapAnswerSchema.safeParse(body);
   if (!parsed.success) {
     throw new UnexpectedResponseError("Amazon's courier map answer had an unexpected shape.");

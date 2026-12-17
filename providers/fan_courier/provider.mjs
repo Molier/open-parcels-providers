@@ -52,11 +52,11 @@ var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var num = server.num;
 var objects2 = server.objects;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -74,7 +74,7 @@ async function lookUp(http, code) {
     body: new URLSearchParams({ action: "get_awb", awb: code, lang: "romana" })
   });
   expectStatus2(response, "FAN Courier tracking");
-  let payload = readJson(response, "FAN Courier tracking");
+  let payload = readJson2(response, "FAN Courier tracking");
   if (Array.isArray(payload)) {
     if (payload.length > 1 || payload.length === 1 && !isObject2(payload[0])) {
       throw new UnexpectedResponseError("FAN Courier answered with an unexpected list.");
@@ -135,7 +135,7 @@ function toSnapshot(raw, barcode, report) {
     status = "returning";
   }
   const weight = num(raw["weight"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

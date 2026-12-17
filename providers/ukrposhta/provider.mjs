@@ -29,11 +29,11 @@ var echoRef2 = server.echoRef;
 var expectStatus2 = server.expectStatus;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var ruleTextStatus2 = server.ruleTextStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -73,7 +73,7 @@ async function lookUp(http, barcode) {
     return null;
   }
   expectStatus2(response, "Ukrposhta", 200);
-  const payload = readJson(response, "Ukrposhta");
+  const payload = readJson2(response, "Ukrposhta");
   if (!Array.isArray(payload) || !payload.every(isObject2)) {
     throw new UnexpectedResponseError("Ukrposhta did not answer with a list of events.");
   }
@@ -114,7 +114,7 @@ function ukrposhtaSnapshot(events, barcode, report) {
   const delivered = status === "delivered";
   const deliveredEvent = delivered ? [...classified].reverse().find((entry) => entry.status === "delivered") : void 0;
   const code = text(final?.event["barcode"]) ?? barcode;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     // Filed under the code tracked; the carrier's own number (a re-label) is only a reference.
     trackingNumber: barcode,

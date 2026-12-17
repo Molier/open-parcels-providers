@@ -29,11 +29,12 @@ var echoRef2 = server.echoRef;
 var epochIso2 = server.epochIso;
 var isObject2 = server.isObject;
 var newestFirst2 = server.newestFirst;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
+var trackEach2 = server.trackEach;
 
 // providers/shopee_xpress/parse.ts
 var CARRIER_ID = "shopee_xpress";
@@ -84,7 +85,7 @@ function orderSnapshot(raw, requested, market, report) {
   const delivered = status === "delivered";
   const estimate = asObject2(raw["edd_info"]);
   const echoed = text(asObject2(raw["order_info"])["spx_tn"], STRINGS);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     // Filed under the code tracked; the carrier's own number (a re-label) is only a reference.
     trackingNumber: requested,
@@ -117,7 +118,7 @@ async function lookUp(http, code, market) {
   if (response.status !== 200) {
     throw new TransientError(`Shopee Xpress answered HTTP ${response.status}.`);
   }
-  const body = asObject2(readJson(response, "Shopee Xpress"));
+  const body = asObject2(readJson2(response, "Shopee Xpress"));
   if (typeof body["retcode"] !== "number") {
     throw new UnexpectedResponseError("Shopee Xpress answered without a result code.");
   }
@@ -132,24 +133,22 @@ async function lookUp(http, code, market) {
 }
 async function track(context, barcodes) {
   const market = context.config.market;
-  const snapshots = [];
   const unanswered = /* @__PURE__ */ new Set();
   const report = (code) => {
     context.reportUnknown("milestone_code", code);
   };
-  for (const barcode of barcodes) {
-    if (!CODE_PATTERN.test(barcode)) {
-      continue;
-    }
+  const result = await trackEach2(barcodes, CODE_PATTERN, async (barcode) => {
     const raw = await lookUp(context.http, barcode, market);
     if (raw === null) {
       unanswered.add(barcode);
-      continue;
+      return null;
     }
-    snapshots.push(orderSnapshot(raw, barcode, market, report));
-  }
-  const asked = barcodes.filter((barcode) => !unanswered.has(barcode));
-  return { snapshots, complete: unanswered.size === 0, asked };
+    return orderSnapshot(raw, barcode, market, report);
+  });
+  const really = result.asked === void 0 ? null : new Set(result.asked);
+  const skipped = (barcode) => really !== null && CODE_PATTERN.test(barcode) && !really.has(barcode);
+  const asked = barcodes.filter((barcode) => !unanswered.has(barcode) && !skipped(barcode));
+  return { snapshots: result.snapshots, complete: asked.length === barcodes.length, asked };
 }
 var PUBLIC = { intervalMs: 6e3, burst: 2 };
 var shopeeXpress = defineCarrier2({

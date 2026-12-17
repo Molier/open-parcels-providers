@@ -42,7 +42,7 @@ var restoreJar2 = server.restoreJar;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
 var serializeJar2 = server.serializeJar;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unescapeHtml2 = server.unescapeHtml;
@@ -435,7 +435,7 @@ function trackingSnapshot(raw, code, report) {
   const delivered = status === "delivered";
   const time = asObject2(asObject2(raw["delivery"])["time"]);
   const expectedFrom = delivered ? null : isoTime2(time["timestamp"], INSTANT);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

@@ -27,10 +27,10 @@ var carrierPattern2 = server.carrierPattern;
 var defineCarrier2 = server.defineCarrier;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -70,7 +70,7 @@ function awbSnapshot(raw, barcode, country, report) {
     location: location(event.raw)
   }));
   const atPoint = status === "at_pickup_point";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -103,7 +103,7 @@ async function lookUp(http, barcode, country) {
   if (response.status !== 200) {
     throw new TransientError(`Sameday answered HTTP ${response.status}.`);
   }
-  const body = asObject2(readJson(response, "Sameday"));
+  const body = asObject2(readJson2(response, "Sameday"));
   if (!Array.isArray(body["awbHistory"])) {
     throw new UnexpectedResponseError("Sameday answered without an AWB history.");
   }

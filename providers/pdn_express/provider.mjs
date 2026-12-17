@@ -28,10 +28,10 @@ var echoRef2 = server.echoRef;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -93,7 +93,7 @@ async function lookUp(http, barcode) {
   if (response.status !== 200) {
     throw new TransientError(`PDN Express tracking answered HTTP ${response.status}.`);
   }
-  const body = readJson(response, "PDN Express tracking");
+  const body = readJson2(response, "PDN Express tracking");
   const entry = parseBody(body);
   if (entry["orderNo"] !== barcode) {
     return null;
@@ -137,7 +137,7 @@ function trackingSnapshot(raw, barcode, report) {
   const delivered = status === "delivered";
   const site = pickupSite(events);
   const pickup = status === "at_pickup_point" || site.seen && status !== "delivered" && status !== "returning";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text3(raw["orderNo"]), barcode),

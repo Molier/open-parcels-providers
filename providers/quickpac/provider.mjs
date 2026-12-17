@@ -29,7 +29,7 @@ var objects2 = server.objects;
 var readObject = server.readObject;
 var ruleFieldsStatus2 = server.ruleFieldsStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -85,7 +85,7 @@ function toSnapshot(raw, barcode, report) {
   }
   const delivered = status === "delivered";
   const identCode = text(raw["IdentCode"], STRINGS) ?? barcode;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: identCode,
     status,

@@ -29,9 +29,9 @@ var defineCarrier2 = server.defineCarrier;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var unescapeHtml2 = server.unescapeHtml;
 var zonedIso2 = server.zonedIso;
@@ -104,7 +104,7 @@ function ampereSnapshot(input, report) {
   }
   const delivered = status === "delivered";
   const barcode = firstById(input.html, "barcode-value") ?? input.parcelToken;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -188,7 +188,7 @@ async function deliveryWindow(http, session) {
     if (response.status !== 200) {
       return {};
     }
-    const window = asObject2(asObject2(readJson(response, "Ampère progress"))["data"])["deliveryWindow"];
+    const window = asObject2(asObject2(readJson2(response, "Ampère progress"))["data"])["deliveryWindow"];
     return isObject2(window) ? window : {};
   } catch (error) {
     if (error instanceof RateLimitedError2) {

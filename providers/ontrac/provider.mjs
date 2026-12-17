@@ -51,11 +51,11 @@ var echoRef2 = server.echoRef;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var num = server.num;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -86,7 +86,7 @@ async function lookUp(http, barcode) {
   );
   const response = await http.request(url, { headers: { accept: "application/json" } });
   if (response.status === 404) {
-    const problem = asObject2(readJson(response, "OnTrac tracking"));
+    const problem = asObject2(readJson2(response, "OnTrac tracking"));
     if (problem["Title"] === "Not Found" || problem["Status"] === 404) {
       return null;
     }
@@ -147,7 +147,7 @@ function trackingSnapshot(raw, barcode, report) {
   const latest = history[0];
   const status = latest?.status ?? null;
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text3(raw["Tracking"]), barcode),

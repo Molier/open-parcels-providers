@@ -29,7 +29,8 @@ const BACKPORTED = {
   "kit/merge.ts": ["mergeSnapshots"],
   "kit/oauth.ts": ["BoundSession", "bindingOf", "oauthToken"],
   "kit/time.ts": ["localDateTime", "readClock", "readDate"],
-  "kit/track.ts": ["trackBatches"],
+  // kit/track.ts is no longer backported: its skip-a-code policy (AU-3-1) needs the server's own
+  // error classes (NetworkError, HostNotAllowedError), so trackBatches comes from the server.
   "kit/units.ts": ["weightKg"],
   "postcode.ts": ["postcodeSchema"],
 };

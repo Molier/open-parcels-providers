@@ -29,10 +29,10 @@ var defineCarrier2 = server.defineCarrier;
 var expectStatus2 = server.expectStatus;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -85,7 +85,7 @@ function toSnapshot(raw, barcode, report) {
   unmapped.forEach(report);
   const status = mapCode(product, code);
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -123,7 +123,7 @@ async function lookUp(http, barcode) {
   url.searchParams.set("lang", "fr");
   const response = await http.request(url, { headers: { accept: "application/json" } });
   expectStatus2(response, "La Poste", 200);
-  const payload = readJson(response, "La Poste");
+  const payload = readJson2(response, "La Poste");
   if (!Array.isArray(payload)) {
     throw new UnexpectedResponseError("La Poste did not answer with a list.");
   }

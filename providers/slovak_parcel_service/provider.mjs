@@ -28,10 +28,10 @@ var defineCarrier2 = server.defineCarrier;
 var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -79,7 +79,7 @@ function shipmentSnapshot(raw, report) {
   }
   const history = newestFirst2(entries);
   const deliveredAt = status === "delivered" ? history.find((e) => e.status === "delivered")?.at ?? null : null;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -123,7 +123,7 @@ async function lookUp(http, code) {
   if (response.status !== 200) {
     throw new TransientError(`SPS answered HTTP ${response.status}.`);
   }
-  const body = asObject2(readJson(response, "SPS"));
+  const body = asObject2(readJson2(response, "SPS"));
   const data = body["data"];
   if (isObject2(data) && typeof data["shipmentNr"] === "string") {
     return data;

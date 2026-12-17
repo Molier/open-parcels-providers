@@ -27,9 +27,9 @@ var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var objects2 = server.objects;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var sessionObject2 = server.sessionObject;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var unknownReporter2 = server.unknownReporter;
 
@@ -93,7 +93,7 @@ function toSnapshot(shipment, code, report) {
   }
   const status = statusOf(text(shipment["status"]), report);
   if (events.length === 0 && status === null) return null;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -135,7 +135,7 @@ async function call(context, url, body) {
   if (response.status !== 200 && response.status !== 201 && response.status !== 202) {
     throw new TransientError(`The Parcels API answered HTTP ${response.status}.`);
   }
-  return { status: response.status, payload: readJson(response, "Parcels API") };
+  return { status: response.status, payload: readJson2(response, "Parcels API") };
 }
 function snapshotsOf(codes, results, report) {
   const snapshots = [];

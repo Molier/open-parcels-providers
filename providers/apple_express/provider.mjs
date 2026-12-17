@@ -32,7 +32,7 @@ var newestFirst2 = server.newestFirst;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var zonedIso2 = server.zonedIso;
@@ -125,7 +125,7 @@ function appleExpressSnapshot(raw, barcode, zone, report) {
   const delivered = status === "delivered";
   const windowEnd = delivered ? null : sentenceTime(order["statusChangeText"], "Estimated Delivery:", zone);
   const code = text(order["appleTrackingNumber"]) ?? barcode;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

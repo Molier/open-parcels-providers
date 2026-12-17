@@ -32,7 +32,7 @@ var num = server.num;
 var readObject = server.readObject;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -165,7 +165,7 @@ function trackingSnapshot(raw, barcode, report) {
   const status = steps[0]?.status ?? mapStatus2(key);
   const delivered = status === "delivered";
   const window = readWindow(raw);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     // Filed under the code tracked; the carrier's own number (a re-label) is only a reference.
     trackingNumber: barcode,

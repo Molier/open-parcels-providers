@@ -37,7 +37,7 @@ var newestFirst2 = server.newestFirst;
 var parseJsonBody2 = server.parseJsonBody;
 var ruleTextStatus2 = server.ruleTextStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unescapeHtml2 = server.unescapeHtml;
@@ -155,7 +155,7 @@ function traceSnapshot(trace, report, extra = {}) {
   }
   const delivered = status === "delivered";
   const code = text(trace["awbBarcode"]) ?? "";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -257,12 +257,18 @@ async function signIn(http, credentials, now) {
       redirect: "manual"
     }
   );
-  const assertedStatus = text(asObject2(parseJsonBody2(asserted.body))["status"]);
-  if ([400, 401, 403].includes(asserted.status) || (assertedStatus ?? "200") !== "200") {
-    throw new SignInRejectedError("MyCargus rejected the e-mail address or password.");
+  if (asserted.status >= 500) {
+    throw new TransientError(`MyCargus sign-in answered HTTP ${asserted.status}.`);
   }
   if (asserted.status !== 200) {
-    throw new TransientError(`MyCargus sign-in answered HTTP ${asserted.status}.`);
+    throw new UnexpectedResponseError(`MyCargus sign-in answered HTTP ${asserted.status}.`);
+  }
+  const assertedStatus = text(asObject2(parseJsonBody2(asserted.body))["status"]);
+  if (assertedStatus === "400") {
+    throw new SignInRejectedError("MyCargus rejected the e-mail address or password.");
+  }
+  if (assertedStatus !== "200") {
+    throw new UnexpectedResponseError("MyCargus's sign-in form answered without its status.");
   }
   const confirmed = await http.request(
     new URL(

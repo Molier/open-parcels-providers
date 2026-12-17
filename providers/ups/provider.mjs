@@ -133,14 +133,15 @@ var isObject2 = server.isObject;
 var num = server.num;
 var objects2 = server.objects;
 var parseJsonBody2 = server.parseJsonBody;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var readObject = server.readObject;
 var restoreJar2 = server.restoreJar;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
 var serializeJar2 = server.serializeJar;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
+var trackEach2 = server.trackEach;
 
 // providers/ups/email-rules.ts
 var UPS_EMAIL_RULES = [
@@ -421,7 +422,7 @@ function normalizePublic(deps, code, raw, locale) {
   const delivered = raw["isDelivered"] === true;
   const deliveredAt = delivered ? events.findLast((e) => e.status === "delivered")?.at ?? events.at(-1)?.at ?? null : null;
   const window = delivered ? { from: null, to: null } : plannedWindow(raw);
-  return snapshot({
+  return snapshot2({
     carrier: "ups",
     trackingNumber: code,
     status,
@@ -493,7 +494,7 @@ function normalizeOfficial(deps, code, pkg, locale) {
   const latestType = latest === void 0 ? null : statusType(latest);
   const status = mapAndReport(deps, "type", latestType);
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: "ups",
     trackingNumber: code,
     status,
@@ -600,7 +601,7 @@ var OfficialSession = class {
       throw new TransientError(`UPS's Tracking API answered HTTP ${response.status}.`);
     }
     const shipment = objects2(
-      asObject2(asObject2(readJson(response, "UPS's Tracking API"))["trackResponse"])["shipment"]
+      asObject2(asObject2(readJson2(response, "UPS's Tracking API"))["trackResponse"])["shipment"]
     )[0];
     const packages = objects2(shipment?.["package"]);
     const asked = packages.find((pkg) => text(pkg["trackingNumber"])?.toUpperCase() === code);
@@ -878,7 +879,7 @@ async function askPublic(context, state, codes, locale) {
   }
 }
 async function askOfficial(session, context, codes, locale, answers) {
-  for (const code of codes) {
+  const result = await trackEach2(codes, PLAUSIBLE, async (code) => {
     const pkg = await session.track(code);
     if (pkg !== null) {
       answers.get(code)?.push({
@@ -886,7 +887,9 @@ async function askOfficial(session, context, codes, locale, answers) {
         parcel: normalizeOfficial(context, code, pkg, locale)
       });
     }
-  }
+    return null;
+  });
+  return result.asked;
 }
 async function trackCodes(context, credentials, barcodes, locale) {
   const codes = [...new Set(barcodes.map(normalizeCode))].filter((c) => PLAUSIBLE.test(c));
@@ -895,9 +898,10 @@ async function trackCodes(context, credentials, barcodes, locale) {
   const answers = new Map(codes.map((code) => [code, []]));
   const official = credentials === null ? null : new OfficialSession(context, credentials, state.token);
   let askedPublic = null;
+  let askedOfficial;
   try {
     if (official !== null) {
-      await askOfficial(official, context, codes, locale, answers);
+      askedOfficial = await askOfficial(official, context, codes, locale, answers);
     }
     try {
       const fromPublic = await askPublic(context, state, codes, locale);
@@ -932,13 +936,13 @@ async function trackCodes(context, credentials, barcodes, locale) {
     }
   }
   await context.session.save(state);
-  const complete = official !== null || codes.length === 1 && askedPublic === codes[0];
-  if (official !== null) {
+  const complete = official !== null && askedOfficial === void 0 || codes.length === 1 && askedPublic === codes[0];
+  if (official !== null && askedOfficial === void 0) {
     return { snapshots, complete };
   }
   const asked = barcodes.filter((barcode) => {
     const code = normalizeCode(barcode);
-    return code === askedPublic || !PLAUSIBLE.test(code);
+    return code === askedPublic || askedOfficial?.includes(code) === true || !PLAUSIBLE.test(code);
   });
   return { snapshots, complete, asked };
 }

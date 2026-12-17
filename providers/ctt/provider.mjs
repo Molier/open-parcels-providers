@@ -32,10 +32,10 @@ var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var parseLocal2 = server.parseLocal;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -55,7 +55,7 @@ async function lookUpExpress(http, code) {
   if (response.body.trim() === "") {
     return null;
   }
-  const body = readJson(response, "CTT Express");
+  const body = readJson2(response, "CTT Express");
   const history = asObject2(asObject2(body)["data"])["shipping_history"];
   if (!isObject2(body) || body["error"] !== null && body["error"] !== void 0) {
     throw new UnexpectedResponseError("CTT Express reported an error.");
@@ -87,7 +87,7 @@ function expressSnapshot(raw, code, report) {
       }
     ];
   });
-  return snapshot({
+  return snapshot2({
     carrier: "ctt",
     trackingNumber: code,
     status,
@@ -124,7 +124,7 @@ async function moduleVersion(http) {
   if (state.moduleVersion === null) {
     const response = await http.request(new URL(`${BASE}/moduleservices/moduleversioninfo`));
     ok(response, "version info");
-    const token = text(asObject2(readJson(response, "CTT version info"))["versionToken"]);
+    const token = text(asObject2(readJson2(response, "CTT version info"))["versionToken"]);
     if (token === null) {
       throw new UnexpectedResponseError("CTT version info has no token.");
     }
@@ -136,7 +136,7 @@ async function screenScript(http, version) {
   const manifest = await http.request(new URL(`${BASE}/moduleservices/moduleinfo?${version}`));
   ok(manifest, "manifest");
   const urlVersions = asObject2(
-    asObject2(asObject2(readJson(manifest, "CTT manifest"))["manifest"])["urlVersions"]
+    asObject2(asObject2(readJson2(manifest, "CTT manifest"))["manifest"])["urlVersions"]
   );
   const token = text(urlVersions[SCRIPT_PATH]);
   if (token === null) {
@@ -208,7 +208,7 @@ async function callAction(http, action, variables, retries = { session: true, ve
     throw new TransientError("CTT refused the anonymous session.");
   }
   ok(response, "tracking");
-  const payload = readJson(response, "CTT tracking");
+  const payload = readJson2(response, "CTT tracking");
   if (!isObject2(payload)) {
     throw new UnexpectedResponseError("CTT tracking did not answer with an object.");
   }
@@ -282,7 +282,7 @@ function portalSnapshot(raw, code, report) {
     ];
   });
   const barcode = text(raw["ObjectCode"]) ?? code;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

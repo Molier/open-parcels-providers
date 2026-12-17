@@ -219,7 +219,7 @@ var defineCarrier2 = server.defineCarrier;
 var own2 = server.own;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var trackEach2 = server.trackEach;
 
 // providers/straightship/parse.ts
@@ -310,7 +310,7 @@ function pageSnapshot(html, barcode, report) {
     status = events.find((event) => event.status !== null)?.status ?? null;
   }
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

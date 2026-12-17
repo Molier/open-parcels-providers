@@ -127,7 +127,7 @@ var objects2 = server.objects;
 var readObject = server.readObject;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 
@@ -193,7 +193,7 @@ function trackingSnapshot(raw, barcode, report) {
   const status = latest?.status ?? null;
   const delivered = status === "delivered";
   const pickup = status === "at_pickup_point";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text(raw["parcelNumber"]), barcode),

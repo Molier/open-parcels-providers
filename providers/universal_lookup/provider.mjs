@@ -26,16 +26,18 @@ var isObject2 = server.isObject;
 var isoTime2 = server.isoTime;
 var newestFirst2 = server.newestFirst;
 var objects2 = server.objects;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var sessionObject2 = server.sessionObject;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
+var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
 
 // providers/universal_lookup/index.ts
 var CARRIER_ID = "universal_lookup";
 var RECHECK_MS = 3 * 60 * 60 * 1e3;
 var PER_RUN = 20;
+var EVERY_CODE = /^/u;
 var configSchema = z2.object({
   url: z2.url({ protocol: /^https?$/ }).describe("Address of the universal-lookup service, for example https://lookup.example.com").meta({ title: "Address" }),
   allow_private_network: z2.boolean().default(false).describe(
@@ -98,7 +100,7 @@ function toSnapshot(payload, code, report) {
   const events = history(response, report);
   if (events.length === 0 && text(response["status"]) === null) return null;
   const status = statusOf(text(response["status"]), report) ?? events[0]?.status ?? null;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -115,24 +117,23 @@ async function track(context, trackingNumbers) {
   const now = context.clock.now().getTime();
   const state = sessionObject2(context.session);
   const log = RecheckLog2.from(state["checked"]);
-  const asked = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
+  const due = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
   const report = unknownReporter2(context, "status");
-  const snapshots = [];
-  for (const code of asked) {
+  const result = await trackEach2(due, EVERY_CODE, async (code) => {
     const response = await context.http.request(lookupUrl(context.config.url, code), {
       headers: { accept: "application/json" },
       timeoutMs: 6e4
     });
-    if (response.status === 404) continue;
+    if (response.status === 404) return null;
     if (response.status !== 200) {
       throw new TransientError(`The universal-lookup service answered HTTP ${response.status}.`);
     }
-    const found = toSnapshot(readJson(response, "universal-lookup"), code, report);
-    if (found !== null) snapshots.push(found);
-  }
+    return toSnapshot(readJson2(response, "universal-lookup"), code, report);
+  });
+  const asked = result.asked ?? due;
   log.record(asked, now, trackingNumbers);
   await context.session.save({ ...state, checked: log.toJSON() });
-  return { snapshots, complete: false, asked };
+  return { snapshots: result.snapshots, complete: false, asked };
 }
 var universalLookup = defineCarrier2({
   id: CARRIER_ID,

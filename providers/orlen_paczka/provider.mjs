@@ -28,7 +28,7 @@ var echoRef2 = server.echoRef;
 var isObject2 = server.isObject;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var zonedIso2 = server.zonedIso;
@@ -119,7 +119,7 @@ function readEvents(raw) {
   return events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 function untrackableSnapshot(barcode, error) {
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status: null,
@@ -138,7 +138,7 @@ function trackingSnapshot(raw, barcode, report) {
   }
   const delivered = status === "delivered";
   const safe = Object.fromEntries(Object.entries(raw).filter(([key]) => key !== "historyHtml"));
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text3(raw["truckNo"]) ?? text3(raw["number"]), barcode),

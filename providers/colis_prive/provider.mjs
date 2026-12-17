@@ -233,7 +233,7 @@ var localDay2 = server.localDay;
 var recipientPostcode2 = server.recipientPostcode;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var trackEach2 = server.trackEach;
 var unescapeHtml3 = server.unescapeHtml;
 var unknownReporter2 = server.unknownReporter;
@@ -360,7 +360,7 @@ function toSnapshot(page, code, postal, lang, report) {
   const delivered = status === "delivered";
   const outDay = status === "out_for_delivery" ? stageDay(page.rows, lang, status) : null;
   const window = outDay === null ? null : localDay2(outDay, ZONE);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

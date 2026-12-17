@@ -31,7 +31,7 @@ var objects2 = server.objects;
 var readObject = server.readObject;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -109,7 +109,7 @@ function toSnapshot(raw, barcode, report) {
   }
   const lowered = events.map((event) => clean(event["text"]).toLowerCase());
   const headline = text(asObject2(raw["status"])["text"]) ?? text(events[0]?.["text"]);
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,

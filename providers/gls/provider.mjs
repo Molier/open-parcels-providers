@@ -51,12 +51,12 @@ var joinParts2 = server.joinParts;
 var newestFirst2 = server.newestFirst;
 var num = server.num;
 var parseJsonBody2 = server.parseJsonBody;
-var readJson = server.readJson;
+var readJson2 = server.readJson;
 var recipientPostcode2 = server.recipientPostcode;
 var requiredList2 = server.requiredList;
 var rulesStatus2 = server.rulesStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unescapeHtml2 = server.unescapeHtml;
@@ -323,7 +323,7 @@ function deSnapshot(raw, reference, report) {
   const shop = raw["shopInformation"];
   const pickup = isObject2(shop) || text3(shop) !== null;
   const number = text3(raw["parcelNumber"]) ?? reference;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: reference,
     externalRef: echoRef2(text3(raw["trackingReference"]), reference),
@@ -457,7 +457,7 @@ function esSnapshot(found, ids, report) {
   const status = mapped?.status ?? events.find((event) => event.status !== null)?.status ?? null;
   const delivered = status === "delivered";
   const deliveredScan = events.find((event) => event.status === "delivered");
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: ids.barcode,
     status,
@@ -585,7 +585,7 @@ function groupSnapshot(raw, barcode, country, report) {
   const events = history2(raw, country.timeZone);
   const newest = asObject2(asArray2(raw["history"])[0]);
   const delivered = mapped?.status === "delivered" && !returning;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     // The service's own numbers are not always the code on the label; keep the one asked for.
     trackingNumber: barcode,
@@ -695,7 +695,7 @@ function usSnapshot(shipment, barcode, report) {
   }
   const status = mapped?.status ?? deriveUs(shipment, events);
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(text3(shipment["trackingNumber"]), barcode),
@@ -761,7 +761,7 @@ function caSnapshot(shipment, barcode, report) {
   const status = mapped?.status ?? null;
   const delivered = status === "delivered";
   const number = text3(shipment["trackingNumber"]) ?? barcode;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(number, barcode),
@@ -792,7 +792,7 @@ async function lookUpNl(http, barcode, postcode) {
   if (response.body.trim() === "") {
     return null;
   }
-  const payload = readJson(response, "GLS Netherlands");
+  const payload = readJson2(response, "GLS Netherlands");
   if (!isObject2(payload)) {
     throw new UnexpectedResponseError("GLS Netherlands answered with something not a parcel.");
   }
@@ -836,7 +836,7 @@ function nlSnapshot(raw, barcode, postcode, report) {
   const address = asObject2(raw["addressInfo"]);
   const pickup = raw["isPickup"] === true || asObject2(raw["deliveryListInfo"])["isParcelShop"] === true;
   const parcelNo = text3(raw["parcelNo"]) ?? barcode;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(parcelNo, barcode),
@@ -899,7 +899,7 @@ function plSnapshot(raw, barcode, report) {
   const status = mapped?.status ?? events.find((event) => event.status !== null)?.status ?? null;
   const delivered = status === "delivered";
   const number = text3(raw["parcelNumber"]) ?? barcode;
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     externalRef: echoRef2(number, barcode),

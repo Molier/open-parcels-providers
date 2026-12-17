@@ -28,7 +28,7 @@ var newestFirst2 = server.newestFirst;
 var requestJson2 = server.requestJson;
 var ruleStatus2 = server.ruleStatus;
 var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unknownReporter2 = server.unknownReporter;
@@ -75,7 +75,7 @@ function toSnapshot(raw, code, report) {
   const withoutRecipient = Object.fromEntries(
     Object.entries(raw).filter(([key2]) => key2 !== "recipient")
   );
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,

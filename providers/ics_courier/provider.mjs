@@ -25,7 +25,7 @@ var defineCarrier2 = server.defineCarrier;
 var expectStatus2 = server.expectStatus;
 var isoTime2 = server.isoTime;
 var rulesStatus2 = server.rulesStatus;
-var snapshot = server.snapshot;
+var snapshot2 = server.snapshot;
 var text = server.text;
 var trackEach2 = server.trackEach;
 var unescapeHtml2 = server.unescapeHtml;
@@ -165,7 +165,7 @@ function trackingSnapshot(barcode, records, report) {
   const latest = events.at(-1);
   const status = latest === void 0 ? null : mapCode(latest["Code"]);
   const delivered = status === "delivered";
-  return snapshot({
+  return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
