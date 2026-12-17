@@ -54,12 +54,8 @@
     "subject": ["sendung ist unterwegs"],
     "carrier": "dhl_deutsche_post",
     "carrier_from": "carrier",
+    "extractors": ["detect_tracking_numbers"],
     "extract": {
-      "tracking_number": [
-        {
-          "pattern": "paketnummer:?\\s{0,5}(?<tracking_number>\\d{18})\\b"
-        }
-      ],
       "carrier": [
         {
           "pattern": "mit (?<carrier>DHL|DPD|GLS|UPS|Hermes) verschickt"
@@ -87,7 +83,7 @@
             "ruleId": "parcel-vodafone",
             "kind": "parcel",
             "carrier": "dhl_deutsche_post",
-            "trackingNumbers": ["003401234500012348"],
+            "trackingNumbers": ["00350123450000987652"],
             "orderNumbers": ["512345678"],
             "items": ["Beispiel-Router 5G"],
             "status": "in_transit"
