@@ -49,6 +49,9 @@ type Config = z.infer<typeof configSchema>;
 const STATUSES: Readonly<Record<string, ParcelStatus | null>> = {
   unknown: null,
   notfound: null,
+  // "Keine weiteren Details erforderlich" ("no further details needed"): a filler the service
+  // puts next to real scans (seen 2026-12-16 on a FedEx parcel handed to DHL); no status.
+  keineweiterendetailserforderlich: null,
   pending: "registered",
   inforeceived: "registered",
   registered: "registered",

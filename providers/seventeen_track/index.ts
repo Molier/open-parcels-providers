@@ -157,7 +157,8 @@ async function register(
   now: number,
 ): Promise<{ accepted: Set<string>; refused: Set<string> }> {
   const left = wanted.length === 0 ? 0 : await allowance(context, state, now);
-  if (left < wanted.length) {
+  // Once per quota answer (at most every QUOTA_MS), not on every run while numbers wait.
+  if (left < wanted.length && state.quotaAt === now) {
     context.logger.warn(
       { waiting: wanted.length - left, pausedUntil: state.pausedUntil },
       "17TRACK's registration quota is used up: numbers wait for it.",

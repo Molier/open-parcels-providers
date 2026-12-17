@@ -192,7 +192,7 @@ async function allowance(context, state, now) {
 }
 async function register(context, state, wanted, now) {
   const left = wanted.length === 0 ? 0 : await allowance(context, state, now);
-  if (left < wanted.length) {
+  if (left < wanted.length && state.quotaAt === now) {
     context.logger.warn(
       { waiting: wanted.length - left, pausedUntil: state.pausedUntil },
       "17TRACK's registration quota is used up: numbers wait for it."

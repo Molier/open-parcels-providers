@@ -84,6 +84,26 @@ describe("universal lookup", () => {
     expect(world.unknown).toEqual([]);
   });
 
+  it("takes its German no-details filler as no status, without reporting it", async () => {
+    const world = new World(universalLookup, [
+      onPrefix(
+        LOOKUP,
+        found(CODE, "In Transit", [
+          {
+            date: "2026-11-18T09:30:00Z",
+            description: "Keine weiteren Details erforderlich",
+            status: "Keine weiteren Details erforderlich",
+          },
+          { date: "2026-11-18T07:00:00Z", description: "Sorted", status: "In Transit" },
+        ]),
+      ),
+    ]);
+    const [parcel] = (await world.track([CODE], CONFIG)).snapshots;
+    expect(parcel?.history[0]?.status).toBeNull();
+    expect(parcel?.status).toBe("in_transit");
+    expect(world.unknown).toEqual([]);
+  });
+
   it("takes the newest event's status when the service says Unknown, and reports new words", async () => {
     const world = new World(universalLookup, [
       onPrefix(
