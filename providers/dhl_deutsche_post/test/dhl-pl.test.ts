@@ -157,6 +157,28 @@ describe("DHL Poland", () => {
     await driver.continue({ phone: "600000000" });
     await expect(driver.continue({ code: "123456" })).rejects.toBeInstanceOf(TransientError);
   });
+
+  it("counts only an explicit refusal of the SMS code as a wrong code (AU-3-4)", async () => {
+    const auth = "POST mojdhl.pl/api/dhl/public/auth";
+    const answers = [
+      [json({}, 403), UnexpectedResponseError],
+      [json({ success: true }), UnexpectedResponseError],
+      [json({ success: false }), SignInRejectedError],
+      [json({}, 400), SignInRejectedError],
+    ] as const;
+    for (const [answer, expected] of answers) {
+      const world = new World(dhlDeutschePost, [
+        on(CHALLENGE, json(challenge(7)), json(challenge(7)), json(challenge(7))),
+        on(`${auth}/validate-account`, json({ responseCode: 0 })),
+        on(`${auth}/generate-code`, json({ responseCode: 0 })),
+        on(`${auth}/validate-code`, answer),
+      ]);
+      const driver = new SignInDriver(world, "pl_account", "account", { account: "pl" });
+      await driver.start();
+      await driver.continue({ phone: "600000000" });
+      await expect(driver.continue({ code: "123456" })).rejects.toBeInstanceOf(expected);
+    }
+  });
 });
 
 describe("DHL Poland's public lookup (OP-097)", () => {

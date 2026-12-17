@@ -5,6 +5,7 @@ import {
   RateLimitedError,
   SignInRejectedError,
   TransientError,
+  UnexpectedResponseError,
 } from "../../../src/provider/api.js";
 import { json, madeUp, on, World } from "../harness.js";
 import { SignInDriver } from "../sign-in-driver.js";
@@ -48,6 +49,19 @@ describe("Airmee sign-in", () => {
       otp_code: "123456",
       otp_hash_code: "hash-1",
     });
+  });
+
+  it("counts only Airmee's refusal statuses as a refused code (AU-3-4)", async () => {
+    const world = new World(airmee, [
+      on(SEND, json({ temp_token: "tmp-1", otp_hash_code: "hash-1" })),
+      on(VERIFY, json({}, 404)),
+    ]);
+    const driver = new SignInDriver(world, "sms_code", "account");
+    await driver.start();
+    await driver.continue(PHONE);
+    await expect(driver.continue({ code: "000000" })).rejects.toBeInstanceOf(
+      UnexpectedResponseError,
+    );
   });
 
   it("passes a rate limit on as such, not as a refused number", async () => {

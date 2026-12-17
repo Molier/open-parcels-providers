@@ -219,6 +219,14 @@ describe("Amazon sign-in", () => {
       registerDevice(mixed.context.http, STOREFRONTS["amazon.de"], state, "c"),
     ).rejects.toBeInstanceOf(TransientError);
   });
+
+  it("does not count a 200 without the token as a refused sign-in (AU-3-4)", async () => {
+    const state = { deviceSerial: SERIAL, verifier: "v".repeat(43), storefront: "amazon.de" };
+    const odd = harness(() => json({ response: { success: {} } }));
+    await expect(
+      registerDevice(odd.context.http, STOREFRONTS["amazon.de"], state, "c"),
+    ).rejects.toBeInstanceOf(UnexpectedResponseError);
+  });
 });
 
 describe("Amazon account", () => {

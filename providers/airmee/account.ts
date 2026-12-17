@@ -46,10 +46,20 @@ function field(payload: unknown, key: string): string {
   return value;
 }
 
-/** A pre-login call: a 4xx is a refusal of what the user typed, a 5xx is Airmee being down. */
+/** The statuses with which Airmee refuses a number or code the user typed. */
+const REFUSED = new Set([400, 401, 422]);
+
+/**
+ * A pre-login call: only Airmee's refusal statuses count as a refusal of what the user typed
+ * (AU-3-4); any other 4xx (a moved endpoint, a gateway's block) is an unexpected answer, a 5xx
+ * Airmee being down.
+ */
 function checked(response: HttpResponse, what: string): unknown {
-  if (response.status >= 400 && response.status < 500) {
+  if (REFUSED.has(response.status)) {
     throw new SignInRejectedError(`Airmee refused the ${what} (HTTP ${response.status}).`);
+  }
+  if (response.status >= 400 && response.status < 500) {
+    throw new UnexpectedResponseError(`Airmee's ${what} answered HTTP ${response.status}.`);
   }
   if (response.status !== 200) {
     throw new TransientError(`Airmee's ${what} answered HTTP ${response.status}.`);

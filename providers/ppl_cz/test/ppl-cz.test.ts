@@ -138,4 +138,31 @@ describe("PPL CZ account", () => {
     const state2 = "state" in second ? second.state : null;
     expect(await flow.continue(context, state2, { code: "123456" })).toEqual({ secret: SECRET });
   });
+
+  it("does not count a 404 on the PIN check as a wrong PIN (AU-3-4)", async () => {
+    const world = new World(pplCz, [
+      on(
+        "POST api.dhl.com/ecs/ppl/mobapp/api/v1/registrations",
+        new Response(null, { status: 204 }),
+      ),
+      onPrefix("PUT api.dhl.com/ecs/ppl/mobapp/api/v1/registrations/", json({}, 404)),
+    ]);
+    const flow = (pplCz.signIn as readonly unknown[])[0] as InteractiveSignIn<
+      object,
+      typeof SECRET
+    >;
+    const context = {
+      config: {},
+      kind: "account" as const,
+      http: world.base().http,
+      clock: world.clock,
+    };
+    const first = await flow.start(context);
+    const second = await flow.continue(context, "state" in first ? first.state : null, {
+      email: "user@example.com",
+    });
+    await expect(
+      flow.continue(context, "state" in second ? second.state : null, { code: "123456" }),
+    ).rejects.toBeInstanceOf(UnexpectedResponseError);
+  });
 });

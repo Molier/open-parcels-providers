@@ -119,11 +119,19 @@ export function plSignIn<Config>(
         },
       });
       const token = text(asObject(asObject(answer.body)["token"])["token"]);
-      if (![200, 400, 401, 403].includes(answer.status)) {
+      // Only an explicit refusal is a wrong code (AU-3-4): a 400 or 401, or a 200 that says
+      // `success: false`. A 403 (a block, a refused captcha) or a success without its token is not.
+      if (answer.status === 403) {
+        throw new UnexpectedResponseError("Mój DHL /auth/validate-code answered HTTP 403.");
+      }
+      if (![200, 400, 401].includes(answer.status)) {
         throw new TransientError(`Mój DHL /auth/validate-code answered HTTP ${answer.status}.`);
       }
-      if (answer.status !== 200 || asObject(answer.body)["success"] !== true || token === null) {
+      if (answer.status !== 200 || asObject(answer.body)["success"] !== true) {
         throw new SignInRejectedError("Mój DHL did not accept the SMS code.");
+      }
+      if (token === null) {
+        throw new UnexpectedResponseError("Mój DHL accepted the SMS code but sent no token.");
       }
       await adoptToken(jar, token);
       return { secret: { pl: { deviceId: state.deviceId, jar: serializeJar(jar) } } };

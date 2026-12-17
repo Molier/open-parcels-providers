@@ -203,7 +203,10 @@ export async function registerDevice(
     if (response.status === 200) {
       const parsed = registrationSchema.safeParse(jsonObject(response, "device registration"));
       if (!parsed.success) {
-        throw new SignInRejectedError("Amazon's device registration returned no refresh token.");
+        // A 200 is no refusal: an answer without the token is one this provider cannot read (AU-3-4).
+        throw new UnexpectedResponseError(
+          "Amazon's device registration returned no refresh token.",
+        );
       }
       return {
         refreshToken: parsed.data.response.success.tokens.bearer.refresh_token,

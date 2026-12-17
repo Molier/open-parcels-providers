@@ -105,8 +105,15 @@ export function pinSignIn<Config>(): InteractiveSignIn<Config, Secret> {
           body: JSON.stringify({ pin: (input["code"] ?? "").trim(), deviceId: state.deviceId }),
         },
       );
-      if ([400, 401, 404, 422].includes(response.status)) {
+      // A 404 is no verdict on the PIN (a registration PPL lost or a moved endpoint): only the
+      // refusal statuses count as a wrong PIN (AU-3-4).
+      if ([400, 401, 422].includes(response.status)) {
         throw new SignInRejectedError("PPL did not accept the PIN.");
+      }
+      if (response.status === 404) {
+        throw new UnexpectedResponseError(
+          "PPL's PIN check did not know the registration (HTTP 404).",
+        );
       }
       if (response.status !== 200) {
         throw new TransientError(`PPL's PIN check answered HTTP ${response.status}.`);

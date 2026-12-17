@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seventeenTrack } from "../../../src/carriers/seventeen_track/index.js";
-import { SignInRejectedError } from "../../../src/provider/errors.js";
+import { SignInRejectedError, TransientError } from "../../../src/provider/errors.js";
 import { json, routeTable, World, type Answer } from "../harness.js";
 
 // Made-up numbers and key; the answers follow 17TRACK's API v2.2 shape.
@@ -197,5 +197,17 @@ describe("17TRACK", () => {
       ],
     });
     await expect(w.track([CODE], {}, SECRET)).rejects.toBeInstanceOf(SignInRejectedError);
+  });
+
+  it("does not read a key refusal into an error's wording (AU-3-4)", async () => {
+    const w = world({
+      [QUOTA]: [
+        json({
+          code: -18010003,
+          data: { errors: [{ code: -18010003, message: "Internal token service error." }] },
+        }),
+      ],
+    });
+    await expect(w.track([CODE], {}, SECRET)).rejects.toBeInstanceOf(TransientError);
   });
 });

@@ -4,7 +4,11 @@ import { appHeaders, portalPhoneKey } from "../../../src/carriers/cargus/shared.
 import { cargus } from "../../../src/carriers/cargus/index.js";
 import { InvalidConnectionConfigError } from "../../../src/engine/registry.js";
 import { carrierKey } from "../../../src/provider/rules.js";
-import { TransientError } from "../../../src/provider/errors.js";
+import {
+  SignInRejectedError,
+  TransientError,
+  UnexpectedResponseError,
+} from "../../../src/provider/errors.js";
 import { json, madeUp, on, raw, World } from "../harness.js";
 
 // Made-up AWBs, phone numbers, tokens and accounts only.
@@ -137,6 +141,24 @@ describe("Cargus account", () => {
     world.stored = { ...tokens, expiresAt: 0 };
     await expect(world.fetchAccount(CONFIG, SECRET)).rejects.toBeInstanceOf(TransientError);
     expect(world.requests()).toEqual([TOKEN]);
+  });
+
+  it("counts only the form's own refusal as a wrong password (AU-3-4)", async () => {
+    const B2C = "mycargus.b2clogin.com/myCargus.onmicrosoft.com/B2C_1A_ACCOUNTLINK_SUSI_WEB";
+    const form = `<script>var SETTINGS = {"transId":"StateProperties=made-up","csrf":"made-up-csrf"};</script>`;
+    const answers = [
+      [json({ status: "400", errorCode: "AADB2C90225" }), SignInRejectedError],
+      [json({ status: "500" }), UnexpectedResponseError],
+      [json({}), UnexpectedResponseError],
+      [json({}, 403), UnexpectedResponseError],
+    ] as const;
+    for (const [answer, expected] of answers) {
+      const world = new World(cargus, [
+        on(`GET ${B2C}/oauth2/v2.0/authorize`, raw(form, 200)),
+        on(`POST ${B2C}/SelfAsserted`, answer),
+      ]);
+      await expect(world.fetchAccount(CONFIG, SECRET)).rejects.toBeInstanceOf(expected);
+    }
   });
 
   it("renews the token at most once per run, not once per list", async () => {

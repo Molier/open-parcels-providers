@@ -131,12 +131,20 @@ async function signIn(http: ProviderHttp, credentials: Credentials, now: number)
       redirect: "manual",
     },
   );
-  const assertedStatus = text(asObject(parseJsonBody(asserted.body))["status"]);
-  if ([400, 401, 403].includes(asserted.status) || (assertedStatus ?? "200") !== "200") {
-    throw new SignInRejectedError("MyCargus rejected the e-mail address or password.");
+  // The form answers HTTP 200 either way; a wrong e-mail address or password is its body status
+  // "400". Any other answer is no verdict on the credentials (AU-3-4).
+  if (asserted.status >= 500) {
+    throw new TransientError(`MyCargus sign-in answered HTTP ${asserted.status}.`);
   }
   if (asserted.status !== 200) {
-    throw new TransientError(`MyCargus sign-in answered HTTP ${asserted.status}.`);
+    throw new UnexpectedResponseError(`MyCargus sign-in answered HTTP ${asserted.status}.`);
+  }
+  const assertedStatus = text(asObject(parseJsonBody(asserted.body))["status"]);
+  if (assertedStatus === "400") {
+    throw new SignInRejectedError("MyCargus rejected the e-mail address or password.");
+  }
+  if (assertedStatus !== "200") {
+    throw new UnexpectedResponseError("MyCargus's sign-in form answered without its status.");
   }
   const confirmed = await http.request(
     new URL(
