@@ -106,12 +106,12 @@ describe("Pošta Slovenije tracking", () => {
     expect(world.unknown).toEqual(["status_code:ZZZ"]);
   });
 
-  it("stops when the client guard refuses us", async () => {
-    const world = new World(postaSlovenije, [
-      onPrefix(TRACK, json({ errorCode: "error.not.allowed" }, 403)),
-    ]);
+  it("fails when the client guard refuses every code", async () => {
+    // A refusal is an answer: each code is asked (AU-3-1); the run fails when none got through.
+    const refusal = () => json({ errorCode: "error.not.allowed" }, 403);
+    const world = new World(postaSlovenije, [onPrefix(TRACK, refusal(), refusal())]);
     await expect(world.track([CODE, OTHER])).rejects.toBeInstanceOf(TransientError);
-    expect(world.calls).toHaveLength(1);
+    expect(world.calls).toHaveLength(2);
   });
 });
 
