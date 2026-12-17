@@ -157,9 +157,14 @@ export const dhlDeutschePost = defineCarrier<Config, Secret>({
       letters.length === 0
         ? null
         : await trackLetters(context, letters, context.config.language ?? DEFAULT_LANGUAGE);
+    // A code one part skipped keeps its lookup state (AU-3-1); unset: every code was asked.
+    const skipped = fromDhl?.asked !== undefined || fromPost?.asked !== undefined;
     return {
       snapshots: [...(fromDhl?.snapshots ?? []), ...(fromPost?.snapshots ?? [])],
-      complete: true,
+      complete: !skipped,
+      ...(skipped
+        ? { asked: [...(fromDhl?.asked ?? parcels), ...(fromPost?.asked ?? letters)] }
+        : {}),
     };
   },
 });

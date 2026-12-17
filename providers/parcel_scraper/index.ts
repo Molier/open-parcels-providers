@@ -10,6 +10,7 @@ import {
   sessionObject,
   snapshot,
   text,
+  trackEach,
   TransientError,
   unknownReporter,
   type FetchResult,
@@ -26,6 +27,8 @@ const CARRIER_ID = "parcel_scraper";
 const RECHECK_MS = 3 * 60 * 60 * 1000;
 /** At most this many codes per run; the rest wait for the next run. */
 const PER_RUN = 20;
+/** The scraper takes any number: every code is sent as given. */
+const EVERY_CODE = /^/u;
 /** The scraper may start a browser for some carriers: give it time, but not forever. */
 const BUDGET_MS = 45_000;
 
@@ -159,10 +162,14 @@ async function track(
   const now = context.clock.now().getTime();
   const state = sessionObject(context.session);
   const log = RecheckLog.from(state["checked"]);
-  const asked = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
+  const due = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
   const report = unknownReporter(context, "stage");
-  const snapshots: ParcelSnapshot[] = [];
-  for (const code of asked) {
+  /** A refused token concerns every code: once seen, no other code is sent. */
+  let refused: TransientError | null = null;
+  // One code at a time through the kit (AU-3-1): a code whose own answer fails is skipped and
+  // stays due; an error about the connection, or several failures in a row, stops the run.
+  const result = await trackEach(due, EVERY_CODE, async (code) => {
+    if (refused !== null) throw refused;
     let response = await ask(context, { number: code });
     // A carrier that needs the recipient's postcode names it (400, field `postcode`): ask once
     // more with Home's, never before, so the postcode goes only where it is needed.
@@ -177,19 +184,20 @@ async function track(
     // scraper has none for this number, or they all failed); 400: it needs an input we lack.
     // None is a broken server: the code is asked again at its next recheck. (A 429 is the core's:
     // it pauses the host and ends the run.)
-    if (response.status === 404 || response.status === 502 || response.status === 400) continue;
+    if (response.status === 404 || response.status === 502 || response.status === 400) return null;
     if (response.status === 401) {
-      throw new TransientError("The Universal Parcel Scraper refused the token (HTTP 401).");
+      refused = new TransientError("The Universal Parcel Scraper refused the token (HTTP 401).");
+      throw refused;
     }
     if (response.status !== 200) {
       throw new TransientError(`The Universal Parcel Scraper answered HTTP ${response.status}.`);
     }
-    const found = toSnapshot(readJson(response, "parcel-scraper"), code, report);
-    if (found !== null) snapshots.push(found);
-  }
+    return toSnapshot(readJson(response, "parcel-scraper"), code, report);
+  });
+  const asked = result.asked ?? due;
   log.record(asked, now, trackingNumbers);
   await context.session.save({ ...state, checked: log.toJSON() });
-  return { snapshots, complete: false, asked };
+  return { snapshots: result.snapshots, complete: false, asked };
 }
 
 /**

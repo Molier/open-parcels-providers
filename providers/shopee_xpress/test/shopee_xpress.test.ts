@@ -118,6 +118,18 @@ describe("Shopee Xpress tracking", () => {
     expect(unknown).toEqual(["42"]);
   });
 
+  it("skips a code whose own answer fails and asks the others (AU-3-1)", async () => {
+    const { fetchImpl, calls } = network({
+      [ROUTE]: [json({}, 502), found([record(5, 1_794_900_000, "Arrived at hub")])],
+    });
+    const { base } = fakeContext(shopeeXpress, fetchImpl);
+    const result = await plugin.track(base, config, null, [OTHER, CODE, "../x"]);
+    expect(result.asked).toEqual([CODE, "../x"]);
+    expect(result.complete).toBe(false);
+    expect(result.snapshots.map((parcel) => parcel.trackingNumber)).toEqual([CODE]);
+    expect(calls).toHaveLength(2);
+  });
+
   it("stops on HTTP errors and answers without a result code", async () => {
     const one = fakeContext(shopeeXpress, network({ [ROUTE]: [json({}, 502)] }).fetchImpl);
     await expect(plugin.track(one.base, config, null, [CODE])).rejects.toBeInstanceOf(

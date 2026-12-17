@@ -1,9 +1,9 @@
 import {
   mergeSnapshots,
+  trackEach,
   type BackendAnswer,
   type FetchResult,
   type Json,
-  type ParcelSnapshot,
   type ProviderContext,
 } from "../../provider/api.js";
 import { fetchGateway, normalizeGateway } from "./gateway.js";
@@ -28,6 +28,8 @@ export interface Regional {
 }
 
 const NO_REGIONAL: Regional = { iberia: false, sweden: false, poland: false };
+/** Every code is asked: the gateway decides what it knows. */
+const EVERY_CODE = /^/u;
 
 /** Pasted codes are trimmed and upper-cased: the gateway is case-sensitive. */
 function normalizeCode(code: string): string {
@@ -37,8 +39,8 @@ function normalizeCode(code: string): string {
 /**
  * Looks codes up on every back end that can answer them: the keyless gateway in one batch, the
  * regional back ends the connection turned on, then DHL's official API when the user gave a key. A
- * failing back end fails the run (it is retried with backoff), so a missing code always means
- * "not found", never "not asked".
+ * failing batch back end fails the run (it is retried with backoff); a code whose own per-code
+ * answer fails is left out of `asked`, so it keeps its lookup state.
  */
 export async function trackCodes(
   deps: Deps,
@@ -46,8 +48,7 @@ export async function trackCodes(
   barcodes: readonly string[],
   regional: Regional = NO_REGIONAL,
 ): Promise<FetchResult> {
-  const codes = barcodes.map((code) => ({ code, key: normalizeCode(code) }));
-  const keys = codes.map((c) => c.key);
+  const keys = barcodes.map(normalizeCode);
   const gateway = await fetchGateway(deps, keys);
   const sweden = regional.sweden ? await fetchSweden(deps, keys) : new Map<string, Json>();
   // With the user's key the official API answers Polish parcels too (service `parcel-pl`), so
@@ -59,8 +60,10 @@ export async function trackCodes(
   const reportPl = (key: string): void => {
     deps.reportUnknown("status_code", key);
   };
-  const snapshots: ParcelSnapshot[] = [];
-  for (const { code, key } of codes) {
+  // The per-code back ends one code at a time through the kit (AU-3-1): a code whose own answer
+  // fails is skipped and keeps its lookup state; an error about the connection stops the run.
+  const options = { plausible: EVERY_CODE, normalize: normalizeCode, dedupe: false };
+  return trackEach(barcodes, options, async (key, code) => {
     const answers: BackendAnswer[] = [];
     const fromGateway = gateway.get(key);
     if (fromGateway !== undefined) {
@@ -86,10 +89,6 @@ export async function trackCodes(
         answers.push({ backend: "unified", parcel: normalizeUnified(deps, code, shipment) });
       }
     }
-    const merged = mergeSnapshots(answers, ["sender", "receiver", "weightKg"]);
-    if (merged !== null) {
-      snapshots.push(merged);
-    }
-  }
-  return { snapshots, complete: true };
+    return mergeSnapshots(answers, ["sender", "receiver", "weightKg"]);
+  });
 }

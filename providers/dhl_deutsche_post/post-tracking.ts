@@ -10,6 +10,7 @@ import {
   snapshot,
   text,
   textOf,
+  trackBatches,
   TransientError,
   UnexpectedResponseError,
   type FetchResult,
@@ -116,7 +117,7 @@ function stripRaw(value: unknown): unknown {
   );
 }
 
-/** One `sendungen` entry, filed under the code as the user entered it. */
+/** One `sendungen` entry, filed under the code as sent (the kit files it under the code as tracked). */
 function normalize(deps: Deps, code: string, element: Json, language: Language): ParcelSnapshot {
   const details = asObject(element["sendungsdetails"]);
   const verlauf = asObject(details["sendungsverlauf"]);
@@ -161,35 +162,32 @@ function normalize(deps: Deps, code: string, element: Json, language: Language):
   });
 }
 
+/** Codes are checked by `isDeutschePostCode` first; every one left is sent. */
+const EVERY_CODE = /^/u;
+
 /**
- * Looks codes up in batches. Codes in none of Deutsche Post's formats are never sent. A failing
- * batch fails the run (it is retried with backoff), so a missing code always means "not found".
+ * Looks codes up in batches through the kit (AU-3-1). Codes in none of Deutsche Post's formats
+ * are never sent. A batch whose own answer fails is skipped and its codes keep their lookup state;
+ * an error about the connection, or several failures in a row, stops the run.
  */
 export async function trackCodes(
   deps: Deps,
   barcodes: readonly string[],
   language: Language,
 ): Promise<FetchResult> {
-  const codes = barcodes
-    .map((code) => ({ code, key: normalizeCode(code) }))
-    .filter(({ key }) => isDeutschePostCode(key));
-  const keys = [...new Set(codes.map((c) => c.key))];
-  const found = new Map<string, Json>();
-  for (let start = 0; start < keys.length; start += BATCH) {
-    for (const [key, element] of await fetchBatch(
-      deps,
-      keys.slice(start, start + BATCH),
-      language,
-    )) {
-      found.set(key, element);
-    }
-  }
-  const snapshots: ParcelSnapshot[] = [];
-  for (const { code, key } of codes) {
-    const element = found.get(key);
-    if (element !== undefined) {
-      snapshots.push(normalize(deps, code, element, language));
-    }
-  }
-  return { snapshots, complete: true };
+  const letters = barcodes.filter((code) => isDeutschePostCode(normalizeCode(code)));
+  return trackBatches(
+    letters,
+    { plausible: EVERY_CODE, normalize: normalizeCode },
+    BATCH,
+    async (keys) => {
+      const found = await fetchBatch(deps, keys, language);
+      return new Map(
+        keys.map((key): [string, ParcelSnapshot | null] => {
+          const element = found.get(key);
+          return [key, element === undefined ? null : normalize(deps, key, element, language)];
+        }),
+      );
+    },
+  );
 }

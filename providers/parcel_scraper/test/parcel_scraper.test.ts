@@ -105,8 +105,20 @@ describe("Universal Parcel Scraper", () => {
     expect(parcel).toMatchObject({ status: "delivered", deliveredAt: "2026-11-19T12:00:00.000Z" });
   });
 
-  it("retries later on a refused token or a server error", async () => {
+  it("retries later on a refused token, sending no other code", async () => {
     const world = new World(parcelScraper, [on(ROUTE, json({ error: "unauthorized" }, 401))]);
-    await expect(world.track([CODE], CONFIG, SECRET)).rejects.toBeInstanceOf(TransientError);
+    await expect(
+      world.track([CODE, "ZZ987654321QQ", "YY111111111ZZ"], CONFIG, SECRET),
+    ).rejects.toBeInstanceOf(TransientError);
+    expect(world.calls).toHaveLength(1);
+  });
+
+  it("skips a code the scraper fails on and asks it again on the next run (AU-3-1)", async () => {
+    const OTHER = "ZZ987654321QQ";
+    const world = new World(parcelScraper, [
+      on(ROUTE, json({ error: "boom" }, 500), json({ error: "not_found" }, 404), json({}, 404)),
+    ]);
+    expect((await world.track([CODE, OTHER], CONFIG, SECRET)).asked).toEqual([OTHER]);
+    expect((await world.track([CODE, OTHER], CONFIG, SECRET)).asked).toEqual([CODE]);
   });
 });

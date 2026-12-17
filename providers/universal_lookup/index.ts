@@ -10,6 +10,7 @@ import {
   sessionObject,
   snapshot,
   text,
+  trackEach,
   TransientError,
   unknownReporter,
   type FetchResult,
@@ -26,6 +27,8 @@ const CARRIER_ID = "universal_lookup";
 const RECHECK_MS = 3 * 60 * 60 * 1000;
 /** At most this many codes per run; the rest wait for the next run. */
 const PER_RUN = 20;
+/** The service takes any number: every code is sent as given. */
+const EVERY_CODE = /^/u;
 
 const configSchema = z.object({
   url: z
@@ -132,25 +135,26 @@ async function track(
   const now = context.clock.now().getTime();
   const state = sessionObject(context.session);
   const log = RecheckLog.from(state["checked"]);
-  const asked = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
+  const due = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
   const report = unknownReporter(context, "status");
-  const snapshots: ParcelSnapshot[] = [];
-  for (const code of asked) {
+  // One code at a time through the kit (AU-3-1): a code whose own answer fails is skipped and
+  // stays due; an error about the connection, or several failures in a row, stops the run.
+  const result = await trackEach(due, EVERY_CODE, async (code) => {
     const response = await context.http.request(lookupUrl(context.config.url, code), {
       headers: { accept: "application/json" },
       timeoutMs: 60_000,
     });
     // The service answers 200 with `success: false` for an unknown code; 404 means the same.
-    if (response.status === 404) continue;
+    if (response.status === 404) return null;
     if (response.status !== 200) {
       throw new TransientError(`The universal-lookup service answered HTTP ${response.status}.`);
     }
-    const found = toSnapshot(readJson(response, "universal-lookup"), code, report);
-    if (found !== null) snapshots.push(found);
-  }
+    return toSnapshot(readJson(response, "universal-lookup"), code, report);
+  });
+  const asked = result.asked ?? due;
   log.record(asked, now, trackingNumbers);
   await context.session.save({ ...state, checked: log.toJSON() });
-  return { snapshots, complete: false, asked };
+  return { snapshots: result.snapshots, complete: false, asked };
 }
 
 /**

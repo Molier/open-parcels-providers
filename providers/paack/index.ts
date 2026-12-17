@@ -3,8 +3,8 @@ import {
   defineCarrier,
   InvalidConfigError,
   postcodeSchema,
+  trackEach,
   type FetchResult,
-  type ParcelSnapshot,
   type ProviderContext,
 } from "../../provider/api.js";
 import { CARRIER_ID, TRACKING_HOST } from "./shared.js";
@@ -27,36 +27,38 @@ type Config = z.infer<typeof configSchema>;
 const secretSchema = z.null();
 type Secret = z.infer<typeof secretSchema>;
 
+/** Codes are checked against their postcode before; every one left is sent as given. */
+const EVERY_CODE = /^/u;
+
 async function track(
   context: ProviderContext<Config, Secret>,
   barcodes: readonly string[],
 ): Promise<FetchResult> {
-  const snapshots: ParcelSnapshot[] = [];
   const report = (code: string): void => {
     context.reportUnknown("status_code", code);
   };
-  const asked: string[] = [];
-  for (const barcode of barcodes) {
-    // Per code, else the connection's, else Home's (Settings) for parcels delivered home.
-    const postalCode =
-      context.config.postalCodes?.[barcode] ?? context.config.postalCode ?? context.home?.postcode;
-    if (postalCode === undefined || !isPlausible(barcode, postalCode)) {
-      continue;
-    }
-    asked.push(barcode);
-    const raw = await lookUp(context.http, barcode, postalCode);
-    if (raw !== null) {
-      snapshots.push(trackingSnapshot(raw, barcode, postalCode, report));
-    }
-  }
-  if (barcodes.length > 0 && asked.length === 0) {
+  // Per code, else the connection's, else Home's (Settings) for parcels delivered home.
+  const postcodeOf = (barcode: string): string | undefined =>
+    context.config.postalCodes?.[barcode] ?? context.config.postalCode ?? context.home?.postcode;
+  const askable = barcodes.filter((barcode) => {
+    const postalCode = postcodeOf(barcode);
+    return postalCode !== undefined && isPlausible(barcode, postalCode);
+  });
+  if (barcodes.length > 0 && askable.length === 0) {
     // Nothing could be asked: a settings problem the connection shows, not "not found" for all.
     throw new InvalidConfigError(
       "Paack needs the delivery postcode: set one for the source, or per tracking code.",
     );
   }
+  // One code at a time through the kit (AU-3-1): a code whose own answer fails is skipped and
+  // keeps its lookup state; an error about the connection, or several failures in a row, stops.
+  const result = await trackEach(askable, EVERY_CODE, async (barcode) => {
+    const postalCode = postcodeOf(barcode) ?? "";
+    const raw = await lookUp(context.http, barcode, postalCode);
+    return raw === null ? null : trackingSnapshot(raw, barcode, postalCode, report);
+  });
   // Codes without a usable postcode were not asked, so they never read "not found".
-  return { snapshots, complete: true, asked };
+  return { snapshots: result.snapshots, complete: true, asked: result.asked ?? askable };
 }
 
 export const paack = defineCarrier<Config, Secret>({

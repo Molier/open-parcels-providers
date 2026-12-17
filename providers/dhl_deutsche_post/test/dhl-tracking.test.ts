@@ -205,6 +205,19 @@ describe("DHL tracking", () => {
     expect(error).not.toBeInstanceOf(SignInRejectedError);
   });
 
+  it("skips a code whose official answer fails and keeps its lookup state (AU-3-1)", async () => {
+    const world = new World();
+    gateway(world, "Not found", 404);
+    world.routes.push(({ url }) =>
+      url.hostname === "api-eu.dhl.com"
+        ? json({}, url.searchParams.get("trackingNumber") === CODE_A ? 500 : 404)
+        : undefined,
+    );
+    const result = await track(world.context({ apiKey: "made-up-key" }), [CODE_A, CODE_B]);
+    expect(result.asked).toEqual([CODE_B]);
+    expect(result.complete).toBe(false);
+  });
+
   it("paces requests to each host conservatively", async () => {
     const world = new World();
     gateway(world, "Not found", 404);

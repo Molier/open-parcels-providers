@@ -145,8 +145,19 @@ describe("universal lookup", () => {
     expect(world.requests()).toHaveLength(3);
   });
 
-  it("fails the run on an error answer without asking further codes", async () => {
-    const world = new World(universalLookup, [onPrefix(LOOKUP, json({}, 502))]);
+  it("skips a code whose own answer fails and asks it again on the next run (AU-3-1)", async () => {
+    const world = new World(universalLookup, [
+      onPrefix(LOOKUP, json({}, 502), notFound(OTHER), notFound(CODE)),
+    ]);
+    const first = await world.track([CODE, OTHER], CONFIG);
+    expect(first.asked).toEqual([OTHER]);
+    const second = await world.track([CODE, OTHER], CONFIG);
+    expect(second.asked).toEqual([CODE]);
+    expect(world.requests()).toHaveLength(3);
+  });
+
+  it("fails the run on no answer at all without asking further codes", async () => {
+    const world = new World(universalLookup, [onPrefix(LOOKUP, new TypeError("offline"))]);
     await expect(world.track([CODE, OTHER], CONFIG)).rejects.toBeInstanceOf(TransientError);
     expect(world.requests()).toHaveLength(1);
   });

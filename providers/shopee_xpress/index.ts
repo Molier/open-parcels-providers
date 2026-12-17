@@ -5,11 +5,11 @@ import {
   defineCarrier,
   isObject,
   readJson,
+  trackEach,
   TransientError,
   UnexpectedResponseError,
   type HostLimit,
   type Json,
-  type ParcelSnapshot,
   type ProviderContext,
   type ProviderHttp,
 } from "../../provider/api.js";
@@ -54,26 +54,27 @@ async function lookUp(http: ProviderHttp, code: string, market: Market): Promise
 
 async function track(context: ProviderContext<Config, null>, barcodes: readonly string[]) {
   const market = context.config.market;
-  const snapshots: ParcelSnapshot[] = [];
   const unanswered = new Set<string>();
   const report = (code: string): void => {
     context.reportUnknown("milestone_code", code);
   };
-  for (const barcode of barcodes) {
-    if (!CODE_PATTERN.test(barcode)) {
-      continue;
-    }
+  // One code at a time through the kit (AU-3-1): a code whose own answer fails is skipped and
+  // keeps its lookup state; an error about the connection, or several failures in a row, stops.
+  const result = await trackEach(barcodes, CODE_PATTERN, async (barcode) => {
     const raw = await lookUp(context.http, barcode, market);
     if (raw === null) {
       unanswered.add(barcode);
-      continue;
+      return null;
     }
-    snapshots.push(orderSnapshot(raw, barcode, market, report));
-  }
+    return orderSnapshot(raw, barcode, market, report);
+  });
+  const really = result.asked === undefined ? null : new Set(result.asked);
+  const skipped = (barcode: string): boolean =>
+    really !== null && CODE_PATTERN.test(barcode) && !really.has(barcode);
   // The error envelope is no answer, so its codes keep their lookup state instead of reading "not
-  // found" (OP-080). A code that cannot be an SPX number counts as asked.
-  const asked = barcodes.filter((barcode) => !unanswered.has(barcode));
-  return { snapshots, complete: unanswered.size === 0, asked };
+  // found" (OP-080); so do the codes skipped. A code that cannot be an SPX number counts as asked.
+  const asked = barcodes.filter((barcode) => !unanswered.has(barcode) && !skipped(barcode));
+  return { snapshots: result.snapshots, complete: asked.length === barcodes.length, asked };
 }
 
 const PUBLIC: HostLimit = { intervalMs: 6_000, burst: 2 };

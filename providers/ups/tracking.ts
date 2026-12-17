@@ -4,6 +4,7 @@ import {
   RateLimitedError,
   restoreJar,
   serializeJar,
+  trackEach,
   type BackendAnswer,
   type FetchResult,
   type Json,
@@ -109,14 +110,19 @@ async function askPublic(
   }
 }
 
+/**
+ * Asks the official API one code at a time through the kit (AU-3-1): a code whose own answer
+ * fails is skipped; an error about the connection, or several failures in a row, stops the run.
+ * Returns the codes asked when some were skipped, else undefined.
+ */
 async function askOfficial(
   session: OfficialSession,
   context: Context,
   codes: readonly string[],
   locale: string,
   answers: Map<string, BackendAnswer[]>,
-): Promise<void> {
-  for (const code of codes) {
+): Promise<readonly string[] | undefined> {
+  const result = await trackEach(codes, PLAUSIBLE, async (code) => {
     const pkg = await session.track(code);
     if (pkg !== null) {
       answers.get(code)?.push({
@@ -124,7 +130,10 @@ async function askOfficial(
         parcel: normalizeOfficial(context, code, pkg, locale),
       });
     }
-  }
+    // The answers are merged below, with the public lookup's.
+    return null;
+  });
+  return result.asked;
 }
 
 /**
@@ -146,9 +155,10 @@ export async function trackCodes(
   const official =
     credentials === null ? null : new OfficialSession(context, credentials, state.token);
   let askedPublic: string | null = null;
+  let askedOfficial: readonly string[] | undefined;
   try {
     if (official !== null) {
-      await askOfficial(official, context, codes, locale, answers);
+      askedOfficial = await askOfficial(official, context, codes, locale, answers);
     }
     try {
       const fromPublic = await askPublic(context, state, codes, locale);
@@ -185,15 +195,18 @@ export async function trackCodes(
     }
   }
   await context.session.save(state);
-  const complete = official !== null || (codes.length === 1 && askedPublic === codes[0]);
-  if (official !== null) {
+  const complete =
+    (official !== null && askedOfficial === undefined) ||
+    (codes.length === 1 && askedPublic === codes[0]);
+  if (official !== null && askedOfficial === undefined) {
     return { snapshots, complete };
   }
-  // Without a key only the public lookup's one code was asked; the others keep their lookup state
-  // instead of reading "not found". A code that cannot be a UPS number counts as asked.
+  // Without a key only the public lookup's one code was asked, with one only the codes the
+  // official API answered for; the others keep their lookup state instead of reading "not found".
+  // A code that cannot be a UPS number counts as asked.
   const asked = barcodes.filter((barcode) => {
     const code = normalizeCode(barcode);
-    return code === askedPublic || !PLAUSIBLE.test(code);
+    return code === askedPublic || askedOfficial?.includes(code) === true || !PLAUSIBLE.test(code);
   });
   return { snapshots, complete, asked };
 }

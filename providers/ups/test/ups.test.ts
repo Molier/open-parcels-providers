@@ -336,6 +336,19 @@ describe("UPS official Tracking API", () => {
     expect(w.requests()).toEqual([TOKEN, OFFICIAL(CODE)]);
   });
 
+  it("skips a code whose official answer fails and keeps its lookup state (AU-3-1)", async () => {
+    const w = world([
+      on(TOKEN, token("t1")),
+      on(OFFICIAL(CODE), json({}, 500)),
+      on(OFFICIAL(OTHER), json(officialPackage("I", "2026111810:30:00"))),
+      on(BOOT, hang()),
+    ]);
+    const result = await w.track([CODE, OTHER], {}, SECRET);
+    expect(result.asked).toEqual([OTHER]);
+    expect(result.complete).toBe(false);
+    expect(w.requests().slice(0, 3)).toEqual([TOKEN, OFFICIAL(CODE), OFFICIAL(OTHER)]);
+  });
+
   it("treats a 404 as not found", async () => {
     const w = world([
       on(TOKEN, token("t1")),

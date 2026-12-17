@@ -108,6 +108,19 @@ describe("Paack public tracking", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("skips a code whose own page is odd and asks the others (AU-3-1)", async () => {
+    const OTHER = "TEST000000002";
+    const { fetchImpl, calls } = scripted([
+      html("<html>maintenance</html>"),
+      html(page("delivered")),
+    ]);
+    const { base } = fakeContext(paack, fetchImpl);
+    const result = await plugin.track(base, config, null, [OTHER, CODE]);
+    expect(result.asked).toEqual([CODE]);
+    expect(result.snapshots.map((parcel) => parcel.trackingNumber)).toEqual([CODE]);
+    expect(calls).toHaveLength(2);
+  });
+
   it("reports an unknown label and leaves the status null", async () => {
     const { fetchImpl } = scripted([html(page("somethingNew"))]);
     const { base, reports: unknown } = fakeContext(paack, fetchImpl);

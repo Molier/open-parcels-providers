@@ -10,6 +10,7 @@ import {
   sessionObject,
   snapshot,
   text,
+  trackBatches,
   type FetchResult,
   type Json,
   type ParcelSnapshot,
@@ -126,6 +127,12 @@ const stateSchema = z.object({
 });
 type State = z.infer<typeof stateSchema>;
 
+/** 17TRACK takes any number: every code is sent as given. */
+const EVERY_CODE = /^/u;
+
+/** A number as compared with 17TRACK's echo of it: upper case, no spaces. */
+const comparable = (code: string): string => code.replace(/\s+/gu, "").toUpperCase();
+
 function chunks<T>(list: readonly T[]): T[][] {
   const out: T[][] = [];
   for (let start = 0; start < list.length; start += BATCH)
@@ -219,14 +226,14 @@ async function track(
   );
   // 17TRACK knows a number only a while after it was registered: those just registered are read
   // on a run a few minutes from now (`askAgainInMs`), not now and not hours later.
-  const asked = due.filter((code) => state.registered.includes(code) && !justRegistered.has(code));
+  const ready = due.filter((code) => state.registered.includes(code) && !justRegistered.has(code));
   const report = (key: string): void => {
     context.reportUnknown("status", key);
   };
-  // A number 17TRACK refuses is one it cannot say anything about: asked, and empty.
-  const snapshots: ParcelSnapshot[] = [...refused].map((code) => emptyAnswer(CARRIER_ID, code));
   const dropped = new Set<string>();
-  for (const batch of chunks(asked)) {
+  // The batches through the kit (AU-3-1): a batch whose own answer fails is skipped and its
+  // numbers stay due; an error about the connection, or several failures in a row, stops the run.
+  const result = await trackBatches(ready, EVERY_CODE, BATCH, async (batch) => {
     const answer = answerOf(
       await call(
         context,
@@ -234,15 +241,29 @@ async function track(
         batch.map((number) => ({ number })),
       ),
     );
+    // Matched to the numbers sent whatever spelling 17TRACK echoes them in.
+    const found = new Map<string, ParcelSnapshot>();
     for (const entry of answer.accepted) {
-      const found = toSnapshot(entry, report);
-      if (found !== null) snapshots.push(found);
+      const snapshot = toSnapshot(entry, report);
+      if (snapshot !== null) found.set(comparable(snapshot.trackingNumber), snapshot);
     }
     // A number 17TRACK stopped following is registered again on a later run.
     for (const rejection of answer.rejected) {
       if (isNotRegistered(rejection)) dropped.add(rejection.number);
     }
-  }
+    return new Map(
+      batch.map((code): [string, ParcelSnapshot | null] => [
+        code,
+        found.get(comparable(code)) ?? null,
+      ]),
+    );
+  });
+  const asked = result.asked ?? ready;
+  // A number 17TRACK refuses is one it cannot say anything about: asked, and empty.
+  const snapshots = [
+    ...[...refused].map((code) => emptyAnswer(CARRIER_ID, code)),
+    ...result.snapshots,
+  ];
   const tracked = new Set(trackingNumbers);
   state.registered = state.registered.filter((code) => tracked.has(code) && !dropped.has(code));
   log.record([...asked, ...refused], now, trackingNumbers);
