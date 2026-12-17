@@ -1,5 +1,6 @@
 import {
   asObject,
+  CaptchaError,
   isObject,
   text as kitText,
   TransientError,
@@ -26,7 +27,9 @@ export interface Answer {
 
 /**
  * GET without following redirects. A block page or the service's own client guard stops the
- * run: neither says anything about a parcel. Everything else is the caller's to read.
+ * run: neither says anything about a parcel, and both refuse the client as a whole, so they are a
+ * `CaptchaError` (the connection pauses; the next code is never asked, AU-3-1). Everything else is
+ * the caller's to read.
  */
 export async function getJson(
   http: ProviderHttp,
@@ -49,14 +52,14 @@ function classify(response: HttpResponse): Answer {
     payload = response.json();
   } catch {
     if (BLOCK_PAGE.test(response.body.slice(0, 4096))) {
-      throw new TransientError(
+      throw new CaptchaError(
         `Pošta Slovenije answered with a block page (HTTP ${response.status}).`,
       );
     }
   }
   const json = isObject(payload) ? payload : null;
   if (response.status === 403 && text(json?.["errorCode"]) === "error.not.allowed") {
-    throw new TransientError("Pošta Slovenije refused this client (error.not.allowed).");
+    throw new CaptchaError("Pošta Slovenije refused this client (error.not.allowed).");
   }
   return { status: response.status, payload: json };
 }

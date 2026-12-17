@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { postnord } from "../../../src/carriers/postnord/index.js";
-import { TransientError } from "../../../src/provider/errors.js";
+import { CaptchaError, TransientError } from "../../../src/provider/errors.js";
 import { json, onPrefix, World } from "../harness.js";
 
 // Made-up codes and values only.
@@ -111,11 +111,10 @@ describe("PostNord tracking", () => {
     expect(world.unknown).toEqual(["status_code:TELEPORTED"]);
   });
 
-  it("fails on a refused web tag for every code and stops on a network error", async () => {
-    // A refusal is an answer: each code is asked (AU-3-1); the run fails when none got through.
-    const refused = new World(postnord, [onPrefix(API, json({}, 403), json({}, 403))]);
-    await expect(refused.track([CODE, OTHER])).rejects.toBeInstanceOf(TransientError);
-    expect(refused.calls).toHaveLength(2);
+  it("stops on a refused web tag and on a network error (AU-3-1)", async () => {
+    const refused = new World(postnord, [onPrefix(API, json({}, 403))]);
+    await expect(refused.track([CODE, OTHER])).rejects.toBeInstanceOf(CaptchaError);
+    expect(refused.calls).toHaveLength(1);
     const offline = new World(postnord, [onPrefix(API, new TypeError("offline"))]);
     await expect(offline.track([CODE])).rejects.toBeInstanceOf(TransientError);
   });

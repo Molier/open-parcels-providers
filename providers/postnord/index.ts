@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   carrierPattern,
   asArray,
+  CaptchaError,
   carrierKey,
   defineCarrier,
   isObject,
@@ -43,8 +44,11 @@ function track(context: ProviderContext<Config, Secret>, barcodes: readonly stri
         "x-bap-key": carrierKey(CARRIER_ID, "web_client"),
       },
     });
+    // A refusal of the web client tag (or a block in front of it) concerns the client as a
+    // whole, never one code: it stops the run and pauses the connection, so the next code is not
+    // asked (AU-3-1). We never work around it.
     if (response.status === 401 || response.status === 403) {
-      throw new TransientError(`PostNord refused its web client tag (HTTP ${response.status}).`);
+      throw new CaptchaError(`PostNord refused its web client tag (HTTP ${response.status}).`);
     }
     if (response.status !== 200) {
       throw new TransientError(`PostNord tracking answered HTTP ${response.status}.`);

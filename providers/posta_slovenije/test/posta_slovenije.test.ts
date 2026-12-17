@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { postaSlovenije } from "../../../src/carriers/posta_slovenije/index.js";
-import { SignInRejectedError, TransientError } from "../../../src/provider/errors.js";
+import { CaptchaError, SignInRejectedError, TransientError } from "../../../src/provider/errors.js";
 import { json, onPrefix, World } from "../harness.js";
 
 /** Made up, built from parts so the pre-commit secret check stays quiet. */
@@ -106,12 +106,12 @@ describe("Pošta Slovenije tracking", () => {
     expect(world.unknown).toEqual(["status_code:ZZZ"]);
   });
 
-  it("fails when the client guard refuses every code", async () => {
-    // A refusal is an answer: each code is asked (AU-3-1); the run fails when none got through.
-    const refusal = () => json({ errorCode: "error.not.allowed" }, 403);
-    const world = new World(postaSlovenije, [onPrefix(TRACK, refusal(), refusal())]);
-    await expect(world.track([CODE, OTHER])).rejects.toBeInstanceOf(TransientError);
-    expect(world.calls).toHaveLength(2);
+  it("stops, asking no other code, when the client guard refuses us (AU-3-1)", async () => {
+    const world = new World(postaSlovenije, [
+      onPrefix(TRACK, json({ errorCode: "error.not.allowed" }, 403)),
+    ]);
+    await expect(world.track([CODE, OTHER])).rejects.toBeInstanceOf(CaptchaError);
+    expect(world.calls).toHaveLength(1);
   });
 });
 
