@@ -5,8 +5,9 @@ set -eu
 key=${1:?usage: tools/sign-package <private key file>}
 rm -f open-parcels-package.json.sig
 ssh-keygen -q -Y sign -n open-parcels-package -f "$key" open-parcels-package.json
-printf 'open-parcels-registry %s\n' "$(cat "$key.pub")" > /tmp/op-package-signers.$$
-ssh-keygen -q -Y verify -n open-parcels-package -f /tmp/op-package-signers.$$ \
+signers=$(mktemp)
+trap 'rm -f "$signers"' EXIT
+printf 'open-parcels-registry %s\n' "$(cat "$key.pub")" > "$signers"
+ssh-keygen -q -Y verify -n open-parcels-package -f "$signers" \
   -I open-parcels-registry -s open-parcels-package.json.sig < open-parcels-package.json
-rm -f /tmp/op-package-signers.$$
 echo "signed: open-parcels-package.json.sig"
