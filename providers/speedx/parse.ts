@@ -1,9 +1,9 @@
 import {
   ruleStatus,
   isTimeZone,
+  isoTime,
   snapshot,
   text,
-  zonedIso,
   type ParcelSnapshot,
   type ParcelStatus,
   type SnapshotEvent,
@@ -36,35 +36,15 @@ function mapEvent(event: Json): ParcelStatus | null {
   return ruleStatus(CARRIER_ID, key);
 }
 
-const WALL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?$/;
-
-/** `localTs` usually carries its offset; a bare wall time is placed in the event's `timeZone`. */
+/**
+ * `localTs` usually carries its offset; a bare wall time (with `T` or a space) is placed in the
+ * event's `timeZone`, never in the server's zone (AU-3-9). Without a known zone it gives no time.
+ */
 function eventTime(event: Json): string | null {
-  const local = text(event["localTs"]);
-  if (local === null) {
-    return null;
-  }
-  const wall = WALL.exec(local);
-  if (wall === null) {
-    const parsed = new Date(local);
-    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-  }
   const zone = text(event["timeZone"]);
-  if (zone === null || !isTimeZone(zone)) {
-    return null;
-  }
-  const [, y, mo, d, h, mi, s] = wall;
-  return zonedIso(
-    {
-      year: Number(y),
-      month: Number(mo),
-      day: Number(d),
-      hour: Number(h),
-      minute: Number(mi),
-      second: Number(s ?? 0),
-    },
-    zone,
-  );
+  return isoTime(event["localTs"], {
+    naive: zone !== null && isTimeZone(zone) ? { zone } : "reject",
+  });
 }
 
 /** Turns the event list (newest first) into a snapshot; `report` receives unmapped codes. */

@@ -74,6 +74,15 @@ describe("SpeedX tracking", () => {
     expect(parcel).toMatchObject({ delivered: true, deliveredAt: "2026-11-18T17:00:00.000Z" });
   });
 
+  it("places a wall time written with a space in the event's zone, not the server's (AU-3-9)", async () => {
+    const { fetchImpl } = network({
+      [PAGE]: [page([event("50001", "PICKUP", "2026-11-16 10:00:00")])],
+    });
+    const { base } = fakeContext(speedx, fetchImpl);
+    const [parcel] = (await plugin.track(base, {}, null, [CODE])).snapshots;
+    expect(parcel?.history.map((e) => e.at)).toEqual(["2026-11-16T15:00:00.000Z"]);
+  });
+
   it("treats no history and no current scan as not found", async () => {
     const { fetchImpl } = network({ [PAGE]: [page([])], [API]: [json([], 200)] });
     const { base } = fakeContext(speedx, fetchImpl);
