@@ -1,9 +1,10 @@
 import { z } from "zod";
 import {
   defineCarrier,
+  NetworkError,
   type ProviderHttp,
-  RateLimitedError,
   SignInRejectedError,
+  TransientError,
   type ParcelSnapshot,
   type ProviderContext,
   type ProviderLogger,
@@ -48,8 +49,8 @@ type Secret = z.infer<typeof secretSchema>;
 
 /**
  * The account never returns a delivery window; the public tracking does. Lookups run with a
- * small concurrency cap; a failed one leaves its parcel as it was, and a rate limit stops the
- * rest. A forecast never fails the account run.
+ * small concurrency cap; a failed one leaves its parcel as it was, and an error that concerns the
+ * whole host (see the worker) stops the rest. A forecast never fails the account run.
  */
 async function addForecasts(
   http: ProviderHttp,
@@ -70,7 +71,9 @@ async function addForecasts(
           result[next.index] = { ...next.parcel, ...readForecast(raw) };
         }
       } catch (error) {
-        stopped ||= error instanceof RateLimitedError;
+        // Only one parcel's own odd answer lets the others go on; a rate limit, a captcha, a
+        // block, a refusal or no answer at all stops every lookup still to go (AU-3-5).
+        stopped ||= !(error instanceof TransientError) || error instanceof NetworkError;
         logger.debug(
           { error: error instanceof Error ? error.name : "unknown" },
           "Hermes forecast lookup failed.",

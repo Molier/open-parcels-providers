@@ -349,6 +349,30 @@ describe("Hermes account", () => {
     expect(lookups.length).toBeLessThan(many.length);
   });
 
+  it("stops the forecasts on no answer at all, but not on one parcel's odd answer (AU-3-5)", async () => {
+    const many = ["99000000000011", "99000000000012", "99000000000013", "99000000000014"];
+    const listing = { status: 200, body: many.map((code) => shipment(code, "UNTERWEGS")) };
+    const offline = fakeHermes({
+      "GET shipments": [listing],
+      ...Object.fromEntries(many.map((code) => [search(code), [new TypeError("offline")]])),
+    });
+    const down = await plugin.fetchAccount(
+      context(offline.fetchImpl, tokens(1)).base,
+      {},
+      credentials,
+    );
+    expect(down.snapshots).toHaveLength(many.length);
+    // Two lookups run at a time: both fail, and no other goes out.
+    expect(offline.calls.filter((c) => c.key.startsWith("GET /tnt/"))).toHaveLength(2);
+
+    const odd = fakeHermes({
+      "GET shipments": [listing],
+      ...Object.fromEntries(many.map((code) => [search(code), [{ status: 502, body: {} }]])),
+    });
+    await plugin.fetchAccount(context(odd.fetchImpl, tokens(1)).base, {}, credentials);
+    expect(odd.calls.filter((c) => c.key.startsWith("GET /tnt/"))).toHaveLength(many.length);
+  });
+
   it("runs an imported account on its tokens alone", async () => {
     const { fetchImpl, calls } = fakeHermes({ "GET shipments": [{ status: 200, body: [] }] });
     const { base } = context(fetchImpl, tokens(1));
