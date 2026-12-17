@@ -88,6 +88,8 @@ export const dhlDeutschePost = defineCarrier<Config, Secret>({
       label: "DHL Germany account (sign in in your browser)",
       kinds: ["account"],
       when: (config) => config.account !== "nl" && config.account !== "pl",
+      // DHL ends a finished sign-in on a blank page; reopening the address reaches the callback.
+      resumeOnBlankPage: true,
       start: () => Promise.resolve(startSignIn()),
       finish: (context, state, pasted) => finishSignIn(context.http, state, pasted),
     }),

@@ -6,6 +6,8 @@ import {
   TransientError,
   UnexpectedResponseError,
 } from "../../../src/provider/api.js";
+import { dhlDeutschePost } from "../../../src/carriers/dhl_deutsche_post/index.js";
+import type { InteractiveSignIn } from "../../../src/provider/sign-in.js";
 import { fetchAccount, formOf, header, idToken, json, World, type Route } from "./dhl-harness.js";
 import { pasted } from "../pasted.js";
 
@@ -96,6 +98,18 @@ function element(code: string, extra: { verlauf?: object; details?: object; info
 }
 
 describe("DHL Germany sign-in", () => {
+  it("lets clients reopen the sign-in when DHL ends it on a blank page (AU-7-1)", async () => {
+    const flow = (dhlDeutschePost.signIn as readonly unknown[])[0] as InteractiveSignIn<
+      object,
+      unknown
+    >;
+    // The flow's first step uses neither settings nor the network.
+    const started = await flow.start({} as Parameters<typeof flow.start>[0]);
+    expect(started).toMatchObject({
+      step: { kind: "open_url", resumeUrl: expect.stringContaining("login.dhl.de") as unknown },
+    });
+  });
+
   it("starts with a fresh PKCE challenge and state every time", async () => {
     const world = new World();
     const first = await pasted(world.provider).start({}, world.clock);
