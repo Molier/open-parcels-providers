@@ -11,7 +11,8 @@ import {
   parseOrderDetails,
 } from "../../../src/carriers/amazon/order-details.js";
 import { parseTotal } from "../../../src/carriers/amazon/orders.js";
-import { SignInRejectedError } from "../../../src/provider/api.js";
+import { loadSession, serializeSession } from "../../../src/carriers/amazon/session.js";
+import { restoreJar, SignInRejectedError } from "../../../src/provider/api.js";
 import { FakeClock } from "../../helpers.js";
 import { fakeContext, fakeNetwork, html, json } from "../harness.js";
 import {
@@ -374,5 +375,18 @@ describe("Amazon order details", () => {
     expect(fake.unknown).toContain("page:order_details_failed");
     expect(paths().filter((entry) => entry.endsWith("/cookies"))).toHaveLength(1);
     expect(result.snapshots).not.toHaveLength(0);
+  });
+});
+
+describe("Amazon session store", () => {
+  it("starts over from a session of another shape instead of filling in its missing fields (AU-3-8)", () => {
+    const shipments = {
+      SHIP1: { readAt: "2026-11-18T08:00:00.000Z", final: true, trackPath: null, track: null },
+    };
+    const current = serializeSession({ jar: restoreJar(null), shipments, orders: {} });
+    expect(loadSession(current).shipments).toEqual(shipments);
+    const older: Record<string, unknown> = { ...(current as Record<string, unknown>) };
+    delete older["orders"];
+    expect(loadSession(older).shipments).toEqual({});
   });
 });

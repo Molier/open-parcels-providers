@@ -275,6 +275,23 @@ describe("Amazon import history", () => {
     expect(orderNumbers([...first.batches, ...second.batches])).toHaveLength(4);
   });
 
+  it("starts over from a checkpoint of another shape instead of guessing its missing fields (AU-3-8)", async () => {
+    const first = run({
+      onWait: (count, abort) => {
+        if (count === 2) abort();
+      },
+    });
+    await first.result;
+    const older = Object.fromEntries(
+      Object.entries(first.checkpoints.at(-1) as Record<string, unknown>).filter(
+        ([key]) => key !== "yearOrders",
+      ),
+    );
+    const second = run({ checkpoint: older });
+    expect(await second.result).toEqual({ status: "done", summary: "4 orders, 1 parcels" });
+    expect(second.pages[0]).toBe(plain("/your-orders/orders"));
+  });
+
   it("reads only back to the oldest year asked for", async () => {
     const job = run({ input: { since_year: 2025 } });
     expect(await job.result).toEqual({ status: "done", summary: "3 orders, 1 parcels" });

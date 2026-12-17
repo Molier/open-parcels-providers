@@ -87,6 +87,7 @@ const tileSchema = z.object({
   imageUrl: z.string().nullable(),
 });
 
+/** One shape only: a checkpoint of another shape (an older import) is discarded and the import starts over. */
 const checkpointSchema = z.object({
   /** The years planned, newest first. */
   years: z.array(z.number().int()),
@@ -103,9 +104,9 @@ const checkpointSchema = z.object({
   /** Pages of the current year read so far, for the phase text. */
   yearPage: z.number().int().min(0),
   /** Orders of the current year read so far: the next page's `startIndex` on a mobile list. */
-  yearOrders: z.number().int().min(0).default(0),
+  yearOrders: z.number().int().min(0),
   /** The order numbers of the current year's last page, to see a page that repeats it. */
-  lastPage: z.array(z.string()).default([]),
+  lastPage: z.array(z.string()),
   /** Shipments whose tracking pages are still to be read. */
   pending: z.array(z.array(tileSchema).min(1)),
   orders: z.number().int().min(0),

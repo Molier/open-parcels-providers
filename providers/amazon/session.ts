@@ -50,8 +50,7 @@ const sessionSchema = z.object({
   version: z.literal(1),
   jar: z.unknown(),
   shipments: z.record(z.string(), shipmentSchema),
-  // Sessions saved before order details were read lack it; their cookies stay valid.
-  orders: z.record(z.string(), orderSchema).default({}),
+  orders: z.record(z.string(), orderSchema),
 });
 
 export interface AmazonSession {
