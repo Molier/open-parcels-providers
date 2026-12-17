@@ -223,6 +223,24 @@ describe("inpost account", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("fails transiently, without renewing again, when the rotated token cannot be saved (AU-3-2)", async () => {
+    const { fetchImpl, calls } = fake({
+      [TOKEN]: [{ status: 200, body: { access_token: "at-2", refresh_token: "rt-2" } }],
+    });
+    const { base } = context(fetchImpl);
+    const failing = {
+      ...base,
+      session: {
+        ...base.session,
+        save: () => Promise.reject(new TransientError("The session store is unavailable.")),
+      },
+    };
+    const error: unknown = await plugin.fetchAccount(failing, {}, SECRET).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(TransientError);
+    expect(error).not.toBeInstanceOf(SignInRejectedError);
+    expect(calls.map((call) => call.key)).toEqual([TOKEN]);
+  });
+
   it("does not renew the token on an inbox outage", async () => {
     const { fetchImpl, calls } = fake({
       [TOKEN]: [{ status: 200, body: { access_token: "at-1" } }],
