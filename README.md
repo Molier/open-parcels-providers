@@ -4,10 +4,10 @@ The official providers of [open-parcels](https://github.com/open-parcels/open-pa
 self-hosted parcel and order tracking server: one folder per provider, listed by the repo manifest
 [`open-parcels-repo.json`](open-parcels-repo.json).
 
-Every open-parcels image ships a pinned release of this repository as its starter copy: on the
-first start its providers and themes are installed into the data folder (no network needed) and
-from then on update from this repository's signed releases, so the Home Assistant app and offline
-installs have every official carrier without installing anything.
+No open-parcels image carries these providers (the server's decision record 0007): on its first
+start a server installs the official set from this repository's signed releases into its data
+folder, and from then on updates them from those releases. That needs network access; with
+`OPENPARCELS_PROVIDERS_REMOTE=false` a server fetches nothing and has no official providers.
 
 ## Layout
 
@@ -38,7 +38,9 @@ Steam, Temu and Zalando are declarative.
 
 One version for the whole repository: every change to `main` is released as a tag `vX.Y.Z`
 with the release tarball attached. A provider's manifest carries no version of its own. The
-server pins one release (version and SHA-256) and vendors its tarball.
+server neither pins nor vendors a release: servers install the official set from the signed
+releases, and the server's gate lays out this repository's newest release tag (or a checkout)
+for its tests.
 
 ## Developing a provider
 
