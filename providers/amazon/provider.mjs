@@ -10,55 +10,39 @@ var amazon_exports = {};
 __export(amazon_exports, {
   amazonCarrier: () => amazonCarrier
 });
+import {
+  carrierKey as carrierKey2,
+  loadRules,
+  defineCarrier,
+  pastedRedirect,
+  SignInRejectedError as SignInRejectedError5
+} from "open-parcels/provider";
+import { z as z5 } from "zod";
 
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
-import { z } from "zod";
-
-// open-parcels-api:api
-var CaptchaError2 = server.CaptchaError;
-var PageChangedError2 = server.PageChangedError;
-var ProviderError2 = server.ProviderError;
-var RateLimitedError2 = server.RateLimitedError;
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var carrierKey2 = server.carrierKey;
-var cleanText2 = server.cleanText;
-var defineAction2 = server.defineAction;
-var defineCarrier2 = server.defineCarrier;
-var findCarrier2 = server.findCarrier;
-var ignoredStatus2 = server.ignoredStatus;
-var loadRules2 = server.loadRules;
-var mapStatus2 = server.mapStatus;
-var own2 = server.own;
-var parseArrival2 = server.parseArrival;
-var pastDayOffset2 = server.pastDayOffset;
-var pastedRedirect2 = server.pastedRedirect;
-var readJson2 = server.readJson;
-var resolveStatus2 = server.resolveStatus;
-var restoreJar2 = server.restoreJar;
-var returnSnapshot2 = server.returnSnapshot;
-var serializeJar2 = server.serializeJar;
-var snapshot2 = server.snapshot;
-var unescapeHtml2 = server.unescapeHtml;
-var wallTimeAt2 = server.wallTimeAt;
-var zonedIso2 = server.zonedIso;
-
-// providers/amazon/index.ts
-import { z as z6 } from "zod";
+// providers/amazon/account.ts
+import {
+  mapStatus as mapStatus4,
+  CaptchaError as CaptchaError2,
+  SignInRejectedError as SignInRejectedError3,
+  TransientError as TransientError2,
+  UnexpectedResponseError as UnexpectedResponseError2
+} from "open-parcels/provider";
 
 // providers/amazon/auth.ts
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { z as z2 } from "zod";
+import { z } from "zod";
+import {
+  carrierKey,
+  SignInRejectedError,
+  TransientError,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 var APP_NAME = "open-parcels";
 var DEVICE_NAME = "open-parcels";
 var LANDING_URL = "https://www.amazon.com/ap/maplanding";
 var GLOBAL_API_HOST = "api.amazon.com";
 var CODE_PARAM = "openid.oa2.authorization_code";
-var appKey = (name) => carrierKey2("amazon", name);
+var appKey = (name) => carrierKey("amazon", name);
 function tokenFields() {
   const sdkVersion = appKey("sdk_version");
   return {
@@ -74,14 +58,14 @@ function tokenFields() {
     previous_version: sdkVersion
   };
 }
-var signInStateSchema = z2.object({
-  deviceSerial: z2.string().regex(/^[0-9A-F]{32}$/),
-  verifier: z2.string().min(43),
-  storefront: z2.string()
+var signInStateSchema = z.object({
+  deviceSerial: z.string().regex(/^[0-9A-F]{32}$/),
+  verifier: z.string().min(43),
+  storefront: z.string()
 });
-var amazonSecretSchema = z2.object({
-  refreshToken: z2.string().min(1).meta({ title: "Refresh token" }),
-  deviceSerial: z2.string().regex(/^[0-9A-F]{32}$/).meta({ title: "Device serial number" })
+var amazonSecretSchema = z.object({
+  refreshToken: z.string().min(1).meta({ title: "Refresh token" }),
+  deviceSerial: z.string().regex(/^[0-9A-F]{32}$/).meta({ title: "Device serial number" })
 });
 function newDeviceSerial() {
   return randomUUID().replaceAll("-", "").toUpperCase();
@@ -146,10 +130,10 @@ function jsonObject(response, what) {
   }
   return body;
 }
-var registrationSchema = z2.object({
-  response: z2.object({
-    success: z2.object({
-      tokens: z2.object({ bearer: z2.object({ refresh_token: z2.string().min(1) }) })
+var registrationSchema = z.object({
+  response: z.object({
+    success: z.object({
+      tokens: z.object({ bearer: z.object({ refresh_token: z.string().min(1) }) })
     })
   })
 });
@@ -216,14 +200,14 @@ async function registerDevice(http, storefront, state, code) {
   }
   throw new TransientError("Amazon's device registration could not be reached.");
 }
-var cookieSchema = z2.object({
-  Name: z2.string().min(1),
-  Value: z2.string(),
-  Path: z2.string().optional()
+var cookieSchema = z.object({
+  Name: z.string().min(1),
+  Value: z.string(),
+  Path: z.string().optional()
 });
-var cookieExchangeSchema = z2.object({
-  response: z2.object({
-    tokens: z2.object({ cookies: z2.record(z2.string(), z2.array(cookieSchema)) })
+var cookieExchangeSchema = z.object({
+  response: z.object({
+    tokens: z.object({ cookies: z.record(z.string(), z.array(cookieSchema)) })
   })
 });
 async function mintCookies(http, storefront, refreshToken, jar) {
@@ -271,20 +255,38 @@ async function mintCookies(http, storefront, refreshToken, jar) {
   }
 }
 
+// providers/amazon/build.ts
+import {
+  findCarrier,
+  ignoredStatus,
+  mapStatus,
+  resolveStatus,
+  snapshot
+} from "open-parcels/provider";
+
+// providers/amazon/dates.ts
+import {
+  parseArrival,
+  pastDayOffset,
+  wallTimeAt,
+  zonedIso
+} from "open-parcels/provider";
+
 // providers/amazon/text.ts
-function cleanText3(raw) {
-  return cleanText2(unescapeHtml2(raw));
+import { cleanText as collapse, unescapeHtml } from "open-parcels/provider";
+function cleanText(raw) {
+  return collapse(unescapeHtml(raw));
 }
-function maskDigits(text3) {
-  return text3.replace(/\d+/g, "#");
+function maskDigits(text) {
+  return text.replace(/\d+/g, "#");
 }
-function foldText(text3) {
-  return text3.trim().toLowerCase().replace(/’/g, "'").replace(/[.!]+$/, "");
+function foldText(text) {
+  return text.trim().toLowerCase().replace(/’/g, "'").replace(/[.!]+$/, "");
 }
 
 // providers/amazon/dates.ts
 function today(now, timeZone) {
-  const { year, month, day } = wallTimeAt2(now.getTime(), timeZone);
+  const { year, month, day } = wallTimeAt(now.getTime(), timeZone);
   return { year, month, day };
 }
 function shift(day, days) {
@@ -293,7 +295,7 @@ function shift(day, days) {
 }
 var ordinal = (day) => Date.UTC(day.year, day.month - 1, day.day);
 function localIso(day, hour, minute, timeZone) {
-  return zonedIso2({ ...day, hour, minute }, timeZone) ?? new Date(Date.UTC(day.year, day.month - 1, day.day, hour, minute)).toISOString();
+  return zonedIso({ ...day, hour, minute }, timeZone) ?? new Date(Date.UTC(day.year, day.month - 1, day.day, hour, minute)).toISOString();
 }
 function dayOfIso(iso) {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
@@ -302,29 +304,29 @@ function dayOfIso(iso) {
   }
   return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
 }
-function arrivalWindow(rules, text3, now, timeZone) {
-  if (text3 === null || text3.trim() === "") {
+function arrivalWindow(rules, text, now, timeZone) {
+  if (text === null || text.trim() === "") {
     return null;
   }
-  const window = parseArrival2(rules, text3, { now, timeZone });
+  const window = parseArrival(rules, text, { now, timeZone });
   return window === null ? null : { from: utc(window.from), to: utc(window.to) };
 }
 function utc(iso) {
   const at = Date.parse(iso);
   return Number.isNaN(at) ? iso : new Date(at).toISOString();
 }
-function pastDay(rules, text3, now, timeZone) {
+function pastDay(rules, text, now, timeZone) {
   const reference = today(now, timeZone);
-  const words = foldText(text3).split(/[\s,]+/);
+  const words = foldText(text).split(/[\s,]+/);
   for (const word of words) {
-    const offset = pastDayOffset2(rules, word);
+    const offset = pastDayOffset(rules, word);
     if (offset !== void 0) {
       return shift(reference, offset);
     }
   }
-  const candidates = [text3, text3.replace(/^\s*\S+\s+/, "")];
+  const candidates = [text, text.replace(/^\s*\S+\s+/, "")];
   for (const candidate of candidates) {
-    const window = parseArrival2(rules, candidate, { now, timeZone });
+    const window = parseArrival(rules, candidate, { now, timeZone });
     const found = window === null ? null : dayOfIso(window.from);
     if (found !== null) {
       return ordinal(found) > ordinal(shift(reference, 2)) ? { ...found, year: found.year - 1 } : found;
@@ -332,8 +334,8 @@ function pastDay(rules, text3, now, timeZone) {
   }
   return null;
 }
-function parseClock(text3) {
-  const match = /^(\d{1,2}):(\d{2})\s*([ap])?\.?\s*m?\.?$/i.exec(text3.trim());
+function parseClock(text) {
+  const match = /^(\d{1,2}):(\d{2})\s*([ap])?\.?\s*m?\.?$/i.exec(text.trim());
   if (match === null) {
     return null;
   }
@@ -369,12 +371,12 @@ function monthOf(word) {
   );
   return index === -1 ? null : index + 1;
 }
-function placedDay(text3) {
-  if (text3 === null) {
+function placedDay(text) {
+  if (text === null) {
     return null;
   }
-  const dayFirst = new RegExp("^(\\d{1,2})\\.?\\s+(\\p{L}+)\\.?\\s+(\\d{4})$", "u").exec(text3.trim());
-  const monthFirst = new RegExp("^(\\p{L}+)\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})$", "u").exec(text3.trim());
+  const dayFirst = new RegExp("^(\\d{1,2})\\.?\\s+(\\p{L}+)\\.?\\s+(\\d{4})$", "u").exec(text.trim());
+  const monthFirst = new RegExp("^(\\p{L}+)\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})$", "u").exec(text.trim());
   const [dayText, monthText, yearText] = dayFirst !== null ? [dayFirst[1], dayFirst[2], dayFirst[3]] : monthFirst !== null ? [monthFirst[2], monthFirst[1], monthFirst[3]] : [void 0, void 0, void 0];
   if (dayText === void 0 || monthText === void 0 || yearText === void 0) {
     return null;
@@ -394,6 +396,7 @@ function daysSince(day, now, timeZone) {
 
 // providers/amazon/pages.ts
 import { createHash as createHash2 } from "node:crypto";
+import { own } from "open-parcels/provider";
 function shipmentKey(tile) {
   const shipment = tile.shipmentId === "" ? `${tile.orderId}-${tile.lineItemId || String(tile.position)}` : tile.shipmentId;
   return tile.packageId === "1" ? shipment : `${shipment}-${tile.packageId}`;
@@ -470,11 +473,11 @@ function tileImage(fragment) {
     sources.set(match[1] ?? "", match[2] ?? "");
   }
   const url = sources.get("data-a-hires") ?? sources.get("src");
-  return url === void 0 || url === "" ? null : unescapeHtml2(url);
+  return url === void 0 || url === "" ? null : unescapeHtml(url);
 }
 function returnWindow(fragment) {
-  const text3 = cleanText3(unescapeHtml2(fragment.replace(/<[^>]*>/g, " ")));
-  return RETURN_WINDOW_RE.exec(text3)?.[0] ?? null;
+  const text = cleanText(unescapeHtml(fragment.replace(/<[^>]*>/g, " ")));
+  return RETURN_WINDOW_RE.exec(text)?.[0] ?? null;
 }
 function unshippedKey(orderId, title, seen) {
   const item = createHash2("sha256").update(title.toLowerCase().replace(/\s+/g, " ")).digest("hex").slice(0, 8);
@@ -492,8 +495,8 @@ function parseOrderTiles(page, isStatus) {
     const start = match.index;
     const end = matches[index + 1]?.index ?? start + match[0].length + TILE_SPAN;
     const fragment = page.slice(start, end);
-    const path = unescapeHtml2(match[1] ?? "");
-    const label = cleanText3(match[2] ?? "");
+    const path = unescapeHtml(match[1] ?? "");
+    const label = cleanText(match[2] ?? "");
     const query = queryOf(path);
     const orderId = query.get("orderid") ?? ORDER_ID_RE.exec(path)?.[0] ?? "";
     if (orderId === "") {
@@ -577,7 +580,7 @@ function isTrackPagePath(path) {
 }
 function parseTrackLink(page) {
   const match = TRACK_LINK_RE.exec(page);
-  return match?.[1] === void 0 ? null : unescapeHtml2(match[1]);
+  return match?.[1] === void 0 ? null : unescapeHtml(match[1]);
 }
 function pageState(page) {
   const match = STATE_RE.exec(page);
@@ -609,18 +612,18 @@ function parseEvents(page) {
   };
   for (const match of page.matchAll(EVENT_PART_RE)) {
     const kind = match[1];
-    const text3 = cleanText3(match[2] ?? "");
+    const text = cleanText(match[2] ?? "");
     if (kind === "date" || kind === "time") {
       flush();
       if (kind === "date") {
-        dateText = text3;
+        dateText = text;
       } else {
-        pending = { dateText, timeText: text3, message: null, location: null };
+        pending = { dateText, timeText: text, message: null, location: null };
       }
     } else if (pending !== null && (kind === "message" || kind === "description")) {
-      pending.message ??= text3;
+      pending.message ??= text;
     } else if (pending !== null && kind === "location") {
-      pending.location = text3 === "" ? null : text3;
+      pending.location = text === "" ? null : text;
     }
   }
   flush();
@@ -629,18 +632,18 @@ function parseEvents(page) {
 function deliveryPhoto(page) {
   const tags = [...page.matchAll(POD_IMG_RE)];
   if (tags.length === 0) return null;
-  const fromTags = tags.flatMap((tag) => [...tag[0].matchAll(URL_ATTR_RE)].map((attr) => unescapeHtml2(attr[1] ?? ""))).filter((url) => url !== "" && !PLACEHOLDER_RE.test(url));
+  const fromTags = tags.flatMap((tag) => [...tag[0].matchAll(URL_ATTR_RE)].map((attr) => unescapeHtml(attr[1] ?? ""))).filter((url) => url !== "" && !PLACEHOLDER_RE.test(url));
   const photo = fromTags.find((url) => url.includes("/imageId-")) ?? fromTags[0];
   if (photo !== void 0) return photo;
   const loose = POD_URL_RE.exec(page)?.[0];
-  return loose === void 0 ? null : unescapeHtml2(loose);
+  return loose === void 0 ? null : unescapeHtml(loose);
 }
 function parseTrackPage(page) {
   const state = pageState(page);
   const header = CARRIER_HEADER_RE.exec(page)?.[1];
-  const carrierHeader = header === void 0 || header === "" ? null : cleanText3(header);
+  const carrierHeader = header === void 0 || header === "" ? null : cleanText(header);
   const info = CARRIER_INFO_RE.exec(page)?.[1];
-  const infoText = info === void 0 ? null : cleanText3(info.replace(/<[^>]*>/g, " "));
+  const infoText = info === void 0 ? null : cleanText(info.replace(/<[^>]*>/g, " "));
   const carrier = (infoText === null ? void 0 : CARRIER_RE.exec(infoText)?.[1]) ?? CARRIER_RE.exec(carrierHeader ?? page)?.[1];
   const trackingId = str(state["trackingId"]) ?? (infoText === null ? void 0 : TRACKING_ID_RE.exec(infoText)?.[1]) ?? TRACKING_ID_RE.exec(page)?.[1] ?? null;
   const mapTracking = state["mapTracking"];
@@ -648,7 +651,7 @@ function parseTrackPage(page) {
   const csrf = CSRF_WINDOW_RE.exec(page)?.[1] ?? str(state["csrfToken"]) ?? CSRF_INPUT_RE.exec(page)?.[1] ?? CSRF_SCRIPT_RE.exec(page)?.[1] ?? null;
   return {
     trackingId,
-    carrierCode: carrier === void 0 ? null : own2(CARRIER_ALIASES, carrier) ?? carrier,
+    carrierCode: carrier === void 0 ? null : own(CARRIER_ALIASES, carrier) ?? carrier,
     carrierHeader,
     timeZone: str(state["timezone"]),
     shortStatus: str(state["shortStatus"]),
@@ -656,7 +659,7 @@ function parseTrackPage(page) {
     promiseMessage: str(nested(state, "promise", "promiseMessage")),
     windowEndsInMs: typeof countdown === "number" && Number.isFinite(countdown) ? countdown : null,
     events: parseEvents(page),
-    csrfToken: csrf === null ? null : unescapeHtml2(csrf),
+    csrfToken: csrf === null ? null : unescapeHtml(csrf),
     mapShown: mapTracking !== null && typeof mapTracking === "object" || MAP_RE.test(page),
     // Only the callout is read from the map block; its destination coordinates never are.
     callout: str(nested(state, "mapTracking", "calloutMessage")),
@@ -694,17 +697,17 @@ function onStorefront(storefront) {
 // providers/amazon/build.ts
 var AMAZON_ID = "amazon";
 function isSkipped(rules, statusText) {
-  return ignoredStatus2(rules, AMAZON_ID, { text: statusText }) !== null;
+  return ignoredStatus(rules, AMAZON_ID, { text: statusText }) !== null;
 }
-function readsAsStatus(rules, text3) {
-  return isSkipped(rules, text3) || mapStatus2(rules, AMAZON_ID, { text: text3 }) !== null;
+function readsAsStatus(rules, text) {
+  return isSkipped(rules, text) || mapStatus(rules, AMAZON_ID, { text }) !== null;
 }
 var OWN_FLEET_RE = /^(?:AMZ|AMAZON|AMZL|SWA)/i;
 function carrierFor(rules, code, report) {
   if (code === null || OWN_FLEET_RE.test(code)) {
     return AMAZON_ID;
   }
-  const known = findCarrier2(rules, code.replaceAll("_", " "))?.id;
+  const known = findCarrier(rules, code.replaceAll("_", " "))?.id;
   if (known === void 0) {
     report("carrier_code", code);
     return null;
@@ -720,7 +723,7 @@ function history(input, timeZone) {
       continue;
     }
     const clock = parseClock(event.timeText) ?? { hour: 0, minute: 0 };
-    const mapped = mapStatus2(input.rules, AMAZON_ID, { text: event.message });
+    const mapped = mapStatus(input.rules, AMAZON_ID, { text: event.message });
     if (mapped === null) {
       input.report("event_text", maskDigits(event.message));
     }
@@ -750,8 +753,8 @@ function plannedWindow(input, lead, timeZone) {
 function resolve(input, lead, events) {
   const milestone = input.track?.milestone ?? null;
   const shortStatus = input.track?.shortStatus ?? null;
-  const fromShort = shortStatus === null ? null : mapStatus2(input.rules, AMAZON_ID, { code: shortStatus });
-  if (milestone !== null && mapStatus2(input.rules, AMAZON_ID, { code: milestone }) === null) {
+  const fromShort = shortStatus === null ? null : mapStatus(input.rules, AMAZON_ID, { code: shortStatus });
+  if (milestone !== null && mapStatus(input.rules, AMAZON_ID, { code: milestone }) === null) {
     input.report("milestone", milestone);
   }
   if (shortStatus !== null && fromShort === null) {
@@ -763,7 +766,7 @@ function resolve(input, lead, events) {
     ...lead.statusText === "" ? [] : [{ text: lead.statusText }]
   ];
   const latest = milestone === null ? {} : { code: milestone };
-  const resolved = resolveStatus2(input.rules, AMAZON_ID, latest, fallbacks);
+  const resolved = resolveStatus(input.rules, AMAZON_ID, latest, fallbacks);
   if (resolved.source === "unknown" && lead.statusText !== "") {
     input.report("order_text", maskDigits(lead.statusText));
   }
@@ -807,7 +810,7 @@ function buildSnapshot(input) {
   const trackingId = track?.trackingId ?? null;
   const carrier = track === null ? AMAZON_ID : carrierFor(input.rules, track.carrierCode, input.report);
   const handoff = trackingId !== null && carrier !== null && carrier !== AMAZON_ID ? { carrier, trackingNumber: trackingId } : null;
-  return snapshot2({
+  return snapshot({
     carrier: AMAZON_ID,
     trackingNumber: trackingId ?? key,
     status,
@@ -857,6 +860,11 @@ function buildSnapshot(input) {
 }
 
 // providers/amazon/returns.ts
+import {
+  ignoredStatus as ignoredStatus2,
+  parseArrival as parseArrival2,
+  returnSnapshot
+} from "open-parcels/provider";
 var RETURN_EVENTS = {
   return_started: "requested",
   return_received: "received",
@@ -867,12 +875,12 @@ var CLOSED_RE = /\b(?:closed|endete|geschlossen|abgelaufen|expired)\b/i;
 function isoDay(day) {
   return `${String(day.year)}-${String(day.month).padStart(2, "0")}-${String(day.day).padStart(2, "0")}`;
 }
-function returnDay(rules, text3, now, storefront) {
-  if (CLOSED_RE.test(text3)) {
-    const day = pastDay(rules, text3, now, storefront.timeZone);
+function returnDay(rules, text, now, storefront) {
+  if (CLOSED_RE.test(text)) {
+    const day = pastDay(rules, text, now, storefront.timeZone);
     return day === null ? null : isoDay(day);
   }
-  return parseArrival2(rules, text3, { now, timeZone: storefront.timeZone })?.from.slice(0, 10) ?? null;
+  return parseArrival2(rules, text, { now, timeZone: storefront.timeZone })?.from.slice(0, 10) ?? null;
 }
 function withReturnUntil(snapshots, days) {
   return snapshots.map((parcel) => {
@@ -894,7 +902,7 @@ function tileReturns(rules, tiles) {
     }
   }
   return [...byOrder2].map(
-    ([orderNumber, found]) => returnSnapshot2({
+    ([orderNumber, found]) => returnSnapshot({
       order: { shop: AMAZON_ID, orderNumber },
       status: found.status,
       items: found.titles,
@@ -921,6 +929,14 @@ function parseOrderList(page, isStatus) {
 
 // providers/amazon/order-details.ts
 import { createHash as createHash3 } from "node:crypto";
+import {
+  CaptchaError,
+  ignoredStatus as ignoredStatus3,
+  mapStatus as mapStatus2,
+  ProviderError,
+  RateLimitedError,
+  SignInRejectedError as SignInRejectedError2
+} from "open-parcels/provider";
 var MAX_DETAILS_LOADS = 10;
 var DETAILS_DAYS = 45;
 var MOVING = /* @__PURE__ */ new Set(["in_transit", "out_for_delivery", "at_pickup_point", "delivered"]);
@@ -936,11 +952,11 @@ function components(page) {
     html: page.slice(match.index, starts[index + 1]?.index ?? page.length)
   }));
 }
-var textOf2 = (html) => cleanText3(html.replace(/<[^>]*>/g, " "));
+var textOf = (html) => cleanText(html.replace(/<[^>]*>/g, " "));
 function grandTotal(summary) {
   const rows = [...summary.matchAll(CHARGE_ROW_RE)].map((match) => match.index);
   for (const [index, start] of rows.entries()) {
-    const row = LABELLED_RE.exec(textOf2(summary.slice(start, rows[index + 1] ?? summary.length)));
+    const row = LABELLED_RE.exec(textOf(summary.slice(start, rows[index + 1] ?? summary.length)));
     if (row !== null && GRAND_TOTAL_RE.test((row[1] ?? "").trim())) return row[2] ?? null;
   }
   return null;
@@ -954,13 +970,13 @@ function parseOrderDetails(page) {
   const returnWindows = [];
   const unreadReturns = [];
   for (const block of blocks.filter((entry) => entry.name === "itemReturnEligibility")) {
-    const text3 = textOf2(block.html);
+    const text = textOf(block.html);
     const window = returnWindow(block.html);
     if (window !== null) returnWindows.push(window);
-    else if (text3 !== "") unreadReturns.push(text3);
+    else if (text !== "") unreadReturns.push(text);
   }
   return {
-    orderId: idBlock === void 0 ? null : ORDER_ID_RE.exec(textOf2(idBlock))?.[0] ?? null,
+    orderId: idBlock === void 0 ? null : ORDER_ID_RE.exec(textOf(idBlock))?.[0] ?? null,
     returnWindows,
     unreadReturns,
     totalText: summary === void 0 ? null : grandTotal(summary)
@@ -973,8 +989,8 @@ function detailsPath(lead) {
 }
 function signature(rules, lines) {
   const states = lines.map((line) => {
-    const text3 = { text: line.statusText };
-    const state = ignoredStatus2(rules, AMAZON_ID, text3) ?? mapStatus2(rules, AMAZON_ID, text3)?.status;
+    const text = { text: line.statusText };
+    const state = ignoredStatus3(rules, AMAZON_ID, text) ?? mapStatus2(rules, AMAZON_ID, text)?.status;
     return `${shipmentKey(line)}:${state ?? "unknown"}`;
   }).sort();
   return createHash3("sha256").update(states.join("\n")).digest("hex").slice(0, 16);
@@ -1006,7 +1022,7 @@ function pickOrders(input, orders) {
   return [...orders.entries()].filter(([orderId, lines]) => worthReading(input, orderId, lines)).map(([orderId]) => orderId).sort((a, b) => placed(orders.get(a)) - placed(orders.get(b))).slice(0, MAX_DETAILS_LOADS);
 }
 function earliestDay(input, windows) {
-  const days = windows.map((text3) => returnDay(input.rules, text3, input.now, input.storefront)).filter((day) => day !== null);
+  const days = windows.map((text) => returnDay(input.rules, text, input.now, input.storefront)).filter((day) => day !== null);
   return days.length === 0 ? null : days.reduce((a, b) => b < a ? b : a);
 }
 async function readOrder(input, lines, known) {
@@ -1025,7 +1041,7 @@ async function readOrder(input, lines, known) {
     returnUntil = earliestDay(input, details.returnWindows);
     totalText = details.totalText;
     if (totalText === null) input.report("page", "order_details_without_total");
-    for (const text3 of details.unreadReturns) input.report("return_text", maskDigits(text3));
+    for (const text of details.unreadReturns) input.report("return_text", maskDigits(text));
   }
   return {
     readAt: input.now.toISOString(),
@@ -1036,8 +1052,8 @@ async function readOrder(input, lines, known) {
   };
 }
 function failureKey(error) {
-  if (error instanceof CaptchaError2) return "order_details_captcha";
-  if (error instanceof RateLimitedError2) return "order_details_rate_limited";
+  if (error instanceof CaptchaError) return "order_details_captcha";
+  if (error instanceof RateLimitedError) return "order_details_rate_limited";
   return "order_details_failed";
 }
 async function readOrderDetails(input) {
@@ -1052,10 +1068,10 @@ async function readOrderDetails(input) {
     try {
       session.orders[orderId] = await readOrder(input, lines, session.orders[orderId]);
     } catch (error) {
-      if (!(error instanceof ProviderError2) || error instanceof SignInRejectedError) throw error;
+      if (!(error instanceof ProviderError) || error instanceof SignInRejectedError2) throw error;
       input.report("page", failureKey(error));
       input.logger.warn({ error: error.name }, `Amazon order details stopped: ${error.message}`);
-      captcha = error instanceof CaptchaError2;
+      captcha = error instanceof CaptchaError;
       break;
     }
   }
@@ -1063,6 +1079,10 @@ async function readOrderDetails(input) {
 }
 
 // providers/amazon/orders.ts
+import {
+  ignoredStatus as ignoredStatus4,
+  mapStatus as mapStatus3
+} from "open-parcels/provider";
 var CURRENCIES = [
   [/€|\bEUR\b/, "EUR"],
   [/£|\bGBP\b/, "GBP"],
@@ -1071,10 +1091,10 @@ var CURRENCIES = [
   [/₹|\bINR\b|\bRs\.?/, "INR"],
   [/\$|\bUSD\b/, "USD"]
 ];
-function parseTotal(text3) {
-  if (text3 === null) return null;
-  const currency = CURRENCIES.find(([mark]) => mark.test(text3))?.[1];
-  const number = /\d[\d.,\s]*/.exec(text3)?.[0].replace(/\s+/g, "");
+function parseTotal(text) {
+  if (text === null) return null;
+  const currency = CURRENCIES.find(([mark]) => mark.test(text))?.[1];
+  const number = /\d[\d.,\s]*/.exec(text)?.[0].replace(/\s+/g, "");
   if (currency === void 0 || number === void 0) return null;
   const decimal = /[.,](\d{2})$/.exec(number);
   const whole = (decimal === null ? number : number.slice(0, decimal.index)).replace(/[.,]/g, "");
@@ -1088,12 +1108,12 @@ function orderStatus(input, tiles, old) {
   const parcels = tiles.filter((tile) => !isSkipped(rules, tile.statusText));
   if (parcels.length === 0) {
     const cancelled = tiles.some(
-      (tile) => ignoredStatus2(rules, AMAZON_ID, { text: tile.statusText }) === "order_cancelled"
+      (tile) => ignoredStatus4(rules, AMAZON_ID, { text: tile.statusText }) === "order_cancelled"
     );
     return cancelled ? "cancelled" : null;
   }
   const statuses = parcels.map((tile) => {
-    const status = mapStatus2(rules, AMAZON_ID, { text: tile.statusText })?.status ?? null;
+    const status = mapStatus3(rules, AMAZON_ID, { text: tile.statusText })?.status ?? null;
     if (status === null) input.report("order_status", maskDigits(tile.statusText) || "(none)");
     return status;
   });
@@ -1125,52 +1145,53 @@ function orderReports(input, list) {
 }
 
 // providers/amazon/session.ts
-import { z as z3 } from "zod";
-var trackSchema = z3.object({
-  trackingId: z3.string().nullable(),
-  carrierCode: z3.string().nullable(),
-  carrierHeader: z3.string().nullable(),
-  timeZone: z3.string().nullable(),
-  shortStatus: z3.string().nullable(),
-  milestone: z3.string().nullable(),
-  promiseMessage: z3.string().nullable(),
-  windowEndsInMs: z3.number().nullable(),
-  events: z3.array(
-    z3.object({
-      dateText: z3.string(),
-      timeText: z3.string(),
-      message: z3.string(),
-      location: z3.string().nullable()
+import { z as z2 } from "zod";
+import { restoreJar, serializeJar } from "open-parcels/provider";
+var trackSchema = z2.object({
+  trackingId: z2.string().nullable(),
+  carrierCode: z2.string().nullable(),
+  carrierHeader: z2.string().nullable(),
+  timeZone: z2.string().nullable(),
+  shortStatus: z2.string().nullable(),
+  milestone: z2.string().nullable(),
+  promiseMessage: z2.string().nullable(),
+  windowEndsInMs: z2.number().nullable(),
+  events: z2.array(
+    z2.object({
+      dateText: z2.string(),
+      timeText: z2.string(),
+      message: z2.string(),
+      location: z2.string().nullable()
     })
   )
 });
-var shipmentSchema = z3.object({
-  readAt: z3.string(),
-  final: z3.boolean(),
-  trackPath: z3.string().nullable(),
+var shipmentSchema = z2.object({
+  readAt: z2.string(),
+  final: z2.boolean(),
+  trackPath: z2.string().nullable(),
   track: trackSchema.nullable()
 });
-var orderSchema = z3.object({
-  readAt: z3.string(),
+var orderSchema = z2.object({
+  readAt: z2.string(),
   /** The items' statuses at the read; another one means the page is worth a second read. */
-  signature: z3.string(),
+  signature: z2.string(),
   /** `YYYY-MM-DD`, the earliest item's last return day. */
-  returnUntil: z3.string().nullable(),
-  totalText: z3.string().nullable()
+  returnUntil: z2.string().nullable(),
+  totalText: z2.string().nullable()
 });
-var sessionSchema = z3.object({
-  version: z3.literal(1),
-  jar: z3.unknown(),
-  shipments: z3.record(z3.string(), shipmentSchema),
-  orders: z3.record(z3.string(), orderSchema)
+var sessionSchema = z2.object({
+  version: z2.literal(1),
+  jar: z2.unknown(),
+  shipments: z2.record(z2.string(), shipmentSchema),
+  orders: z2.record(z2.string(), orderSchema)
 });
 function loadSession(saved) {
   const parsed = sessionSchema.safeParse(saved);
   if (!parsed.success) {
-    return { jar: restoreJar2(null), shipments: {}, orders: {} };
+    return { jar: restoreJar(null), shipments: {}, orders: {} };
   }
   return {
-    jar: restoreJar2(parsed.data.jar),
+    jar: restoreJar(parsed.data.jar),
     shipments: parsed.data.shipments,
     orders: parsed.data.orders
   };
@@ -1178,7 +1199,7 @@ function loadSession(saved) {
 function serializeSession(session) {
   return {
     version: 1,
-    jar: serializeJar2(session.jar),
+    jar: serializeJar(session.jar),
     shipments: session.shipments,
     orders: session.orders
   };
@@ -1238,7 +1259,7 @@ var StorefrontReader = class {
   async #mint() {
     const secret = this.context.secret;
     if (secret === null) {
-      throw new SignInRejectedError("Amazon is not signed in yet.");
+      throw new SignInRejectedError3("Amazon is not signed in yet.");
     }
     this.#minted = true;
     await mintCookies(this.context.http, this.storefront, secret.refreshToken, this.session.jar);
@@ -1257,7 +1278,7 @@ var StorefrontReader = class {
   async page(path) {
     const url = plainOrdersUrl(new URL(path, storefrontOrigin(this.storefront)));
     if (!this.#allow(url)) {
-      throw new UnexpectedResponseError("An Amazon link pointed away from the storefront.");
+      throw new UnexpectedResponseError2("An Amazon link pointed away from the storefront.");
     }
     const language = this.storefront.signInLanguage.replace("_", "-");
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -1276,25 +1297,25 @@ var StorefrontReader = class {
         throw new CaptchaError2("Amazon showed a captcha; the source is paused.");
       }
       if (response.status === 403 && !looksSignedOut(response.body, response.url)) {
-        throw new TransientError("Amazon answered HTTP 403 without a sign-in page (a bot block).");
+        throw new TransientError2("Amazon answered HTTP 403 without a sign-in page (a bot block).");
       }
       const signedOut = response.status === 401 || (response.status === 200 || response.status === 403) && looksSignedOut(response.body, response.url);
       if (!signedOut) {
         if (response.status !== 200) {
-          throw new TransientError(`Amazon answered HTTP ${String(response.status)}.`);
+          throw new TransientError2(`Amazon answered HTTP ${String(response.status)}.`);
         }
         return { body: response.body, url: response.url };
       }
       if (this.#minted) {
-        throw new SignInRejectedError("Amazon asks for a new sign-in.");
+        throw new SignInRejectedError3("Amazon asks for a new sign-in.");
       }
       await this.#mint();
     }
-    throw new SignInRejectedError("Amazon asks for a new sign-in.");
+    throw new SignInRejectedError3("Amazon asks for a new sign-in.");
   }
 };
 async function readListing(rules, reader) {
-  const isStatus = (text3) => readsAsStatus(rules, text3);
+  const isStatus = (text) => readsAsStatus(rules, text);
   for (const path of ORDERS_PATHS) {
     let page = await reader.page(path);
     if (page === null) continue;
@@ -1337,7 +1358,7 @@ async function loadTrack(context, reader, lead) {
 }
 var ordinal2 = (day) => Date.UTC(day.year, day.month - 1, day.day);
 function deliveredLongAgo(rules, lead, now, storefront) {
-  if (mapStatus2(rules, AMAZON_ID, { text: lead.statusText })?.status !== "delivered") {
+  if (mapStatus4(rules, AMAZON_ID, { text: lead.statusText })?.status !== "delivered") {
     return false;
   }
   const day = pastDay(rules, lead.statusText, now, storefront.timeZone);
@@ -1377,7 +1398,7 @@ async function readAccount(context, rules) {
 async function collect(context, rules, storefront, session, reader) {
   const listing = await readListing(rules, reader);
   if (listing === null) {
-    throw new UnexpectedResponseError("Amazon's orders page was not found.");
+    throw new UnexpectedResponseError2("Amazon's orders page was not found.");
   }
   const tiles = listing.list.tiles;
   if (listing.list.encrypted > 0) {
@@ -1949,7 +1970,12 @@ var AMAZON_EMAIL_RULES = [
 ];
 
 // providers/amazon/history.ts
-import { z as z4 } from "zod";
+import { z as z3 } from "zod";
+import {
+  defineAction,
+  PageChangedError,
+  UnexpectedResponseError as UnexpectedResponseError3
+} from "open-parcels/provider";
 var ORDERS_PATH = "/your-orders/orders";
 var PAGE_REST_MS = 6e3;
 var PAGE_JITTER_MS = 4e3;
@@ -1964,45 +1990,45 @@ var PAGINATION_RE = /<ul\b[^>]*\bclass="a-pagination"/;
 var Stopped = class extends Error {
   name = "Stopped";
 };
-var tileSchema = z4.object({
-  orderId: z4.string(),
-  lineItemId: z4.string(),
-  shipmentId: z4.string(),
-  packageId: z4.string(),
-  path: z4.string(),
-  title: z4.string(),
-  statusText: z4.string(),
-  note: z4.string().nullable(),
-  placedText: z4.string().nullable(),
-  position: z4.number(),
-  imageUrl: z4.string().nullable()
+var tileSchema = z3.object({
+  orderId: z3.string(),
+  lineItemId: z3.string(),
+  shipmentId: z3.string(),
+  packageId: z3.string(),
+  path: z3.string(),
+  title: z3.string(),
+  statusText: z3.string(),
+  note: z3.string().nullable(),
+  placedText: z3.string().nullable(),
+  position: z3.number(),
+  imageUrl: z3.string().nullable()
 });
-var checkpointSchema = z4.object({
+var checkpointSchema = z3.object({
   /** The years planned, newest first. */
-  years: z4.array(z4.number().int()),
+  years: z3.array(z3.number().int()),
   /** Index into `years` of the year being read. */
-  year: z4.number().int().min(0),
+  year: z3.number().int().min(0),
   /** Path of the current year's next page as its "next" link named it; null: its first page. */
-  page: z4.string().nullable(),
+  page: z3.string().nullable(),
   /**
    * No time filter listed the years: `years` grows by the year before the last one read while
    * that one had orders, down to `oldest`.
    */
-  probing: z4.boolean(),
-  oldest: z4.number().int(),
+  probing: z3.boolean(),
+  oldest: z3.number().int(),
   /** Pages of the current year read so far, for the phase text. */
-  yearPage: z4.number().int().min(0),
+  yearPage: z3.number().int().min(0),
   /** Orders of the current year read so far: the next page's `startIndex` on a mobile list. */
-  yearOrders: z4.number().int().min(0),
+  yearOrders: z3.number().int().min(0),
   /** The order numbers of the current year's last page, to see a page that repeats it. */
-  lastPage: z4.array(z4.string()),
+  lastPage: z3.array(z3.string()),
   /** Shipments whose tracking pages are still to be read. */
-  pending: z4.array(z4.array(tileSchema).min(1)),
-  orders: z4.number().int().min(0),
-  parcels: z4.number().int().min(0)
+  pending: z3.array(z3.array(tileSchema).min(1)),
+  orders: z3.number().int().min(0),
+  parcels: z3.number().int().min(0)
 });
-var importInputSchema = z4.object({
-  since_year: z4.number().int().min(1995).max(2100).optional().describe("Leave empty to read back to the first order.").meta({ title: "Oldest year" })
+var importInputSchema = z3.object({
+  since_year: z3.number().int().min(1995).max(2100).optional().describe("Leave empty to read back to the first order.").meta({ title: "Oldest year" })
 });
 var PacedReader = class {
   constructor(context, reader) {
@@ -2029,8 +2055,8 @@ var PacedReader = class {
       try {
         return read(await this.page(path));
       } catch (error) {
-        if (!(error instanceof UnexpectedResponseError)) throw error;
-        if (attempt > 0) throw new PageChangedError2(error.message);
+        if (!(error instanceof UnexpectedResponseError3)) throw error;
+        if (attempt > 0) throw new PageChangedError(error.message);
         this.context.reportUnknown("page", "history_unexpected_page");
         await this.context.wait(SHAPE_RETRY_MS);
       }
@@ -2070,12 +2096,12 @@ var HistoryImport = class {
   async plan(sinceYear) {
     const listed = await this.#paced.ordersPage(ORDERS_PATH, (page) => {
       if (page === null) {
-        throw new UnexpectedResponseError("Amazon's orders page was not found.");
+        throw new UnexpectedResponseError3("Amazon's orders page was not found.");
       }
       const years = parseOrderYears(page.body);
-      const read = parseOrderList(page.body, (text3) => readsAsStatus(this.rules, text3));
+      const read = parseOrderList(page.body, (text) => readsAsStatus(this.rules, text));
       if (years.length === 0 && read.orders.length === 0 && !PAGINATION_RE.test(page.body)) {
-        throw new UnexpectedResponseError("Amazon's orders page lists neither years nor orders.");
+        throw new UnexpectedResponseError3("Amazon's orders page lists neither years nor orders.");
       }
       return years;
     });
@@ -2133,9 +2159,9 @@ var HistoryImport = class {
     if (year === void 0) return state;
     const { list, next } = await this.#paced.ordersPage(state.page ?? yearPath(year), (page) => {
       if (page === null) {
-        throw new UnexpectedResponseError("Amazon's orders page for a year was not found.");
+        throw new UnexpectedResponseError3("Amazon's orders page for a year was not found.");
       }
-      const read = parseOrderList(page.body, (text3) => readsAsStatus(this.rules, text3));
+      const read = parseOrderList(page.body, (text) => readsAsStatus(this.rules, text));
       return { list: read, next: this.nextPage(state, year, read, page.body) };
     });
     const seen = new Set(state.lastPage);
@@ -2250,7 +2276,7 @@ var HistoryImport = class {
   }
 };
 function importHistory(getRules) {
-  return defineAction2({
+  return defineAction({
     input: importInputSchema,
     run(context, input) {
       const saved = checkpointSchema.safeParse(context.checkpoint.load());
@@ -2263,7 +2289,14 @@ function importHistory(getRules) {
 }
 
 // providers/amazon/live.ts
-import { z as z5 } from "zod";
+import { z as z4 } from "zod";
+import {
+  own as own2,
+  readJson,
+  SignInRejectedError as SignInRejectedError4,
+  TransientError as TransientError3,
+  UnexpectedResponseError as UnexpectedResponseError4
+} from "open-parcels/provider";
 var MAP_PATH = "/progress-tracker/package/actions/map-tracking-deans-proxy";
 var LIVE_STATES = {
   PICKED_UP: "en_route",
@@ -2279,42 +2312,42 @@ var LIVE_STATES = {
   REJECTED: "ended",
   ADDRESS_NOT_FOUND: "ended"
 };
-var liveRefSchema = z5.object({
-  trackingId: z5.string().min(1),
-  csrfToken: z5.string().min(1).nullable(),
+var liveRefSchema = z4.object({
+  trackingId: z4.string().min(1),
+  csrfToken: z4.string().min(1).nullable(),
   /** The package page's map callout ("4 stops away") from the last full poll. */
-  callout: z5.string().nullable().default(null)
+  callout: z4.string().nullable().default(null)
 });
 function stopsFromCallout(callout) {
   const match = callout === null ? null : /\b(\d{1,3})\b/.exec(callout);
   return match?.[1] === void 0 ? null : Number(match[1]);
 }
-var coordinate = z5.number();
-var stopCount = z5.union([
-  z5.number().int().min(0),
-  z5.string().regex(/^\d{1,3}$/).transform(Number)
+var coordinate = z4.number();
+var stopCount = z4.union([
+  z4.number().int().min(0),
+  z4.string().regex(/^\d{1,3}$/).transform(Number)
 ]);
-var mapAnswerSchema = z5.object({
-  success: z5.boolean(),
-  packageLocationDetails: z5.object({
-    trackingObjectState: z5.string(),
+var mapAnswerSchema = z4.object({
+  success: z4.boolean(),
+  packageLocationDetails: z4.object({
+    trackingObjectState: z4.string(),
     stopsRemaining: stopCount.nullable().optional(),
-    transporterDetails: z5.object({
-      geoLocation: z5.object({
+    transporterDetails: z4.object({
+      geoLocation: z4.object({
         latitude: coordinate.min(-90).max(90),
         longitude: coordinate.min(-180).max(180),
-        accuracy: z5.number().min(0).nullable().optional(),
+        accuracy: z4.number().min(0).nullable().optional(),
         /** Epoch seconds. */
-        locationTime: z5.number().positive().nullable().optional()
+        locationTime: z4.number().positive().nullable().optional()
       }).nullable().optional()
     }).nullable().optional()
   }).nullable().optional()
 });
 function parseAnswer(response) {
-  const body = readJson2(response, "Amazon's courier map");
+  const body = readJson(response, "Amazon's courier map");
   const parsed = mapAnswerSchema.safeParse(body);
   if (!parsed.success) {
-    throw new UnexpectedResponseError("Amazon's courier map answer had an unexpected shape.");
+    throw new UnexpectedResponseError4("Amazon's courier map answer had an unexpected shape.");
   }
   return parsed.data;
 }
@@ -2348,10 +2381,10 @@ async function readLive(context, target) {
   });
   const location = response.headers.get("location") ?? "";
   if (response.status === 401 || response.status === 403 || response.status >= 300 && response.status < 400 && location.includes("/ap/signin")) {
-    throw new SignInRejectedError("Amazon's courier map asks for a new sign-in.");
+    throw new SignInRejectedError4("Amazon's courier map asks for a new sign-in.");
   }
   if (response.status !== 200) {
-    throw new TransientError(`Amazon's courier map answered HTTP ${String(response.status)}.`);
+    throw new TransientError3(`Amazon's courier map answered HTTP ${String(response.status)}.`);
   }
   const answer = parseAnswer(response);
   const details = answer.packageLocationDetails ?? null;
@@ -2365,7 +2398,7 @@ async function readLive(context, target) {
   const state = own2(LIVE_STATES, details.trackingObjectState);
   if (state === void 0) {
     context.reportUnknown("live_state", details.trackingObjectState);
-    throw new UnexpectedResponseError("Amazon's courier map reported a state we do not know.");
+    throw new UnexpectedResponseError4("Amazon's courier map reported a state we do not know.");
   }
   const onRoad = state === "en_route" || state === "next_stop";
   const fix = onRoad ? details.transporterDetails?.geoLocation ?? null : null;
@@ -2381,19 +2414,19 @@ async function readLive(context, target) {
 }
 
 // providers/amazon/index.ts
-var configSchema = z6.object({
-  storefront: z6.enum(STOREFRONT_IDS).describe("The Amazon storefront the account orders from.").meta({ title: "Storefront" })
+var configSchema = z5.object({
+  storefront: z5.enum(STOREFRONT_IDS).describe("The Amazon storefront the account orders from.").meta({ title: "Storefront" })
 });
 var AMAZON_LIMIT = { intervalMs: 5e3, burst: 1 };
 function amazonCarrier(rules) {
   let cached = rules;
-  const getRules = () => cached ??= loadRules2();
-  return defineCarrier2({
+  const getRules = () => cached ??= loadRules();
+  return defineCarrier({
     id: AMAZON_ID,
     configSchema,
     secretSchema: amazonSecretSchema.nullable(),
     emailRules: AMAZON_EMAIL_RULES,
-    signIn: pastedRedirect2({
+    signIn: pastedRedirect({
       start({ config }) {
         const deviceSerial = newDeviceSerial();
         const verifier = newVerifier();
@@ -2408,7 +2441,7 @@ function amazonCarrier(rules) {
         const storefront = STOREFRONTS[configSchema.shape.storefront.parse(state.storefront)];
         const code = authorizationCode(pasted);
         if (code === null) {
-          throw new SignInRejectedError("The pasted address holds no Amazon authorisation code.");
+          throw new SignInRejectedError5("The pasted address holds no Amazon authorisation code.");
         }
         return registerDevice(http, storefront, state, code);
       }
@@ -2429,12 +2462,12 @@ function amazonCarrier(rules) {
 
 // amazon.entry.ts
 var values = Object.values(amazon_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/amazon/index.ts must export one provider");
 }
-var amazon_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var amazon_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   amazon_entry_default as default
 };

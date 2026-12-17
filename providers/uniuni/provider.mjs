@@ -10,38 +10,32 @@ var uniuni_exports = {};
 __export(uniuni_exports, {
   uniuni: () => uniuni
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asObject2 = server.asObject;
-var carrierKey2 = server.carrierKey;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var echoRef2 = server.echoRef;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var objects2 = server.objects;
-var readJson2 = server.readJson;
-var ruleStatus2 = server.ruleStatus;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-
-// providers/uniuni/index.ts
+import {
+  carrierPattern,
+  echoRef,
+  defineCarrier,
+  snapshot,
+  TransientError,
+  UnexpectedResponseError,
+  trackEach
+} from "open-parcels/provider";
+import {
+  asObject,
+  carrierKey,
+  isObject,
+  ruleStatus,
+  isoTime,
+  objects,
+  readJson,
+  text
+} from "open-parcels/provider";
 var CARRIER_ID = "uniuni";
 var API_HOST = "delivery-api.uniuni.ca";
-var publicKey = () => carrierKey2(CARRIER_ID, "public_key");
-var BARCODE_PATTERN = carrierPattern2("uniuni");
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
+var publicKey = () => carrierKey(CARRIER_ID, "public_key");
+var BARCODE_PATTERN = carrierPattern("uniuni");
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
 async function lookUp(http, barcode) {
   const url = new URL(`https://${API_HOST}/cargo/trackinguniuninew`);
   url.searchParams.set("id", barcode);
@@ -51,22 +45,22 @@ async function lookUp(http, barcode) {
   if (response.status !== 200 && response.status !== 400) {
     throw new TransientError(`UniUni answered HTTP ${response.status}.`);
   }
-  const payload = readJson2(response, "UniUni");
+  const payload = readJson(response, "UniUni");
   if (response.status === 400) {
     throw new UnexpectedResponseError("UniUni refused the public tracking request.");
   }
-  const records = asObject2(asObject2(payload)["data"])["valid_tno"];
+  const records = asObject(asObject(payload)["data"])["valid_tno"];
   if (!Array.isArray(records)) {
     throw new UnexpectedResponseError("UniUni answered without a record list.");
   }
-  const first = records.find(isObject2);
-  return isObject2(first) ? first : null;
+  const first = records.find(isObject);
+  return isObject(first) ? first : null;
 }
 function mapState(code) {
-  return ruleStatus2(CARRIER_ID, code);
+  return ruleStatus(CARRIER_ID, code);
 }
 function eventTime(dateTime) {
-  const fromTs = typeof dateTime["ts"] === "number" ? isoTime2(dateTime["ts"], { naive: { zone: "America/Vancouver" }, epoch: "s" }) : null;
+  const fromTs = typeof dateTime["ts"] === "number" ? isoTime(dateTime["ts"], { naive: { zone: "America/Vancouver" }, epoch: "s" }) : null;
   if (fromTs !== null) {
     return fromTs;
   }
@@ -75,15 +69,15 @@ function eventTime(dateTime) {
     return null;
   }
   try {
-    return isoTime2(dateTime["localTime"], { naive: { zone }, dateOnly: false });
+    return isoTime(dateTime["localTime"], { naive: { zone }, dateOnly: false });
   } catch {
     return null;
   }
 }
 function history(raw) {
   const events = [];
-  for (const entry of objects2(raw["spath_list"])) {
-    const at = eventTime(asObject2(entry["dateTime"]));
+  for (const entry of objects(raw["spath_list"])) {
+    const at = eventTime(asObject(entry["dateTime"]));
     const code = text(entry["state"]);
     const rawStatus = text(entry["description_en"]) ?? code;
     if (at !== null && rawStatus !== null) {
@@ -100,10 +94,10 @@ function uniuniSnapshot(raw, barcode, report) {
   }
   const events = history(raw);
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
-    externalRef: echoRef2(text(raw["tno"]), barcode),
+    externalRef: echoRef(text(raw["tno"]), barcode),
     status,
     rawStatus: code,
     delivered,
@@ -118,12 +112,12 @@ function track(context, barcodes) {
   const report = (code) => {
     context.reportUnknown("state", code);
   };
-  return trackEach2(barcodes, BARCODE_PATTERN, async (barcode) => {
+  return trackEach(barcodes, BARCODE_PATTERN, async (barcode) => {
     const raw = await lookUp(context.http, barcode);
     return raw === null ? null : uniuniSnapshot(raw, barcode, report);
   });
 }
-var uniuni = defineCarrier2({
+var uniuni = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -136,12 +130,12 @@ var uniuni = defineCarrier2({
 
 // uniuni.entry.ts
 var values = Object.values(uniuni_exports);
-var objects3 = values.filter((value) => typeof value === "object" && value !== null);
+var objects2 = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects3.length > 1 || objects3.length === 0 && functions.length !== 1) {
+if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
   throw new Error("providers/uniuni/index.ts must export one provider");
 }
-var uniuni_entry_default = objects3.length === 1 ? objects3[0] : functions[0]();
+var uniuni_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
 export {
   uniuni_entry_default as default
 };

@@ -10,33 +10,33 @@ var an_post_exports = {};
 __export(an_post_exports, {
   anPost: () => anPost
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierKey2 = server.carrierKey;
-var defineCarrier2 = server.defineCarrier;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var readObject = server.readObject;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
+import {
+  asArray,
+  defineCarrier,
+  isObject,
+  isoTime,
+  readObject as readObject2,
+  ruleStatus,
+  SignInRejectedError as SignInRejectedError2,
+  snapshot,
+  text as text2,
+  TransientError as TransientError2,
+  UnexpectedResponseError,
+  rulesTrackingUrl
+} from "open-parcels/provider";
 
 // providers/an_post/auth.ts
+import {
+  asObject,
+  carrierKey,
+  readObject,
+  SignInRejectedError,
+  text,
+  TransientError
+} from "open-parcels/provider";
 var IDENTITY_HOST = "identity.anpost.com";
-var siteKey = () => carrierKey2("an_post", "site_key");
+var siteKey = () => carrierKey("an_post", "site_key");
 var OK = 0;
 var WRONG_CREDENTIALS = 403042;
 var SESSION_EXPIRED = 403007;
@@ -80,14 +80,14 @@ async function signIn(http, credentials) {
     throw new TransientError(`An Post's sign-in failed (error ${String(answer["errorCode"])}).`);
   }
   const uid = text(answer["UID"]);
-  const loginToken = text(asObject2(answer["sessionInfo"])["cookieValue"]);
+  const loginToken = text(asObject(answer["sessionInfo"])["cookieValue"]);
   if (uid === null || loginToken === null) {
     throw new TransientError("An Post's sign-in answer had no session.");
   }
   return { uid, loginToken, gmid };
 }
 function stored(session) {
-  const value = asObject2(session.load());
+  const value = asObject(session.load());
   const uid = text(value["uid"]);
   const loginToken = text(value["loginToken"]);
   return uid === null || loginToken === null ? null : { uid, loginToken, gmid: text(value["gmid"]) ?? "" };
@@ -133,35 +133,35 @@ var API_HOST = "apim-anpost-mydeliveries.anpost.com";
 var ZONE = "Europe/Dublin";
 var WITHHELD = /* @__PURE__ */ new Set(["deliveryPin", "parcelLockerPin"]);
 function anPostSnapshot(item, report) {
-  const barcode = text(item["trackingNumber"]);
+  const barcode = text2(item["trackingNumber"]);
   if (barcode === null) {
     return null;
   }
   const category = item["lastTrackingEventCategoryId"];
-  const status = typeof category === "number" ? ruleStatus2(CARRIER_ID, `category:${category}`) : null;
+  const status = typeof category === "number" ? ruleStatus(CARRIER_ID, `category:${category}`) : null;
   if (typeof category === "number" && status === null) {
     report(String(category));
   }
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
     rawStatus: typeof category === "number" ? String(category) : null,
     delivered,
-    deliveredAt: delivered ? isoTime2(item["dateDelivered"], { naive: { zone: ZONE } }) : null,
+    deliveredAt: delivered ? isoTime(item["dateDelivered"], { naive: { zone: ZONE } }) : null,
     // A single expected moment, not a window.
-    expectedFrom: delivered ? null : isoTime2(item["estimatedDeliveryDateTime"], { naive: { zone: ZONE } }),
-    url: rulesTrackingUrl2(CARRIER_ID, barcode),
-    sender: text(item["retailerName"]),
-    receiver: text(item["recipientName"]) ?? text(item["receiverName"]),
+    expectedFrom: delivered ? null : isoTime(item["estimatedDeliveryDateTime"], { naive: { zone: ZONE } }),
+    url: rulesTrackingUrl(CARRIER_ID, barcode),
+    sender: text2(item["retailerName"]),
+    receiver: text2(item["recipientName"]) ?? text2(item["receiverName"]),
     raw: Object.fromEntries(Object.entries(item).filter(([name]) => !WITHHELD.has(name)))
   });
 }
-var configSchema = z2.looseObject({});
-var secretSchema = z2.object({
-  username: z2.string().min(1).meta({ title: "Username" }),
-  password: z2.string().min(1).meta({ title: "Password" })
+var configSchema = z.looseObject({});
+var secretSchema = z.object({
+  username: z.string().min(1).meta({ title: "Username" }),
+  password: z.string().min(1).meta({ title: "Password" })
 });
 async function fetchAccount(context) {
   const { token, uid } = await idToken(context.http, context.session, context.secret);
@@ -173,12 +173,12 @@ async function fetchAccount(context) {
   });
   if (response.status === 401 || response.status === 403) {
     await context.session.save(null);
-    throw new SignInRejectedError("An Post refused a token it had just issued.");
+    throw new SignInRejectedError2("An Post refused a token it had just issued.");
   }
   if (response.status !== 200) {
-    throw new TransientError(`An Post's deliveries answered HTTP ${response.status}.`);
+    throw new TransientError2(`An Post's deliveries answered HTTP ${response.status}.`);
   }
-  const payload = readObject(response, "An Post's deliveries");
+  const payload = readObject2(response, "An Post's deliveries");
   const items = payload["trackingItems"];
   if (payload["success"] !== true || !Array.isArray(items)) {
     throw new UnexpectedResponseError("An Post's deliveries did not report success.");
@@ -186,10 +186,10 @@ async function fetchAccount(context) {
   const report = (key) => {
     context.reportUnknown("category_id", key);
   };
-  const snapshots = asArray2(items).filter(isObject2).map((item) => anPostSnapshot(item, report)).filter((parcel) => parcel !== null);
+  const snapshots = asArray(items).filter(isObject).map((item) => anPostSnapshot(item, report)).filter((parcel) => parcel !== null);
   return { snapshots, complete: true };
 }
-var anPost = defineCarrier2({
+var anPost = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -206,12 +206,12 @@ var anPost = defineCarrier2({
 
 // an_post.entry.ts
 var values = Object.values(an_post_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/an_post/index.ts must export one provider");
 }
-var an_post_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var an_post_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   an_post_entry_default as default
 };

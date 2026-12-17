@@ -27,12 +27,10 @@ A shop whose only job is reading its order, shipping and return emails is a **de
 provider (`kind: "declarative"` in the repo manifest): `open-parcels-provider.json` with no
 connections, no hosts and no permissions but `email.from_domains`, and `email-rules.json` in the
 format of the rules' `schema/mail-rule.schema.json`, each rule with its test vectors against
-`fixtures/email/`. No code and no bundle: the server runs the rules itself, never in a sandbox
-(servers after 2.0.1-dev.20261209). The signed package lists its manifest and its rules. Older
-servers do not install it (they look for a bundle) and keep reading those shops' emails with the
-rules they vendor. AliExpress, BerryBase, boykisser.gg, Eneba, Fanatical, GAMIVO, GOG.com, Humble
-Bundle, Instant Gaming, JLCPCB, MediaMarkt, Mindfactory, Netto Online, OTTO, PayPal, reichelt,
-Steam, Temu and Zalando are declarative.
+`fixtures/email/`. No code and no bundle: the server runs the rules itself, never in a sandbox.
+The signed package lists its manifest and its rules. AliExpress, BerryBase, boykisser.gg, Eneba,
+Fanatical, GAMIVO, GOG.com, Humble Bundle, Instant Gaming, JLCPCB, MediaMarkt, Mindfactory, Netto
+Online, OTTO, PayPal, reichelt, Steam, Temu, Vodafone and Zalando are declarative.
 
 ## Versions
 
@@ -40,7 +38,8 @@ One version for the whole repository: every change to `main` is released as a ta
 with the release tarball attached. A provider's manifest carries no version of its own. The
 server neither pins nor vendors a release: servers install the official set from the signed
 releases, and the server's gate lays out this repository's newest release tag (or a checkout)
-for its tests.
+for its tests. A release needs the server it is released with: its bundles import the server's
+provider API by name, and the server deploys before each providers release.
 
 ## Developing a provider
 

@@ -10,41 +10,48 @@ var posta_slovenije_exports = {};
 __export(posta_slovenije_exports, {
   postaSlovenije: () => postaSlovenije
 });
-import { z as z3 } from "zod";
+import { z as z2 } from "zod";
+import {
+  carrierPattern,
+  carrierKey as carrierKey2,
+  defineCarrier,
+  SignInRejectedError as SignInRejectedError3,
+  TransientError as TransientError3,
+  UnexpectedResponseError as UnexpectedResponseError4,
+  trackEach
+} from "open-parcels/provider";
 
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
+// providers/posta_slovenije/account.ts
+import {
+  SignInRejectedError,
+  UnexpectedResponseError as UnexpectedResponseError2,
+  asArray,
+  isObject as isObject2
+} from "open-parcels/provider";
 
-// open-parcels-kit:postcode.ts
-import { z } from "zod";
-
-// open-parcels-api:api
-var CaptchaError2 = server.CaptchaError;
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierKey2 = server.carrierKey;
-var carrierPattern2 = server.carrierPattern;
-var checkDigits2 = server.checkDigits;
-var defineCarrier2 = server.defineCarrier;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var num = server.num;
-var objects2 = server.objects;
-var ruleStatus2 = server.ruleStatus;
-var rulesStatus2 = server.rulesStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
+// providers/posta_slovenije/scans.ts
+import {
+  isoTime,
+  objects,
+  ruleStatus,
+  rulesStatus,
+  snapshot,
+  rulesTrackingUrl
+} from "open-parcels/provider";
 
 // providers/posta_slovenije/shared.ts
+import {
+  asObject,
+  CaptchaError,
+  isObject,
+  text as kitText,
+  TransientError,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 var API_HOST = "moja.posta.si";
 var AUTH_HOST = "auth.posta.si";
 var API_BASE = `https://${API_HOST}/api/v1/parcels`;
-var text3 = (value) => text(value, { numbers: false });
+var text = (value) => kitText(value, { numbers: false });
 var BLOCK_PAGE = /Just a moment|Access Denied|Attention Required|cf-turnstile|_cf_chl_opt|Azure Front Door|Request blocked/i;
 async function getJson(http, url, headers = {}) {
   const response = await http.request(url, {
@@ -62,14 +69,14 @@ function classify(response) {
     payload = response.json();
   } catch {
     if (BLOCK_PAGE.test(response.body.slice(0, 4096))) {
-      throw new CaptchaError2(
+      throw new CaptchaError(
         `Pošta Slovenije answered with a block page (HTTP ${response.status}).`
       );
     }
   }
-  const json = isObject2(payload) ? payload : null;
-  if (response.status === 403 && text3(json?.["errorCode"]) === "error.not.allowed") {
-    throw new CaptchaError2("Pošta Slovenije refused this client (error.not.allowed).");
+  const json = isObject(payload) ? payload : null;
+  if (response.status === 403 && text(json?.["errorCode"]) === "error.not.allowed") {
+    throw new CaptchaError("Pošta Slovenije refused this client (error.not.allowed).");
   }
   return { status: response.status, payload: json };
 }
@@ -78,24 +85,24 @@ function resultOf(answer) {
     throw new TransientError(`Pošta Slovenije answered HTTP ${answer.status}.`);
   }
   const result = answer.payload?.["result"];
-  if (answer.payload === null || text3(answer.payload["errorCode"]) !== null || !isObject2(result)) {
+  if (answer.payload === null || text(answer.payload["errorCode"]) !== null || !isObject(result)) {
     throw new UnexpectedResponseError("Pošta Slovenije answered with an unexpected envelope.");
   }
   return result;
 }
-var parcelOf = (result) => asObject2(result["parcel"]);
+var parcelOf = (result) => asObject(result["parcel"]);
 
 // providers/posta_slovenije/scans.ts
 var CARRIER_ID = "posta_slovenije";
-var codeStatus = (code) => ruleStatus2(CARRIER_ID, code);
+var codeStatus = (code) => ruleStatus(CARRIER_ID, code);
 var isDelivery = (code) => codeStatus(code) === "delivered";
 var isPickup = (code) => codeStatus(code) === "at_pickup_point";
-var sendsBack = (row) => rulesStatus2(CARRIER_ID, { text: text3(row["nondeliveryActionEN"]) ?? "", fields: { scan: "V" } })?.status === "returning";
+var sendsBack = (row) => rulesStatus(CARRIER_ID, { text: text(row["nondeliveryActionEN"]) ?? "", fields: { scan: "V" } })?.status === "returning";
 function timedRows(statuses) {
-  return objects2(statuses).map((row) => ({
+  return objects(statuses).map((row) => ({
     row,
-    at: isoTime2(row["statusDateTime"], { naive: { zone: "UTC" } }),
-    code: text3(row["code"]) ?? ""
+    at: isoTime(row["statusDateTime"], { naive: { zone: "UTC" } }),
+    code: text(row["code"]) ?? ""
   })).filter((entry) => entry.at !== null).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 function rowStatuses(rows) {
@@ -109,12 +116,12 @@ function rowStatuses(rows) {
     return returning && status === "delivered" ? "returning" : status;
   });
 }
-var rawStatus = (row) => text3(row["codeDescriptionEN"]) ?? text3(row["codeDescriptionSI"]) ?? text3(row["code"]);
+var rawStatus = (row) => text(row["codeDescriptionEN"]) ?? text(row["codeDescriptionSI"]) ?? text(row["code"]);
 function pickupPoint(row) {
   if (row === void 0) {
     return null;
   }
-  const parts = [text3(row["postalName"]), text3(row["pickupAddress"])].filter(
+  const parts = [text(row["postalName"]), text(row["pickupAddress"])].filter(
     (part) => part !== null
   );
   return parts.length === 0 ? null : parts.join(", ");
@@ -126,7 +133,7 @@ function scanSnapshot(input, report) {
     at,
     status: statuses[index] ?? null,
     rawStatus: rawStatus(row) ?? "",
-    location: text3(row["postalName"])
+    location: text(row["postalName"])
   })).filter((event) => event.rawStatus !== "").reverse();
   const newest = rows.at(-1);
   if (newest !== void 0 && statuses.at(-1) === null) {
@@ -143,7 +150,7 @@ function scanSnapshot(input, report) {
   } else if (delivered && lastOther !== void 0 && isPickup(lastOther.code)) {
     point = pickupPoint(lastOther.row);
   }
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: input.barcode,
     direction: input.direction,
@@ -153,7 +160,7 @@ function scanSnapshot(input, report) {
     deliveredAt: delivered ? lastDelivery?.at ?? null : null,
     pickup: status === "at_pickup_point",
     pickupPoint: point,
-    url: rulesTrackingUrl2(CARRIER_ID, input.barcode),
+    url: rulesTrackingUrl(CARRIER_ID, input.barcode),
     sender: input.sender,
     receiver: input.receiver,
     history,
@@ -193,12 +200,12 @@ async function inbox(http, keeper, list) {
     const result = resultOf(await signedGet(http, keeper, url));
     const total = result["totalCount"];
     if (!Array.isArray(result["items"]) || typeof total !== "number") {
-      throw new UnexpectedResponseError("MojaPošta's parcel list has an unexpected shape.");
+      throw new UnexpectedResponseError2("MojaPošta's parcel list has an unexpected shape.");
     }
-    const items = asArray2(result["items"]);
+    const items = asArray(result["items"]);
     for (const item of items) {
       const id = isObject2(item) ? item["parcelId"] : void 0;
-      if (!isObject2(item) || typeof id !== "string" && typeof id !== "number" || text3(item["trackingNumber"]) === null) {
+      if (!isObject2(item) || typeof id !== "string" && typeof id !== "number" || text(item["trackingNumber"]) === null) {
         skipped += 1;
         continue;
       }
@@ -213,7 +220,7 @@ async function inbox(http, keeper, list) {
       break;
     }
   }
-  throw new UnexpectedResponseError("MojaPošta's parcel list ended before its total.");
+  throw new UnexpectedResponseError2("MojaPošta's parcel list ended before its total.");
 }
 async function detail(http, keeper, id) {
   const answer = await signedGet(http, keeper, new URL(`${API_BASE}/${encodeURIComponent(id)}`));
@@ -247,11 +254,11 @@ async function readAccount(http, keeper, report) {
       snapshots.push(
         scanSnapshot(
           {
-            barcode: text3(row["trackingNumber"]) ?? id,
+            barcode: text(row["trackingNumber"]) ?? id,
             statuses: result?.["statuses"] ?? row["statuses"],
             direction: directionOf(row, result, listed),
-            sender: text3(row["senderName"]) ?? text3(parcel["senderName"]),
-            receiver: text3(row["receiverName"]) ?? text3(parcel["receiverName"]),
+            sender: text(row["senderName"]) ?? text(parcel["senderName"]),
+            receiver: text(row["receiverName"]) ?? text(parcel["receiverName"]),
             raw: { inbox: row, detail: result }
           },
           report
@@ -263,16 +270,24 @@ async function readAccount(http, keeper, report) {
 }
 
 // providers/posta_slovenije/auth.ts
-import { z as z2 } from "zod";
+import { z } from "zod";
+import {
+  SignInRejectedError as SignInRejectedError2,
+  TransientError as TransientError2,
+  UnexpectedResponseError as UnexpectedResponseError3,
+  carrierKey,
+  isObject as isObject3,
+  num
+} from "open-parcels/provider";
 var TOKEN_URL = new URL(`https://${AUTH_HOST}/realms/mojaposta/protocol/openid-connect/token`);
-var clientId = () => carrierKey2("posta_slovenije", "client_id");
+var clientId = () => carrierKey("posta_slovenije", "client_id");
 var SCOPE = "openid profile email offline_access";
 var DEFAULT_LIFETIME_S = 300;
 var MARGIN_MS = 6e4;
-var tokensSchema = z2.object({
-  accessToken: z2.string().min(1),
-  refreshToken: z2.string().min(1).nullable(),
-  expiresAt: z2.number()
+var tokensSchema = z.object({
+  accessToken: z.string().min(1),
+  refreshToken: z.string().min(1).nullable(),
+  expiresAt: z.number()
 });
 async function postToken(http, form) {
   const response = await http.request(TOKEN_URL, {
@@ -285,25 +300,25 @@ async function postToken(http, form) {
   try {
     payload = response.json();
   } catch {
-    throw new UnexpectedResponseError(
+    throw new UnexpectedResponseError3(
       `MojaPošta sign-in answered HTTP ${response.status} without JSON.`
     );
   }
-  return { status: response.status, payload: isObject2(payload) ? payload : {} };
+  return { status: response.status, payload: isObject3(payload) ? payload : {} };
 }
 function readTokens(answer, clock, previousRefresh) {
-  const accessToken = text3(answer.payload["access_token"]);
+  const accessToken = text(answer.payload["access_token"]);
   if (accessToken === null) {
-    throw new UnexpectedResponseError("MojaPošta sign-in returned no access token.");
+    throw new UnexpectedResponseError3("MojaPošta sign-in returned no access token.");
   }
   const lifetime = num(answer.payload["expires_in"], { decimalComma: true }) ?? DEFAULT_LIFETIME_S;
   return {
     accessToken,
-    refreshToken: text3(answer.payload["refresh_token"]) ?? previousRefresh,
+    refreshToken: text(answer.payload["refresh_token"]) ?? previousRefresh,
     expiresAt: clock.now().getTime() + lifetime * 1e3
   };
 }
-var errorOf = (answer) => text3(answer.payload["error"]);
+var errorOf = (answer) => text(answer.payload["error"]);
 async function passwordGrant(http, clock, credentials) {
   let scope = SCOPE;
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -318,18 +333,18 @@ async function passwordGrant(http, clock, credentials) {
       return readTokens(answer, clock, null);
     }
     const error = errorOf(answer);
-    const description = (text3(answer.payload["error_description"]) ?? "").toLowerCase();
+    const description = (text(answer.payload["error_description"]) ?? "").toLowerCase();
     if ((answer.status === 400 || answer.status === 401) && error === "invalid_grant" && description.includes("credentials")) {
-      throw new SignInRejectedError("MojaPošta rejected the username or password.");
+      throw new SignInRejectedError2("MojaPošta rejected the username or password.");
     }
     if (error !== "invalid_scope" || !scope.includes("offline_access")) {
-      throw new TransientError(
+      throw new TransientError2(
         `MojaPošta sign-in answered HTTP ${answer.status} (${error ?? "no error"}).`
       );
     }
     scope = scope.replace(" offline_access", "");
   }
-  throw new TransientError("MojaPošta sign-in refused every scope.");
+  throw new TransientError2("MojaPošta sign-in refused every scope.");
 }
 async function refreshGrant(http, clock, refreshToken) {
   const answer = await postToken(http, {
@@ -343,7 +358,7 @@ async function refreshGrant(http, clock, refreshToken) {
   if ((answer.status === 400 || answer.status === 401) && errorOf(answer) === "invalid_grant") {
     return null;
   }
-  throw new TransientError(`MojaPošta token refresh answered HTTP ${answer.status}.`);
+  throw new TransientError2(`MojaPošta token refresh answered HTTP ${answer.status}.`);
 }
 var TokenKeeper = class {
   constructor(http, clock, session, credentials) {
@@ -381,6 +396,7 @@ var TokenKeeper = class {
 };
 
 // providers/posta_slovenije/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // S10 (SI)
   {
@@ -389,35 +405,35 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/posta_slovenije/index.ts
-var BARCODE = carrierPattern2("posta_slovenije");
-var configSchema = z3.object({});
-var secretSchema = z3.object({
-  username: z3.string().min(1).meta({ title: "Username" }),
-  password: z3.string().min(1).meta({ title: "Password" })
+var BARCODE = carrierPattern("posta_slovenije");
+var configSchema = z2.object({});
+var secretSchema = z2.object({
+  username: z2.string().min(1).meta({ title: "Username" }),
+  password: z2.string().min(1).meta({ title: "Password" })
 }).nullable();
 var reporter = (context) => (code) => {
   context.reportUnknown("status_code", code);
 };
 function track(context, barcodes) {
-  return trackEach2(barcodes, BARCODE, async (barcode) => {
+  return trackEach(barcodes, BARCODE, async (barcode) => {
     const url = new URL(`${API_BASE}/track/`);
     url.searchParams.set("TrackingNumber", barcode);
     const answer = await getJson(context.http, url);
-    const notFound = answer.status === 404 && text3(answer.payload?.["errorCode"]) === "error.not.found" && (text3(answer.payload?.["errorMessage"]) ?? "").includes(barcode);
+    const notFound = answer.status === 404 && text(answer.payload?.["errorCode"]) === "error.not.found" && (text(answer.payload?.["errorMessage"]) ?? "").includes(barcode);
     if (notFound) {
       return null;
     }
     if (answer.status !== 200) {
-      throw new TransientError(`Pošta Slovenije tracking answered HTTP ${answer.status}.`);
+      throw new TransientError3(`Pošta Slovenije tracking answered HTTP ${answer.status}.`);
     }
     const result = resultOf(answer);
-    const answered = (text3(parcelOf(result)["trackingNumber"]) ?? "").toUpperCase();
+    const answered = (text(parcelOf(result)["trackingNumber"]) ?? "").toUpperCase();
     if (answered !== barcode.toUpperCase()) {
-      throw new UnexpectedResponseError("Pošta Slovenije answered for a different parcel.");
+      throw new UnexpectedResponseError4("Pošta Slovenije answered for a different parcel.");
     }
     return scanSnapshot(
       {
@@ -434,13 +450,13 @@ function track(context, barcodes) {
 }
 async function fetchAccount(context) {
   if (context.secret === null) {
-    throw new SignInRejectedError("The MojaPošta account needs a username and password.");
+    throw new SignInRejectedError3("The MojaPošta account needs a username and password.");
   }
   const keeper = new TokenKeeper(context.http, context.clock, context.session, context.secret);
   const snapshots = await readAccount(context.http, keeper, reporter(context));
   return { snapshots, complete: true };
 }
-var postaSlovenije = defineCarrier2({
+var postaSlovenije = defineCarrier({
   id: CARRIER_ID,
   checkTrackingNumber,
   configSchema,
@@ -467,12 +483,12 @@ var postaSlovenije = defineCarrier2({
 
 // posta_slovenije.entry.ts
 var values = Object.values(posta_slovenije_exports);
-var objects3 = values.filter((value) => typeof value === "object" && value !== null);
+var objects2 = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects3.length > 1 || objects3.length === 0 && functions.length !== 1) {
+if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
   throw new Error("providers/posta_slovenije/index.ts must export one provider");
 }
-var posta_slovenije_entry_default = objects3.length === 1 ? objects3[0] : functions[0]();
+var posta_slovenije_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
 export {
   posta_slovenije_entry_default as default
 };

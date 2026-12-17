@@ -10,35 +10,32 @@ var acs_courier_exports = {};
 __export(acs_courier_exports, {
   acsCourier: () => acsCourier
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var RateLimitedError2 = server.RateLimitedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var echoRef2 = server.echoRef;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var localDay2 = server.localDay;
-var newestFirst2 = server.newestFirst;
-var readObject = server.readObject;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
+import {
+  carrierPattern,
+  asArray as asArray2,
+  asObject,
+  defineCarrier,
+  localDay,
+  isoTime,
+  newestFirst,
+  ruleStatus,
+  rulesTrackingUrl,
+  snapshot,
+  text,
+  trackEach,
+  echoRef
+} from "open-parcels/provider";
 
 // providers/acs_courier/lookup.ts
+import {
+  asArray,
+  isObject,
+  RateLimitedError,
+  readObject,
+  TransientError,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 var API_HOST = "api.acscourier.net";
 var SITE_HOST = "www.acscourier.net";
 var SITE_ORIGIN = `https://${SITE_HOST}`;
@@ -60,7 +57,7 @@ async function freshToken(http) {
 }
 function storedToken(session) {
   const stored = session.load();
-  return isObject2(stored) && typeof stored["token"] === "string" ? stored["token"] : null;
+  return isObject(stored) && typeof stored["token"] === "string" ? stored["token"] : null;
 }
 async function ask(http, barcode, token) {
   return http.request(
@@ -90,7 +87,7 @@ async function lookUp(http, session, barcode, run = { fetched: false }) {
   }
   if (response.status === 401 || response.status === 403) {
     await session.save(null);
-    throw new RateLimitedError2("ACS Courier refused a fresh lookup token.", REFUSED_PAUSE_SECONDS);
+    throw new RateLimitedError("ACS Courier refused a fresh lookup token.", REFUSED_PAUSE_SECONDS);
   }
   if (token !== stored) await session.save({ token });
   const isJson = (response.headers.get("content-type") ?? "").toLowerCase().includes("json");
@@ -104,38 +101,38 @@ async function lookUp(http, session, barcode, run = { fetched: false }) {
   if (!Array.isArray(items)) {
     throw new UnexpectedResponseError("ACS Courier tracking answered without an item list.");
   }
-  const item = asArray2(items)[0];
+  const item = asArray(items)[0];
   if (item === void 0) {
     return null;
   }
-  if (!isObject2(item)) {
+  if (!isObject(item)) {
     throw new UnexpectedResponseError(
       "ACS Courier tracking listed something that is not a parcel."
     );
   }
   const status = item["shipmentStatusId"];
-  const unknown = (status === void 0 || status === 0) && asArray2(item["statusHistory"]).length === 0;
+  const unknown = (status === void 0 || status === 0) && asArray(item["statusHistory"]).length === 0;
   return unknown ? null : item;
 }
 
 // providers/acs_courier/index.ts
 var CARRIER_ID = "acs_courier";
 var ZONE = "Europe/Athens";
-var PLAUSIBLE = carrierPattern2("acs_courier");
+var PLAUSIBLE = carrierPattern("acs_courier");
 var MIDNIGHT = /^\d{4}-\d{2}-\d{2}(?:[T ]00:00(?::00(?:\.0+)?)?)?$/;
-var pidStatus = (pid) => ruleStatus2(CARRIER_ID, `controlPid:${pid}`);
+var pidStatus = (pid) => ruleStatus(CARRIER_ID, `controlPid:${pid}`);
 function eventStatus(event, report) {
   const pid = event["controlPid"];
   if (typeof pid !== "number") {
     return null;
   }
-  const own2 = pidStatus(pid);
-  if (own2 === "unknown") {
+  const own = pidStatus(pid);
+  if (own === "unknown") {
     return null;
   }
   const parent = event["controlParentPid"];
   const inherited = typeof parent === "number" ? pidStatus(parent) : null;
-  const mapped = own2 ?? (inherited === "unknown" ? null : inherited);
+  const mapped = own ?? (inherited === "unknown" ? null : inherited);
   if (mapped === null) {
     report(`controlPid:${pid}`);
   }
@@ -144,8 +141,8 @@ function eventStatus(event, report) {
 function datedEvents(raw) {
   const dated = [];
   for (const entry of asArray2(raw["statusHistory"])) {
-    const event = asObject2(entry);
-    const at = isoTime2(event["controlPointDate"], { naive: { zone: ZONE } });
+    const event = asObject(entry);
+    const at = isoTime(event["controlPointDate"], { naive: { zone: ZONE } });
     if (at !== null) {
       dated.push({ at, event });
     }
@@ -157,7 +154,7 @@ function acsSnapshot(raw, barcode, report) {
   const events = datedEvents(raw);
   const mapped = events.map(({ at, event }) => ({ at, event, status: eventStatus(event, report) }));
   const statusId = raw["shipmentStatusId"];
-  const fromId = typeof statusId === "number" ? ruleStatus2(CARRIER_ID, `shipmentStatusId:${statusId}`) : null;
+  const fromId = typeof statusId === "number" ? ruleStatus(CARRIER_ID, `shipmentStatusId:${statusId}`) : null;
   const newestMapped = [...mapped].reverse().find((entry) => entry.status !== null);
   const status = fromId ?? newestMapped?.status ?? null;
   if (status === null && typeof statusId === "number") {
@@ -165,32 +162,32 @@ function acsSnapshot(raw, barcode, report) {
   }
   const stamping = [...mapped].reverse().find((entry) => entry.status === status && status !== null) ?? mapped.at(-1);
   const delivered = status === "delivered";
-  const eta = delivered ? null : isoTime2(raw["expectedDeliveryDate"], { naive: { zone: ZONE } });
+  const eta = delivered ? null : isoTime(raw["expectedDeliveryDate"], { naive: { zone: ZONE } });
   const history = mapped.flatMap(({ at, event, status: eventMapped }) => {
     const rawStatus = label(event);
     return rawStatus === null ? [] : [{ at, rawStatus, status: eventMapped, location: null }];
   });
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
-    externalRef: echoRef2(text(raw["trackingNumber"]), barcode),
+    externalRef: echoRef(text(raw["trackingNumber"]), barcode),
     status,
     rawStatus: (stamping === void 0 ? null : label(stamping.event)) ?? (typeof statusId === "number" ? String(statusId) : null),
     delivered,
-    deliveredAt: delivered ? isoTime2(raw["deliveryDate"], { naive: { zone: ZONE } }) ?? stamping?.at ?? null : null,
+    deliveredAt: delivered ? isoTime(raw["deliveryDate"], { naive: { zone: ZONE } }) ?? stamping?.at ?? null : null,
     // A bare date (midnight) means the whole local day; a real time stays a point estimate.
     expectedFrom: eta,
-    expectedTo: eta !== null && MIDNIGHT.test(text(raw["expectedDeliveryDate"]) ?? "") ? localDay2(eta, ZONE)?.to ?? null : null,
-    url: rulesTrackingUrl2(CARRIER_ID, barcode),
+    expectedTo: eta !== null && MIDNIGHT.test(text(raw["expectedDeliveryDate"]) ?? "") ? localDay(eta, ZONE)?.to ?? null : null,
+    url: rulesTrackingUrl(CARRIER_ID, barcode),
     sender: text(raw["sender"]),
     receiver: text(raw["recipientName"]) ?? text(raw["recipient"]),
-    history: newestFirst2(history),
+    history: newestFirst(history),
     raw
   });
 }
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
-var acsCourier = defineCarrier2({
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
+var acsCourier = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -204,7 +201,7 @@ var acsCourier = defineCarrier2({
   },
   track: (context, barcodes) => {
     const run = { fetched: false };
-    return trackEach2(barcodes, PLAUSIBLE, async (barcode) => {
+    return trackEach(barcodes, PLAUSIBLE, async (barcode) => {
       const raw = await lookUp(context.http, context.session, barcode, run);
       return raw === null ? null : acsSnapshot(raw, barcode, (key) => {
         context.reportUnknown("status_code", key);
@@ -215,12 +212,12 @@ var acsCourier = defineCarrier2({
 
 // acs_courier.entry.ts
 var values = Object.values(acs_courier_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/acs_courier/index.ts must export one provider");
 }
-var acs_courier_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var acs_courier_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   acs_courier_entry_default as default
 };

@@ -10,58 +10,51 @@ var oesterreichische_post_exports = {};
 __export(oesterreichische_post_exports, {
   oesterreichischePost: () => oesterreichischePost
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var checkDigits2 = server.checkDigits;
-var defineCarrier2 = server.defineCarrier;
-var echoRef2 = server.echoRef;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var num = server.num;
-var readObject = server.readObject;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
+import { defineCarrier, trackEach } from "open-parcels/provider";
 
 // providers/oesterreichische_post/shared.ts
+import {
+  isoTime as kitIsoTime,
+  num as kitNum,
+  ruleStatus,
+  text as kitText,
+  rulesTrackingUrl
+} from "open-parcels/provider";
+import { asObject, isObject } from "open-parcels/provider";
 var CARRIER_ID = "oesterreichische_post";
 var TRACKING_HOST = "api.post.at";
-var text3 = (value) => text(value, { numbers: false });
-var num3 = (value) => num(value, { strings: false });
+var text = (value) => kitText(value, { numbers: false });
+var num = (value) => kitNum(value, { strings: false });
 var LOCAL_TIME = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?$/;
-function isoTime3(value) {
-  const raw = text3(value);
+function isoTime(value) {
+  const raw = text(value);
   if (raw !== null && LOCAL_TIME.test(raw)) {
-    return isoTime2(raw, { naive: { zone: "Europe/Vienna" }, keepFraction: true });
+    return kitIsoTime(raw, { naive: { zone: "Europe/Vienna" }, keepFraction: true });
   }
-  return isoTime2(raw ?? value, { naive: { zone: "Europe/Vienna" }, epoch: "ms" });
+  return kitIsoTime(raw ?? value, { naive: { zone: "Europe/Vienna" }, epoch: "ms" });
 }
 function normalizeKey(key) {
-  const raw = text3(key);
+  const raw = text(key);
   return raw === null ? null : raw.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toUpperCase();
 }
-function mapStatus2(key) {
-  return ruleStatus2(CARRIER_ID, key);
+function mapStatus(key) {
+  return ruleStatus(CARRIER_ID, key);
 }
 function publicUrl(barcode) {
-  return rulesTrackingUrl2(CARRIER_ID, barcode);
+  return rulesTrackingUrl(CARRIER_ID, barcode);
 }
 
 // providers/oesterreichische_post/tracking.ts
-var BARCODE_PATTERN = carrierPattern2("oesterreichische_post");
+import {
+  echoRef,
+  carrierPattern,
+  snapshot,
+  TransientError,
+  UnexpectedResponseError,
+  readObject
+} from "open-parcels/provider";
+var BARCODE_PATTERN = carrierPattern("oesterreichische_post");
 var QUERY = `query ShipmentPublic($id: String!) {
   einzelsendung(sendungsnummer: $id) {
     activeIdentityCode originalIdentityCode status weight branchkey
@@ -73,7 +66,7 @@ var QUERY = `query ShipmentPublic($id: String!) {
 }`;
 var INVALID_CODE = "INVALID_ARGUMENT_IDENTITY_CODE";
 function isInvalidCode(errors) {
-  return errors.some((error) => asObject2(asObject2(error)["extensions"])["code"] === INVALID_CODE);
+  return errors.some((error) => asObject(asObject(error)["extensions"])["code"] === INVALID_CODE);
 }
 async function lookUp(http, barcode, language) {
   const response = await http.request(
@@ -99,37 +92,37 @@ async function lookUp(http, barcode, language) {
     }
     throw new UnexpectedResponseError("Austrian Post tracking answered with GraphQL errors.");
   }
-  if (response.status !== 200 || !isObject2(payload["data"])) {
+  if (response.status !== 200 || !isObject(payload["data"])) {
     throw new UnexpectedResponseError("Austrian Post tracking carried no data object.");
   }
   const shipment = payload["data"]["einzelsendung"];
   if (shipment === null || shipment === void 0) {
     return null;
   }
-  if (!isObject2(shipment)) {
+  if (!isObject(shipment)) {
     throw new UnexpectedResponseError("Austrian Post tracking returned an unexpected shipment.");
   }
   return shipment;
 }
 function combine(date, time) {
-  const day = text3(date);
+  const day = text(date);
   if (day === null) {
     return null;
   }
-  const clock = text3(time);
+  const clock = text(time);
   if (clock !== null && !/[T ]/.test(day)) {
-    const joined = isoTime3(`${day}T${clock.length === 5 ? `${clock}:00` : clock}`);
+    const joined = isoTime(`${day}T${clock.length === 5 ? `${clock}:00` : clock}`);
     if (joined !== null) {
       return joined;
     }
   }
-  return isoTime3(day);
+  return isoTime(day);
 }
 function readWindow(raw) {
-  const eta = asObject2(raw["estimatedDelivery"]);
+  const eta = asObject(raw["estimatedDelivery"]);
   const from = combine(eta["startDate"], eta["startTime"]);
   if (from === null) {
-    return { expectedFrom: isoTime3(raw["estimatedDeliveryDate"]), expectedTo: null };
+    return { expectedFrom: isoTime(raw["estimatedDeliveryDate"]), expectedTo: null };
   }
   const to = combine(eta["endDate"], eta["endTime"]);
   return { expectedFrom: from, expectedTo: to === from ? null : to };
@@ -138,21 +131,21 @@ function readSteps(raw, map) {
   const list = Array.isArray(raw["sendungsEvents"]) ? raw["sendungsEvents"] : [];
   const steps = [];
   for (const entry of list) {
-    const event = asObject2(entry);
-    const at = isoTime3(event["timestamp"]);
+    const event = asObject(entry);
+    const at = isoTime(event["timestamp"]);
     const key = normalizeKey(event["trackingStateKey"]);
     if (at === null || key === null) {
       continue;
     }
-    const rawStatus = text3(event["textEn"]) ?? text3(event["text"]) ?? text3(event["trackingState"]) ?? key;
-    steps.push({ at, key, rawStatus, status: map(key), location: text3(event["eventPlaceName"]) });
+    const rawStatus = text(event["textEn"]) ?? text(event["text"]) ?? text(event["trackingState"]) ?? key;
+    steps.push({ at, key, rawStatus, status: map(key), location: text(event["eventPlaceName"]) });
   }
   return steps.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 function trackingSnapshot(raw, barcode, report) {
   const reported = /* @__PURE__ */ new Set();
   const map = (key2) => {
-    const status2 = mapStatus2(key2);
+    const status2 = mapStatus(key2);
     if (status2 === null && !reported.has(key2)) {
       reported.add(key2);
       report(key2);
@@ -160,27 +153,27 @@ function trackingSnapshot(raw, barcode, report) {
     return status2;
   };
   const steps = readSteps(raw, map);
-  const code = text3(raw["activeIdentityCode"]) ?? text3(raw["originalIdentityCode"]) ?? barcode;
+  const code = text(raw["activeIdentityCode"]) ?? text(raw["originalIdentityCode"]) ?? barcode;
   const key = steps[0]?.key ?? "PENDING_INFORMATION";
-  const status = steps[0]?.status ?? mapStatus2(key);
+  const status = steps[0]?.status ?? mapStatus(key);
   const delivered = status === "delivered";
   const window = readWindow(raw);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     // Filed under the code tracked; the carrier's own number (a re-label) is only a reference.
     trackingNumber: barcode,
-    externalRef: echoRef2(code, barcode),
+    externalRef: echoRef(code, barcode),
     status,
-    rawStatus: text3(raw["status"]) ?? key,
+    rawStatus: text(raw["status"]) ?? key,
     delivered,
     deliveredAt: delivered ? steps.find((s) => s.status === "delivered")?.at ?? null : null,
     expectedFrom: delivered ? null : window.expectedFrom,
     expectedTo: delivered ? null : window.expectedTo,
     pickup: status === "at_pickup_point",
-    pickupPoint: text3(raw["branchkey"]),
+    pickupPoint: text(raw["branchkey"]),
     url: publicUrl(code),
-    sender: text3(asObject2(raw["shipper"])["name"]),
-    weightKg: num3(raw["weight"]),
+    sender: text(asObject(raw["shipper"])["name"]),
+    weightKg: num(raw["weight"]),
     history: steps.map(({ at, rawStatus, status: mapped, location }) => ({
       at,
       rawStatus,
@@ -192,6 +185,7 @@ function trackingSnapshot(raw, barcode, report) {
 }
 
 // providers/oesterreichische_post/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // S10 (AT)
   {
@@ -200,26 +194,26 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/oesterreichische_post/index.ts
-var configSchema = z2.looseObject({
+var configSchema = z.looseObject({
   /** Language of event texts and place names; the carrier knows only German and English. */
-  language: z2.enum(["de", "en"]).optional().meta({ title: "Language" })
+  language: z.enum(["de", "en"]).optional().meta({ title: "Language" })
 });
-var secretSchema = z2.null();
+var secretSchema = z.null();
 function track(context, barcodes) {
   const report = (key) => {
     context.reportUnknown("status_code", key);
   };
   const language = context.config.language ?? "de";
-  return trackEach2(barcodes, BARCODE_PATTERN, async (barcode) => {
+  return trackEach(barcodes, BARCODE_PATTERN, async (barcode) => {
     const raw = await lookUp(context.http, barcode, language);
     return raw === null ? null : trackingSnapshot(raw, barcode, report);
   });
 }
-var oesterreichischePost = defineCarrier2({
+var oesterreichischePost = defineCarrier({
   id: CARRIER_ID,
   checkTrackingNumber,
   configSchema,
@@ -236,12 +230,12 @@ var oesterreichischePost = defineCarrier2({
 
 // oesterreichische_post.entry.ts
 var values = Object.values(oesterreichische_post_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/oesterreichische_post/index.ts must export one provider");
 }
-var oesterreichische_post_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var oesterreichische_post_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   oesterreichische_post_entry_default as default
 };

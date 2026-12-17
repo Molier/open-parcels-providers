@@ -10,69 +10,29 @@ var inpost_exports = {};
 __export(inpost_exports, {
   inpost: () => inpost
 });
-import { z as z3 } from "zod";
+import { z as z2 } from "zod";
+import {
+  defineCarrier,
+  pastedRedirect,
+  SignInRejectedError as SignInRejectedError3,
+  trackEach
+} from "open-parcels/provider";
 
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:kit/oauth.ts
-import { createHash } from "node:crypto";
-function bindingOf(value) {
-  return createHash("sha256").update(value).digest("hex").slice(0, 16);
-}
-var BoundSession = class {
-  constructor(store, schema, signedInWith) {
-    this.store = store;
-    this.schema = schema;
-    this.base = bindingOf(signedInWith);
-  }
-  store;
-  schema;
-  base;
-  /** The stored value when it belongs to this sign-in and fits the schema, else null. */
-  load() {
-    const stored = this.store.load();
-    if (typeof stored !== "object" || stored === null || !("base" in stored)) {
-      return null;
-    }
-    if (stored.base !== this.base) {
-      return null;
-    }
-    const parsed = this.schema.safeParse(stored);
-    return parsed.success ? parsed.data : null;
-  }
-  save(value) {
-    return this.store.save({ ...value, base: this.base });
-  }
-};
-
-// open-parcels-kit:postcode.ts
-import { z } from "zod";
-
-// open-parcels-api:api
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierKey2 = server.carrierKey;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var expectStatus2 = server.expectStatus;
-var isOAuthRefusal = server.isOAuthRefusal;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var mayHaveMorePages2 = server.mayHaveMorePages;
-var newestFirst2 = server.newestFirst;
-var pastedRedirect2 = server.pastedRedirect;
-var readObject = server.readObject;
-var rulesStatus2 = server.rulesStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
+// providers/inpost/account-parcels.ts
+import {
+  asArray as asList,
+  asObject,
+  newestFirst,
+  snapshot
+} from "open-parcels/provider";
 
 // providers/inpost/shared.ts
+import {
+  isoTime as kitIsoTime,
+  rulesStatus,
+  rulesTrackingUrl,
+  text as anyText
+} from "open-parcels/provider";
 var CARRIER_ID = "inpost";
 var TRACKING_HOST = "inposteasy.com";
 var INBOX_HOST = "api-inmobile-pl.easypack24.net";
@@ -87,15 +47,15 @@ var TRACKING_LOCALES = {
   ES: "es"
 };
 function publicUrl(barcode, country) {
-  return rulesTrackingUrl2(CARRIER_ID, barcode, TRACKING_LOCALES[country]);
+  return rulesTrackingUrl(CARRIER_ID, barcode, TRACKING_LOCALES[country]);
 }
-var text3 = (value) => text(value, { numbers: false });
-var isoTime3 = (value) => isoTime2(value, { naive: { zone: "Europe/Warsaw" }, epoch: "ms" });
+var text = (value) => anyText(value, { numbers: false });
+var isoTime = (value) => kitIsoTime(value, { naive: { zone: "Europe/Warsaw" }, epoch: "ms" });
 function lookUpCode(vocabulary, code, report) {
   if (code === null) {
     return null;
   }
-  const mapped = rulesStatus2(CARRIER_ID, { code: `${vocabulary}:${code.toLowerCase()}` });
+  const mapped = rulesStatus(CARRIER_ID, { code: `${vocabulary}:${code.toLowerCase()}` });
   if (mapped === null) {
     report?.(code);
     return null;
@@ -105,11 +65,11 @@ function lookUpCode(vocabulary, code, report) {
 
 // providers/inpost/account-parcels.ts
 function nameOf(customer) {
-  return text3(customer) ?? text3(asObject2(customer)["name"]);
+  return text(customer) ?? text(asObject(customer)["name"]);
 }
 function firstText(object, keys) {
   for (const key of keys) {
-    const value = text3(object[key]);
+    const value = text(object[key]);
     if (value !== null) {
       return value;
     }
@@ -138,37 +98,37 @@ function withoutCodes(raw) {
 }
 function inboxHistory(raw, report) {
   const events = [];
-  for (const entry of asArray2(raw["eventLog"])) {
-    const event = asObject2(entry);
-    const at = isoTime3(event["date"]);
-    const name = text3(event["name"]);
+  for (const entry of asList(raw["eventLog"])) {
+    const event = asObject(entry);
+    const at = isoTime(event["date"]);
+    const name = text(event["name"]);
     if (at === null || name === null) {
       continue;
     }
     const status = lookUpCode("inbox", name, report);
     events.push({ at, rawStatus: name, status, location: null });
   }
-  return newestFirst2(events);
+  return newestFirst(events);
 }
 function plSnapshot(raw, report) {
-  const barcode = text3(raw["shipmentNumber"]);
+  const barcode = text(raw["shipmentNumber"]);
   if (barcode === null) {
     return null;
   }
-  const rawStatus = text3(raw["status"]);
-  const group = text3(raw["statusGroup"])?.toLowerCase() ?? null;
+  const rawStatus = text(raw["status"]);
+  const group = text(raw["statusGroup"])?.toLowerCase() ?? null;
   const status = lookUpCode("inbox", rawStatus, report) ?? lookUpCode("inbox-group", group);
   const delivered = status === "delivered";
-  const operations = asObject2(raw["operations"]);
-  return snapshot2({
+  const operations = asObject(raw["operations"]);
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
     rawStatus,
     delivered,
-    deliveredAt: delivered ? isoTime3(raw["pickUpDate"] ?? raw["returnedToSenderDate"]) : null,
+    deliveredAt: delivered ? isoTime(raw["pickUpDate"] ?? raw["returnedToSenderDate"]) : null,
     pickup: status === "at_pickup_point" || operations["collect"] === true,
-    pickupPoint: firstText(asObject2(raw["pickUpPoint"]), ["name", "locationDescription"]),
+    pickupPoint: firstText(asObject(raw["pickUpPoint"]), ["name", "locationDescription"]),
     url: publicUrl(barcode, "PL"),
     sender: nameOf(raw["sender"]),
     receiver: nameOf(raw["receiver"]),
@@ -178,20 +138,20 @@ function plSnapshot(raw, report) {
   });
 }
 function itPickupPoint(raw) {
-  const point = asObject2(asObject2(raw["pickUp"])["location"])["point"];
-  return text3(point) ?? firstText(asObject2(point), ["name", "id", "description"]);
+  const point = asObject(asObject(raw["pickUp"])["location"])["point"];
+  return text(point) ?? firstText(asObject(point), ["name", "id", "description"]);
 }
 function itSnapshot(raw, report) {
-  const barcode = text3(raw["primaryParcelNumber"]);
+  const barcode = text(raw["primaryParcelNumber"]);
   if (barcode === null) {
     return null;
   }
   const history = [];
-  for (const entry of asArray2(raw["events"])) {
-    const event = asObject2(entry);
-    const at = isoTime3(event["eventTime"]);
-    const code = text3(event["status"]);
-    const rawStatus = text3(event["eventCode"]) ?? code;
+  for (const entry of asList(raw["events"])) {
+    const event = asObject(entry);
+    const at = isoTime(event["eventTime"]);
+    const code = text(event["status"]);
+    const rawStatus = text(event["eventCode"]) ?? code;
     if (at === null || rawStatus === null) {
       continue;
     }
@@ -202,11 +162,11 @@ function itSnapshot(raw, report) {
       location: null
     });
   }
-  const sorted = newestFirst2(history);
+  const sorted = newestFirst(history);
   const latest = sorted[0];
   const status = latest?.status ?? null;
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -216,8 +176,8 @@ function itSnapshot(raw, report) {
     pickup: status === "at_pickup_point",
     pickupPoint: itPickupPoint(raw),
     url: publicUrl(barcode, "IT"),
-    sender: text3(asObject2(raw["sender"])["representativeName"]),
-    receiver: text3(asObject2(raw["receiver"])["representativeName"]),
+    sender: text(asObject(raw["sender"])["representativeName"]),
+    receiver: text(asObject(raw["receiver"])["representativeName"]),
     history: sorted,
     // The same as the Polish inbox: locker codes never leave the provider.
     raw: withoutCodes(raw)
@@ -225,12 +185,22 @@ function itSnapshot(raw, report) {
 }
 
 // providers/inpost/account.ts
+import {
+  asObject as asObject2,
+  carrierKey,
+  isObject,
+  mayHaveMorePages,
+  readObject,
+  SignInRejectedError,
+  TransientError,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 var PL_INBOX_URL = `https://${INBOX_HOST}/v3/parcels/tracked`;
 var IT_INBOX_URL = `https://${INBOX_HOST}/global/cps/api/v1/parcels`;
 var IT_MAX_PAGES = 10;
 var inboxHeaders = () => ({
   accept: "application/json",
-  "x-api-version": carrierKey2(CARRIER_ID, "inbox_api_version")
+  "x-api-version": carrierKey(CARRIER_ID, "inbox_api_version")
 });
 async function get(http, url, token) {
   return http.request(url, { headers: { ...inboxHeaders(), authorization: `Bearer ${token}` } });
@@ -253,13 +223,13 @@ function parcelsOf(payload) {
   if (!Array.isArray(parcels)) {
     throw new UnexpectedResponseError("InPost's parcel inbox has no parcel list.");
   }
-  return parcels.filter(isObject2);
+  return parcels.filter(isObject);
 }
 async function readInbox(http, session, market) {
   if (market === "PL") {
     const payload = await authedGet(http, session, new URL(PL_INBOX_URL));
     const parcels2 = parcelsOf(payload);
-    return { parcels: parcels2, complete: !mayHaveMorePages2(payload, parcels2.length) };
+    return { parcels: parcels2, complete: !mayHaveMorePages(payload, parcels2.length) };
   }
   const parcels = [];
   let cursor = null;
@@ -271,7 +241,7 @@ async function readInbox(http, session, market) {
     }
     const payload = await authedGet(http, session, url);
     parcels.push(...parcelsOf(payload));
-    cursor = text3(asObject2(payload["nextPage"])["pagingState"]);
+    cursor = text(asObject2(payload["nextPage"])["pagingState"]);
     if (cursor === null) {
       return { parcels, complete: true };
     }
@@ -280,20 +250,29 @@ async function readInbox(http, session, market) {
 }
 
 // providers/inpost/session.ts
-import { createHash as createHash2, randomBytes } from "node:crypto";
-import { z as z2 } from "zod";
+import { createHash, randomBytes } from "node:crypto";
+import { z } from "zod";
+import {
+  BoundSession,
+  carrierKey as carrierKey2,
+  isOAuthRefusal,
+  isObject as isObject2,
+  SignInRejectedError as SignInRejectedError2,
+  TransientError as TransientError2,
+  UnexpectedResponseError as UnexpectedResponseError2
+} from "open-parcels/provider";
 var AUTHORIZE_URL = `https://${SIGN_IN_HOST}/oauth2/authorize`;
 var TOKEN_URL = `https://${SIGN_IN_HOST}/oauth2/token`;
 var REDIRECT_URI = `https://${SIGN_IN_HOST}/callback`;
 var clientId = () => carrierKey2(CARRIER_ID, "client_id");
-var signInStateSchema = z2.object({
-  verifier: z2.string(),
-  state: z2.string(),
-  market: z2.enum(["PL", "IT"])
+var signInStateSchema = z.object({
+  verifier: z.string(),
+  state: z.string(),
+  market: z.enum(["PL", "IT"])
 });
-var storedSchema = z2.object({
-  accessToken: z2.string().nullable(),
-  refreshToken: z2.string()
+var storedSchema = z.object({
+  accessToken: z.string().nullable(),
+  refreshToken: z.string()
 });
 function signInLanguage(market, language) {
   const local = market === "PL" ? "pl-PL" : "it-IT";
@@ -308,7 +287,7 @@ function startSignIn(market, language) {
     client_id: clientId(),
     redirect_uri: REDIRECT_URI,
     scope: "openid",
-    code_challenge: createHash2("sha256").update(verifier).digest("base64url"),
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
     state,
     nonce: randomBytes(24).toString("base64url"),
@@ -340,27 +319,27 @@ async function postToken(http, form) {
     body: new URLSearchParams({ client_id: clientId(), ...form })
   });
   if (isOAuthRefusal(response)) {
-    throw new SignInRejectedError(`InPost refused the sign-in (HTTP ${response.status}).`);
+    throw new SignInRejectedError2(`InPost refused the sign-in (HTTP ${response.status}).`);
   }
   if (response.status === 400 || response.status === 401) {
-    throw new UnexpectedResponseError(
+    throw new UnexpectedResponseError2(
       `InPost's token endpoint answered HTTP ${response.status} without an OAuth error.`
     );
   }
   if (response.status !== 200) {
-    throw new TransientError(`InPost's token endpoint answered HTTP ${response.status}.`);
+    throw new TransientError2(`InPost's token endpoint answered HTTP ${response.status}.`);
   }
   let body;
   try {
     body = JSON.parse(response.body);
   } catch {
-    throw new UnexpectedResponseError("InPost's token endpoint did not answer with JSON.");
+    throw new UnexpectedResponseError2("InPost's token endpoint did not answer with JSON.");
   }
-  const accessToken = isObject2(body) ? text3(body["access_token"]) : null;
+  const accessToken = isObject2(body) ? text(body["access_token"]) : null;
   if (!isObject2(body) || accessToken === null) {
-    throw new UnexpectedResponseError("InPost's token response has no access token.");
+    throw new UnexpectedResponseError2("InPost's token response has no access token.");
   }
-  return { accessToken, refreshToken: text3(body["refresh_token"]) };
+  return { accessToken, refreshToken: text(body["refresh_token"]) };
 }
 async function finishSignIn(http, rawState, pasted) {
   const expected = signInStateSchema.parse(rawState);
@@ -368,11 +347,11 @@ async function finishSignIn(http, rawState, pasted) {
   try {
     url = new URL(pasted.trim());
   } catch {
-    throw new SignInRejectedError("The pasted text is not an address.");
+    throw new SignInRejectedError2("The pasted text is not an address.");
   }
   const code = url.searchParams.get("code");
   if (url.protocol !== "https:" || `${url.origin}${url.pathname}` !== REDIRECT_URI || url.searchParams.get("state") !== expected.state || code === null) {
-    throw new SignInRejectedError("The pasted address does not belong to this sign-in.");
+    throw new SignInRejectedError2("The pasted address does not belong to this sign-in.");
   }
   const tokens = await postToken(http, {
     grant_type: "authorization_code",
@@ -381,11 +360,11 @@ async function finishSignIn(http, rawState, pasted) {
     code
   });
   if (tokens.refreshToken === null) {
-    throw new SignInRejectedError("InPost did not grant a refresh token.");
+    throw new SignInRejectedError2("InPost did not grant a refresh token.");
   }
-  const market = text3(tokenClaims(tokens.accessToken)?.["market"]);
+  const market = text(tokenClaims(tokens.accessToken)?.["market"]);
   if (market !== null && market.toUpperCase() !== expected.market) {
-    throw new SignInRejectedError(
+    throw new SignInRejectedError2(
       `This InPost account belongs to the ${market.toUpperCase()} market, not ${expected.market}.`
     );
   }
@@ -410,7 +389,7 @@ var InPostSession = class {
    */
   async refresh() {
     if (this.#renewed) {
-      throw new SignInRejectedError("InPost refused a freshly renewed session.");
+      throw new SignInRejectedError2("InPost refused a freshly renewed session.");
     }
     this.#renewed = true;
     const tokens = await postToken(this.deps.http, {
@@ -428,7 +407,17 @@ var InPostSession = class {
 };
 
 // providers/inpost/tracking.ts
-var BARCODE_PATTERN = carrierPattern2("inpost");
+import {
+  carrierPattern,
+  asArray as asList2,
+  asObject as asObject3,
+  expectStatus,
+  newestFirst as newestFirst2,
+  readObject as readObject2,
+  snapshot as snapshot2,
+  TransientError as TransientError3
+} from "open-parcels/provider";
+var BARCODE_PATTERN = carrierPattern("inpost");
 async function lookUp(http, barcode) {
   const url = new URL(`https://${TRACKING_HOST}/api/tracking/${encodeURIComponent(barcode)}`);
   url.searchParams.set("language", "en");
@@ -436,23 +425,23 @@ async function lookUp(http, barcode) {
   if (response.status === 404) {
     return null;
   }
-  expectStatus2(response, "InPost tracking", 200);
-  const payload = readObject(response, "InPost tracking");
-  if (text3(payload["trackingNumber"]) !== null) {
+  expectStatus(response, "InPost tracking", 200);
+  const payload = readObject2(response, "InPost tracking");
+  if (text(payload["trackingNumber"]) !== null) {
     return payload;
   }
   if (payload["status"] === 404) {
     return null;
   }
-  throw new TransientError(`InPost tracking answered without a parcel.`);
+  throw new TransientError3(`InPost tracking answered without a parcel.`);
 }
 function detailEvents(raw, report) {
   const events = [];
-  for (const entry of asArray2(raw["trackingDetails"])) {
-    const detail = asObject2(entry);
-    const at = isoTime3(detail["datetime"]);
-    const code = text3(detail["status"]);
-    const rawStatus = text3(detail["statusTitle"]) ?? code;
+  for (const entry of asList2(raw["trackingDetails"])) {
+    const detail = asObject3(entry);
+    const at = isoTime(detail["datetime"]);
+    const code = text(detail["status"]);
+    const rawStatus = text(detail["statusTitle"]) ?? code;
     if (at === null || rawStatus === null) {
       continue;
     }
@@ -462,16 +451,16 @@ function detailEvents(raw, report) {
   return newestFirst2(events);
 }
 function trackingSnapshot(raw, barcode, country, report) {
-  const code = text3(raw["status"]);
+  const code = text(raw["status"]);
   const status = lookUpCode("tracking", code, report);
   const history = detailEvents(raw, report);
   const delivered = status === "delivered";
-  const number = text3(raw["trackingNumber"]) ?? barcode;
+  const number = text(raw["trackingNumber"]) ?? barcode;
   return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: number,
     status,
-    rawStatus: text3(raw["statusTitle"]) ?? code,
+    rawStatus: text(raw["statusTitle"]) ?? code,
     delivered,
     deliveredAt: delivered ? history.find((event) => event.status === "delivered")?.at ?? null : null,
     pickup: status === "at_pickup_point",
@@ -482,21 +471,21 @@ function trackingSnapshot(raw, barcode, country, report) {
 }
 
 // providers/inpost/index.ts
-var configSchema = z3.looseObject({
+var configSchema = z2.looseObject({
   /** Account connections: the market the account is registered in. Default Poland. */
-  market: z3.enum(MARKETS).optional().meta({ title: "Market" }),
+  market: z2.enum(MARKETS).optional().meta({ title: "Market" }),
   /** Tracking connections: whose tracking page parcels link to. Default Poland. */
-  country: z3.enum(TRACKING_COUNTRIES).optional().meta({ title: "Country" }),
+  country: z2.enum(TRACKING_COUNTRIES).optional().meta({ title: "Country" }),
   /** Sign-in page language, e.g. `pl` or `it`; English otherwise. */
-  language: z3.string().optional().meta({ title: "Language" })
+  language: z2.string().optional().meta({ title: "Language" })
 });
-var secretSchema = z3.object({
-  refreshToken: z3.string().min(1).meta({ title: "Refresh token" }),
-  market: z3.enum(MARKETS).meta({ title: "Market" })
+var secretSchema = z2.object({
+  refreshToken: z2.string().min(1).meta({ title: "Refresh token" }),
+  market: z2.enum(MARKETS).meta({ title: "Market" })
 }).nullable();
 async function fetchAccount(context) {
   if (context.secret === null) {
-    throw new SignInRejectedError("Sign in to your InPost account first.");
+    throw new SignInRejectedError3("Sign in to your InPost account first.");
   }
   const { market, refreshToken } = context.secret;
   const session = new InPostSession(context, refreshToken);
@@ -516,17 +505,17 @@ async function track(context, barcodes) {
   const report = (code) => {
     context.reportUnknown("status_code", code);
   };
-  return trackEach2(barcodes, BARCODE_PATTERN, async (barcode) => {
+  return trackEach(barcodes, BARCODE_PATTERN, async (barcode) => {
     const raw = await lookUp(context.http, barcode);
     return raw === null ? null : trackingSnapshot(raw, barcode, country, report);
   });
 }
-var inpost = defineCarrier2({
+var inpost = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
   // Only the account signs in; tracking is keyless (OP-109).
-  signIn: pastedRedirect2({
+  signIn: pastedRedirect({
     kinds: ["account"],
     start: ({ config }) => Promise.resolve(startSignIn(config.market ?? "PL", config.language)),
     finish: (context, state, pasted) => finishSignIn(context.http, state, pasted)
@@ -545,12 +534,12 @@ var inpost = defineCarrier2({
 
 // inpost.entry.ts
 var values = Object.values(inpost_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/inpost/index.ts must export one provider");
 }
-var inpost_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var inpost_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   inpost_entry_default as default
 };

@@ -10,55 +10,45 @@ var hermes_exports = {};
 __export(hermes_exports, {
   hermes: () => hermes
 });
-import { z as z3 } from "zod";
+import { z as z2 } from "zod";
+import {
+  defineCarrier,
+  NetworkError,
+  SignInRejectedError as SignInRejectedError2,
+  TransientError as TransientError2,
+  trackEach
+} from "open-parcels/provider";
 
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
-import { z } from "zod";
-
-// open-parcels-api:api
-var NetworkError2 = server.NetworkError;
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierKey2 = server.carrierKey;
-var carrierPattern2 = server.carrierPattern;
-var checkDigits2 = server.checkDigits;
-var defineCarrier2 = server.defineCarrier;
-var echoRef2 = server.echoRef;
-var expectStatus2 = server.expectStatus;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var parseJsonBody2 = server.parseJsonBody;
-var readJson2 = server.readJson;
-var rulesStatus2 = server.rulesStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
+// providers/hermes/account-parcels.ts
+import {
+  asObject,
+  newestFirst,
+  snapshot
+} from "open-parcels/provider";
 
 // providers/hermes/shared.ts
+import {
+  isoTime as kitIsoTime,
+  rulesStatus,
+  rulesTrackingUrl,
+  text as anyText
+} from "open-parcels/provider";
 var CARRIER_ID = "hermes";
 var TRACKING_HOST = "api.my-deliveries.de";
 var ACCOUNT_HOST = "mobile-app-api.a0930.prd.hc.de";
-var text3 = (value) => text(value, { numbers: false });
-var isoTime3 = (value) => isoTime2(value, { naive: { zone: "Europe/Berlin" }, epoch: "ms" });
+var text = (value) => anyText(value, { numbers: false });
+var isoTime = (value) => kitIsoTime(value, { naive: { zone: "Europe/Berlin" }, epoch: "ms" });
 function mapCode(code, description = null) {
   if (code === null && description === null) {
     return null;
   }
-  return rulesStatus2(CARRIER_ID, {
+  return rulesStatus(CARRIER_ID, {
     ...code === null ? {} : { code },
     ...description === null ? {} : { text: description }
   });
 }
 function publicUrl(barcode) {
-  return rulesTrackingUrl2(CARRIER_ID, barcode, "de");
+  return rulesTrackingUrl(CARRIER_ID, barcode, "de");
 }
 
 // providers/hermes/account-parcels.ts
@@ -66,10 +56,10 @@ function pickupPoint(address) {
   if (address["addressType"] !== "PARCELSHOP") {
     return null;
   }
-  const locality = [text3(address["zipCode"]), text3(address["city"])].filter((part) => part !== null).join(" ");
+  const locality = [text(address["zipCode"]), text(address["city"])].filter((part) => part !== null).join(" ");
   const parts = [
-    text3(address["lastName"]),
-    text3(address["street"]),
+    text(address["lastName"]),
+    text(address["street"]),
     locality === "" ? null : locality
   ];
   const joined = parts.filter((part) => part !== null).join(", ");
@@ -79,54 +69,62 @@ function historyEvents(raw) {
   const entries = Array.isArray(raw["parcelHistory"]) ? raw["parcelHistory"] : [];
   const events = [];
   for (const entry of entries) {
-    const event = asObject2(entry);
-    const at = isoTime3(event["timestamp"]);
-    const code = text3(event["status"]);
-    const rawStatus = text3(event["statusHistoryText"]) ?? text3(event["statusHistoryShortText"]) ?? code;
+    const event = asObject(entry);
+    const at = isoTime(event["timestamp"]);
+    const code = text(event["status"]);
+    const rawStatus = text(event["statusHistoryText"]) ?? text(event["statusHistoryShortText"]) ?? code;
     if (at === null || rawStatus === null) {
       continue;
     }
     events.push({ at, rawStatus, status: mapCode(code)?.status ?? null, location: null });
   }
-  return newestFirst2(events);
+  return newestFirst(events);
 }
 function accountSnapshot(raw, report) {
-  const barcode = text3(raw["barcode"]);
+  const barcode = text(raw["barcode"]);
   if (barcode === null) {
     return null;
   }
-  const block = asObject2(raw["status"]);
-  const code = text3(block["parcelStatus"]);
+  const block = asObject(raw["status"]);
+  const code = text(block["parcelStatus"]);
   const mapped = mapCode(code);
   if (code !== null && mapped === null) {
     report(code);
   }
   const status = mapped?.status ?? null;
-  const delivered = asObject2(raw["metaInformation"])["delivered"] === true && status !== "at_pickup_point";
-  const address = asObject2(raw["address"]);
-  const statusText = asObject2(block["text"]);
-  return snapshot2({
+  const delivered = asObject(raw["metaInformation"])["delivered"] === true && status !== "at_pickup_point";
+  const address = asObject(raw["address"]);
+  const statusText = asObject(block["text"]);
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
-    rawStatus: text3(statusText["shortText"]) ?? code,
+    rawStatus: text(statusText["shortText"]) ?? code,
     delivered,
-    deliveredAt: delivered ? isoTime3(block["deliveryTime"]) ?? isoTime3(block["timestamp"]) : null,
+    deliveredAt: delivered ? isoTime(block["deliveryTime"]) ?? isoTime(block["timestamp"]) : null,
     pickup: mapped?.pickup === true || status === "at_pickup_point",
     pickupPoint: pickupPoint(address),
     url: publicUrl(barcode),
-    sender: text3(asObject2(raw["atg"])["companyName"]),
-    receiver: text3(address["firstName"]),
+    sender: text(asObject(raw["atg"])["companyName"]),
+    receiver: text(address["firstName"]),
     history: historyEvents(raw),
     raw
   });
 }
 
 // providers/hermes/account.ts
-import { z as z2 } from "zod";
+import { z } from "zod";
+import {
+  carrierKey,
+  isObject,
+  readJson,
+  SignInRejectedError,
+  TransientError,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 var BASE = `https://${ACCOUNT_HOST}/api/v12/`;
-var appKey = () => carrierKey2("hermes", "app_key");
-var tokensSchema = z2.object({ accessToken: z2.string().min(1), refreshToken: z2.string().min(1) });
+var appKey = () => carrierKey("hermes", "app_key");
+var tokensSchema = z.object({ accessToken: z.string().min(1), refreshToken: z.string().min(1) });
 var Refused = class extends Error {
   name = "Refused";
 };
@@ -135,7 +133,7 @@ function isHtml(response) {
   return type.toLowerCase().includes("html") || response.body.trimStart().startsWith("<");
 }
 function parseJson(response, what) {
-  return readJson2(response, `Hermes ${what}`);
+  return readJson(response, `Hermes ${what}`);
 }
 var HermesAccount = class {
   constructor(http, logger) {
@@ -194,7 +192,7 @@ var HermesAccount = class {
     if (!Array.isArray(payload)) {
       throw new UnexpectedResponseError("Hermes shipments is not a list.");
     }
-    return payload.filter(isObject2);
+    return payload.filter(isObject);
   }
 };
 async function signIn(client, credentials) {
@@ -382,7 +380,20 @@ var HERMES_EMAIL_RULES = [
 ];
 
 // providers/hermes/tracking.ts
-var BARCODE_PATTERN = carrierPattern2("hermes");
+import {
+  carrierPattern,
+  asArray,
+  asObject as asObject2,
+  expectStatus,
+  isObject as isObject2,
+  newestFirst as newestFirst2,
+  parseJsonBody,
+  readJson as readJson2,
+  snapshot as snapshot2,
+  UnexpectedResponseError as UnexpectedResponseError2,
+  echoRef
+} from "open-parcels/provider";
+var BARCODE_PATTERN = carrierPattern("hermes");
 function isPlausibleBarcode(barcode) {
   return BARCODE_PATTERN.test(barcode);
 }
@@ -393,20 +404,20 @@ async function lookUp(http, barcode) {
   const response = await http.request(url, {
     headers: { accept: "application/json", "x-language": "de" }
   });
-  const malformed = response.status === 400 && isObject2(parseJsonBody2(response.body));
+  const malformed = response.status === 400 && isObject2(parseJsonBody(response.body));
   if (malformed || response.status === 404) {
     return null;
   }
-  expectStatus2(response, "Hermes tracking", 200);
+  expectStatus(response, "Hermes tracking", 200);
   const payload = readJson2(response, "Hermes tracking");
   if (!Array.isArray(payload)) {
-    throw new UnexpectedResponseError("Hermes tracking did not answer with a list.");
+    throw new UnexpectedResponseError2("Hermes tracking did not answer with a list.");
   }
   if (payload.length === 0) {
     return null;
   }
   if (!payload.every(isObject2)) {
-    throw new UnexpectedResponseError("Hermes tracking listed something that is not a shipment.");
+    throw new UnexpectedResponseError2("Hermes tracking listed something that is not a shipment.");
   }
   const compact = (code) => String(code).replace(/\s+/gu, "").toUpperCase();
   const asked = payload.find((entry) => compact(entry["barcode"]) === compact(barcode));
@@ -414,27 +425,27 @@ async function lookUp(http, barcode) {
     return asked;
   }
   if (payload.length > 1) {
-    throw new UnexpectedResponseError("Hermes tracking answered with shipments not asked for.");
+    throw new UnexpectedResponseError2("Hermes tracking answered with shipments not asked for.");
   }
   return payload[0] ?? null;
 }
 function readForecast(raw) {
   const forecast = asObject2(raw["forecast"]);
-  const from = isoTime3(forecast["deliveryTimeFromUTC"]);
-  const to = isoTime3(forecast["deliveryTimeToUTC"]);
+  const from = isoTime(forecast["deliveryTimeFromUTC"]);
+  const to = isoTime(forecast["deliveryTimeToUTC"]);
   if (from !== null && to !== null) {
     return { expectedFrom: from, expectedTo: to };
   }
-  return { expectedFrom: from ?? isoTime3(forecast["pickupReadyFromUTC"]), expectedTo: null };
+  return { expectedFrom: from ?? isoTime(forecast["pickupReadyFromUTC"]), expectedTo: null };
 }
 function progressEvents(raw) {
-  const progress = asArray2(raw["parcelProgress"]);
+  const progress = asArray(raw["parcelProgress"]);
   const events = [];
   for (const entry of progress) {
     const event = asObject2(entry);
-    const at = isoTime3(event["timestamp"]);
-    const code = text3(event["parcelStatus"]);
-    const description = text3(event["historyText"]);
+    const at = isoTime(event["timestamp"]);
+    const code = text(event["parcelStatus"]);
+    const description = text(event["historyText"]);
     const rawStatus = description ?? code;
     if (at === null || rawStatus === null) {
       continue;
@@ -444,9 +455,9 @@ function progressEvents(raw) {
   return newestFirst2(events);
 }
 function trackingSnapshot(raw, barcode, report) {
-  const progress = asArray2(raw["parcelProgress"]);
+  const progress = asArray(raw["parcelProgress"]);
   const latest = asObject2(progress[0]);
-  const code = text3(latest["parcelStatus"]);
+  const code = text(latest["parcelStatus"]);
   const mapped = mapCode(code);
   if (code !== null && mapped === null) {
     report(code);
@@ -458,22 +469,23 @@ function trackingSnapshot(raw, barcode, report) {
   return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
-    externalRef: echoRef2(text3(raw["barcode"]), barcode),
+    externalRef: echoRef(text(raw["barcode"]), barcode),
     status,
-    rawStatus: text3(latest["historyText"]) ?? code,
+    rawStatus: text(latest["historyText"]) ?? code,
     delivered,
-    deliveredAt: delivered ? status === "delivered" ? isoTime3(latest["timestamp"]) : isoTime3(attributes["deliveredTimestamp"]) : null,
+    deliveredAt: delivered ? status === "delivered" ? isoTime(latest["timestamp"]) : isoTime(attributes["deliveredTimestamp"]) : null,
     expectedFrom: delivered ? null : forecast.expectedFrom,
     expectedTo: delivered ? null : forecast.expectedTo,
     pickup: mapped?.pickup === true || status === "at_pickup_point",
     url: publicUrl(barcode),
-    sender: text3(asObject2(raw["atg"])["companyName"]),
+    sender: text(asObject2(raw["atg"])["companyName"]),
     history: progressEvents(raw),
     raw
   });
 }
 
 // providers/hermes/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // Hermes (14)
   {
@@ -488,19 +500,19 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/hermes/index.ts
 var FORECAST_CONCURRENCY = 2;
 var FORECAST_LIMIT = 20;
-var configSchema = z3.looseObject({
+var configSchema = z2.looseObject({
   /** Look account parcels up on the public tracking too, for the delivery window. Default on. */
-  publicForecast: z3.boolean().optional().meta({ title: "Delivery window from public tracking" })
+  publicForecast: z2.boolean().optional().meta({ title: "Delivery window from public tracking" })
 });
-var secretSchema = z3.object({
-  username: z3.string().min(1).meta({ title: "Username" }),
-  password: z3.string().min(1).optional().meta({ title: "Password" })
+var secretSchema = z2.object({
+  username: z2.string().min(1).meta({ title: "Username" }),
+  password: z2.string().min(1).optional().meta({ title: "Password" })
 }).nullable();
 async function addForecasts(http, logger, snapshots) {
   const result = [...snapshots];
@@ -514,7 +526,7 @@ async function addForecasts(http, logger, snapshots) {
           result[next.index] = { ...next.parcel, ...readForecast(raw) };
         }
       } catch (error) {
-        stopped ||= !(error instanceof TransientError) || error instanceof NetworkError2;
+        stopped ||= !(error instanceof TransientError2) || error instanceof NetworkError;
         logger.debug(
           { error: error instanceof Error ? error.name : "unknown" },
           "Hermes forecast lookup failed."
@@ -527,7 +539,7 @@ async function addForecasts(http, logger, snapshots) {
 }
 async function fetchAccount(context) {
   if (context.secret === null) {
-    throw new SignInRejectedError("The Hermes account needs a username and password.");
+    throw new SignInRejectedError2("The Hermes account needs a username and password.");
   }
   const client = new HermesAccount(context.http, context.logger);
   const raws = await readInbox(client, context.session, context.secret);
@@ -542,12 +554,12 @@ function track(context, barcodes) {
   const report = (code) => {
     context.reportUnknown("status_code", code);
   };
-  return trackEach2(barcodes, BARCODE_PATTERN, async (barcode) => {
+  return trackEach(barcodes, BARCODE_PATTERN, async (barcode) => {
     const raw = await lookUp(context.http, barcode);
     return raw === null ? null : trackingSnapshot(raw, barcode, report);
   });
 }
-var hermes = defineCarrier2({
+var hermes = defineCarrier({
   id: CARRIER_ID,
   checkTrackingNumber,
   configSchema,
@@ -571,12 +583,12 @@ var hermes = defineCarrier2({
 
 // hermes.entry.ts
 var values = Object.values(hermes_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/hermes/index.ts must export one provider");
 }
-var hermes_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var hermes_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   hermes_entry_default as default
 };

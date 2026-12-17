@@ -10,71 +10,50 @@ var ceska_posta_exports = {};
 __export(ceska_posta_exports, {
   ceskaPosta: () => ceskaPosta
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:kit/units.ts
-var KG_PER = {
-  g: 1e-3,
-  kg: 1,
-  lb: 0.45359237,
-  oz: 0.028349523125
-};
-function weightKg(value, unit, options = {}) {
-  if (value === null || value === void 0 || !Number.isFinite(value)) {
-    return null;
-  }
-  if (options.positive !== false && value <= 0) {
-    return null;
-  }
-  const kg = unit === "g" ? value / 1e3 : unit === "kg" ? value : value * KG_PER[unit];
-  if (options.digits === void 0) {
-    return kg;
-  }
-  const scale = 10 ** options.digits;
-  return Math.round(kg * scale) / scale;
-}
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var RateLimitedError2 = server.RateLimitedError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var checkDigits2 = server.checkDigits;
-var dayWindow2 = server.dayWindow;
-var defineCarrier2 = server.defineCarrier;
-var isObject2 = server.isObject;
-var joinParts2 = server.joinParts;
-var newestFirst2 = server.newestFirst;
-var num = server.num;
-var parseLocal2 = server.parseLocal;
-var requestJson2 = server.requestJson;
-var ruleStatus2 = server.ruleStatus;
-var rulesStatus2 = server.rulesStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackBatches2 = server.trackBatches;
-var unknownReporter2 = server.unknownReporter;
+import {
+  carrierPattern,
+  asArray as asArray2,
+  asObject as asObject2,
+  dayWindow,
+  defineCarrier,
+  isObject as isObject2,
+  joinParts,
+  num,
+  RateLimitedError,
+  requestJson,
+  ruleStatus as ruleStatus2,
+  snapshot,
+  text as text2,
+  UnexpectedResponseError,
+  unknownReporter,
+  weightKg,
+  rulesTrackingUrl,
+  trackBatches
+} from "open-parcels/provider";
 
 // providers/ceska_posta/events.ts
+import {
+  asArray,
+  asObject,
+  isObject,
+  newestFirst,
+  parseLocal,
+  rulesStatus,
+  ruleStatus,
+  text
+} from "open-parcels/provider";
 var ZONE = "Europe/Prague";
 var CARRIER_ID = "ceska_posta";
 var NOT_FOUND = /* @__PURE__ */ new Set(["-3", "-4"]);
-var notAState = (id) => ruleStatus2(CARRIER_ID, id) === "unknown";
+var notAState = (id) => ruleStatus(CARRIER_ID, id) === "unknown";
 function rank(id) {
-  const mapped = rulesStatus2(CARRIER_ID, { code: id });
+  const mapped = rulesStatus(CARRIER_ID, { code: id });
   return mapped?.stage === void 0 ? void 0 : [mapped.stage, mapped.status];
 }
 function normalizeEvents(backbone, enrichment) {
-  const fromHistory = asArray2(asObject2(asObject2(backbone)["states"])["state"]).filter(isObject2);
-  const fromPage = asArray2(asObject2(enrichment)["packageStates"]).filter(isObject2);
+  const fromHistory = asArray(asObject(asObject(backbone)["states"])["state"]).filter(isObject);
+  const fromPage = asArray(asObject(enrichment)["packageStates"]).filter(isObject);
   if (fromHistory.length === 0) {
     return fromPage.map((event) => ({
       id: text(event["stateId"]) ?? "",
@@ -121,7 +100,7 @@ function buildHistory(events) {
     if (event.id === "" || notAState(event.id) || event.date === null) {
       continue;
     }
-    const at = parseLocal2(`${event.date.slice(0, 10)}T${event.time ?? "00:00"}`, ZONE);
+    const at = parseLocal(`${event.date.slice(0, 10)}T${event.time ?? "00:00"}`, ZONE);
     if (at !== null) {
       history.push({
         at,
@@ -131,10 +110,11 @@ function buildHistory(events) {
       });
     }
   }
-  return newestFirst2(history);
+  return newestFirst(history);
 }
 
 // providers/ceska_posta/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // S10 (CZ)
   {
@@ -143,14 +123,14 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/ceska_posta/index.ts
 var CARRIER_ID2 = "ceska_posta";
 var HISTORY_HOST = "b2c.cpost.cz";
 var PACKAGE_HOST = "www.balikovna.cz";
-var PLAUSIBLE = carrierPattern2("ceska_posta");
+var PLAUSIBLE = carrierPattern("ceska_posta");
 var BATCH_SIZE = 10;
 var NOT_FOUND2 = /* @__PURE__ */ new Set(["-3", "-4"]);
 var sameCode = (a, b) => a.replace(/\s+/g, "").toUpperCase() === b.replace(/\s+/g, "").toUpperCase();
@@ -158,13 +138,13 @@ async function readHistory(http, codes) {
   const url = new URL(`https://${HISTORY_HOST}/services/ParcelHistory/getDataAsJson`);
   url.searchParams.set("idParcel", codes.join(";"));
   url.searchParams.set("language", "en");
-  const body = await requestJson2(http, url, "Česká pošta history");
+  const body = await requestJson(http, url, "Česká pošta history");
   if (!Array.isArray(body)) {
     throw new UnexpectedResponseError("Česká pošta history did not answer with a list.");
   }
   const found = /* @__PURE__ */ new Map();
   for (const entry of body.filter(isObject2)) {
-    const id = text(entry["id"]);
+    const id = text2(entry["id"]);
     const [only] = codes;
     const code = id === null ? codes.length === 1 ? only : void 0 : codes.find((candidate) => sameCode(candidate, id));
     if (id === null && code === void 0) {
@@ -180,10 +160,10 @@ async function readPackage(http, logger, code) {
   try {
     const url = new URL(`https://${PACKAGE_HOST}/o/cpb/package/${encodeURIComponent(code)}`);
     url.searchParams.set("lang", "en_US");
-    const body = await requestJson2(http, url, "Balíkovna package");
+    const body = await requestJson(http, url, "Balíkovna package");
     return isObject2(body) ? body : null;
   } catch (error) {
-    if (error instanceof RateLimitedError2) {
+    if (error instanceof RateLimitedError) {
       throw error;
     }
     logger.debug(
@@ -195,7 +175,7 @@ async function readPackage(http, logger, code) {
 }
 function isNotFound(backbone) {
   const states = asArray2(asObject2(backbone["states"])["state"]);
-  return states.length === 0 || states.length === 1 && NOT_FOUND2.has(text(asObject2(states[0])["id"]) ?? "");
+  return states.length === 0 || states.length === 1 && NOT_FOUND2.has(text2(asObject2(states[0])["id"]) ?? "");
 }
 function toSnapshot(code, backbone, enrichment, report) {
   const events = normalizeEvents(backbone, enrichment);
@@ -206,32 +186,32 @@ function toSnapshot(code, backbone, enrichment, report) {
   const extra = asObject2(enrichment);
   const place = asObject2(extra["pickupPlace"]);
   const outDay = status === "out_for_delivery" ? events.findLast((e) => ruleStatus2(CARRIER_ID2, e.id) === "out_for_delivery")?.date ?? null : null;
-  const window = dayWindow2(outDay, ZONE);
-  const sender = text(extra["sender"]);
+  const window = dayWindow(outDay, ZONE);
+  const sender = text2(extra["sender"]);
   const weight = num(attributes["weight"], { decimalComma: true });
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID2,
     trackingNumber: code,
     status,
-    rawStatus: lastStatusText(events) ?? text(extra["statusMessage"]),
+    rawStatus: lastStatusText(events) ?? text2(extra["statusMessage"]),
     delivered,
     deliveredAt: delivered ? history.find((e) => e.status === "delivered")?.at ?? null : null,
     expectedFrom: delivered ? null : window?.from ?? null,
     expectedTo: delivered ? null : window?.to ?? null,
     pickup: status === "at_pickup_point",
-    pickupPoint: joinParts2(text(place["name"]), text(place["address"])),
-    url: rulesTrackingUrl2(CARRIER_ID2, code),
+    pickupPoint: joinParts(text2(place["name"]), text2(place["address"])),
+    url: rulesTrackingUrl(CARRIER_ID2, code),
     sender: sender === "-" ? null : sender,
     weightKg: weightKg(weight, "kg"),
     history,
     raw: { backbone, enrichment }
   });
 }
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
 function track(context, barcodes) {
-  const report = unknownReporter2(context, "status_code", { once: false });
-  return trackBatches2(barcodes, PLAUSIBLE, BATCH_SIZE, async (batch) => {
+  const report = unknownReporter(context, "status_code", { once: false });
+  return trackBatches(barcodes, PLAUSIBLE, BATCH_SIZE, async (batch) => {
     const found = await readHistory(context.http, batch);
     const snapshots = /* @__PURE__ */ new Map();
     for (const code of batch) {
@@ -245,7 +225,7 @@ function track(context, barcodes) {
     return snapshots;
   });
 }
-var ceskaPosta = defineCarrier2({
+var ceskaPosta = defineCarrier({
   id: CARRIER_ID2,
   checkTrackingNumber,
   configSchema,
@@ -263,12 +243,12 @@ var ceskaPosta = defineCarrier2({
 
 // ceska_posta.entry.ts
 var values = Object.values(ceska_posta_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/ceska_posta/index.ts must export one provider");
 }
-var ceska_posta_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var ceska_posta_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   ceska_posta_entry_default as default
 };

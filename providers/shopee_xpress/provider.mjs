@@ -10,33 +10,30 @@ var shopee_xpress_exports = {};
 __export(shopee_xpress_exports, {
   shopeeXpress: () => shopeeXpress
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var echoRef2 = server.echoRef;
-var epochIso2 = server.epochIso;
-var isObject2 = server.isObject;
-var newestFirst2 = server.newestFirst;
-var readJson2 = server.readJson;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
+import {
+  carrierPattern,
+  asObject as asObject2,
+  defineCarrier,
+  isObject,
+  readJson,
+  trackEach,
+  TransientError,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 
 // providers/shopee_xpress/parse.ts
+import {
+  echoRef,
+  ruleStatus,
+  asArray,
+  asObject,
+  epochIso,
+  newestFirst,
+  snapshot,
+  text,
+  rulesTrackingUrl
+} from "open-parcels/provider";
 var CARRIER_ID = "shopee_xpress";
 var MARKETS = {
   BR: { host: "spx.com.br", language: "br", locale: "pt-BR" },
@@ -49,7 +46,7 @@ var MARKETS = {
 var MARKET_IDS = Object.keys(MARKETS);
 var STRINGS = { numbers: false };
 function epochSeconds(value) {
-  return typeof value === "number" && value > 0 ? epochIso2(value, "s") : null;
+  return typeof value === "number" && value > 0 ? epochIso(value, "s") : null;
 }
 function milestone(record) {
   const code = record["milestone_code"];
@@ -57,13 +54,13 @@ function milestone(record) {
 }
 function mapRecord(record) {
   const code = milestone(record);
-  return code === null ? null : ruleStatus2(CARRIER_ID, `milestone:${String(code)}`);
+  return code === null ? null : ruleStatus(CARRIER_ID, `milestone:${String(code)}`);
 }
 function describe(record) {
   return text(record["buyer_description"], STRINGS) ?? text(record["description"], STRINGS) ?? text(record["tracking_name"], STRINGS) ?? text(record["tracking_code"], STRINGS);
 }
 function records(raw) {
-  return asArray2(asObject2(raw["sls_tracking_info"])["records"]).map((record) => asObject2(record));
+  return asArray(asObject(raw["sls_tracking_info"])["records"]).map((record) => asObject(record));
 }
 function orderSnapshot(raw, requested, market, report) {
   const all = records(raw);
@@ -81,34 +78,34 @@ function orderSnapshot(raw, requested, market, report) {
       entries.push({ at, status: mapRecord(record), rawStatus, location: null });
     }
   }
-  const history = newestFirst2(entries);
+  const history = newestFirst(entries);
   const delivered = status === "delivered";
-  const estimate = asObject2(raw["edd_info"]);
-  const echoed = text(asObject2(raw["order_info"])["spx_tn"], STRINGS);
-  return snapshot2({
+  const estimate = asObject(raw["edd_info"]);
+  const echoed = text(asObject(raw["order_info"])["spx_tn"], STRINGS);
+  return snapshot({
     carrier: CARRIER_ID,
     // Filed under the code tracked; the carrier's own number (a re-label) is only a reference.
     trackingNumber: requested,
-    externalRef: echoRef2(echoed, requested),
+    externalRef: echoRef(echoed, requested),
     status,
     rawStatus: describe(newest),
     deliveredAt: delivered ? epochSeconds(newest["actual_time"]) : null,
     expectedFrom: delivered ? null : epochSeconds(estimate["edd_min"]),
     expectedTo: delivered ? null : epochSeconds(estimate["edd_max"]),
-    receiver: text(asObject2(raw["sls_tracking_info"])["receiver_name"], STRINGS),
-    url: rulesTrackingUrl2(CARRIER_ID, echoed ?? requested, MARKETS[market].locale),
+    receiver: text(asObject(raw["sls_tracking_info"])["receiver_name"], STRINGS),
+    url: rulesTrackingUrl(CARRIER_ID, echoed ?? requested, MARKETS[market].locale),
     history,
     raw
   });
 }
 
 // providers/shopee_xpress/index.ts
-var CODE_PATTERN = carrierPattern2("shopee_xpress");
-var configSchema = z2.looseObject({
+var CODE_PATTERN = carrierPattern("shopee_xpress");
+var configSchema = z.looseObject({
   /** The market the parcels were sent in; a code only resolves on its own market's host. */
-  market: z2.enum(MARKET_IDS).meta({ title: "Market" })
+  market: z.enum(MARKET_IDS).meta({ title: "Market" })
 });
-var secretSchema = z2.null();
+var secretSchema = z.null();
 async function lookUp(http, code, market) {
   const { host, language } = MARKETS[market];
   const url = new URL(`https://${host}/shipment/order/open/order/get_order_info`);
@@ -118,7 +115,7 @@ async function lookUp(http, code, market) {
   if (response.status !== 200) {
     throw new TransientError(`Shopee Xpress answered HTTP ${response.status}.`);
   }
-  const body = asObject2(readJson2(response, "Shopee Xpress"));
+  const body = asObject2(readJson(response, "Shopee Xpress"));
   if (typeof body["retcode"] !== "number") {
     throw new UnexpectedResponseError("Shopee Xpress answered without a result code.");
   }
@@ -126,7 +123,7 @@ async function lookUp(http, code, market) {
     return null;
   }
   const data = body["data"];
-  if (!isObject2(data)) {
+  if (!isObject(data)) {
     throw new UnexpectedResponseError("Shopee Xpress answered success without data.");
   }
   return data;
@@ -137,7 +134,7 @@ async function track(context, barcodes) {
   const report = (code) => {
     context.reportUnknown("milestone_code", code);
   };
-  const result = await trackEach2(barcodes, CODE_PATTERN, async (barcode) => {
+  const result = await trackEach(barcodes, CODE_PATTERN, async (barcode) => {
     const raw = await lookUp(context.http, barcode, market);
     if (raw === null) {
       unanswered.add(barcode);
@@ -151,7 +148,7 @@ async function track(context, barcodes) {
   return { snapshots: result.snapshots, complete: asked.length === barcodes.length, asked };
 }
 var PUBLIC = { intervalMs: 6e3, burst: 2 };
-var shopeeXpress = defineCarrier2({
+var shopeeXpress = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -167,12 +164,12 @@ var shopeeXpress = defineCarrier2({
 
 // shopee_xpress.entry.ts
 var values = Object.values(shopee_xpress_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/shopee_xpress/index.ts must export one provider");
 }
-var shopee_xpress_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var shopee_xpress_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   shopee_xpress_entry_default as default
 };

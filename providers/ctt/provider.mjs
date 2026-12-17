@@ -10,40 +10,43 @@ var ctt_exports = {};
 __export(ctt_exports, {
   ctt: () => ctt
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierKey2 = server.carrierKey;
-var carrierPattern2 = server.carrierPattern;
-var checkDigits2 = server.checkDigits;
-var defineCarrier2 = server.defineCarrier;
-var expectStatus2 = server.expectStatus;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var parseLocal2 = server.parseLocal;
-var readJson2 = server.readJson;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var unknownReporter2 = server.unknownReporter;
+import {
+  carrierPattern,
+  asArray as asArray2,
+  asObject as asObject3,
+  carrierKey,
+  defineCarrier,
+  isObject as isObject3,
+  isoTime as isoTime2,
+  newestFirst as newestFirst2,
+  ruleStatus as ruleStatus2,
+  snapshot as snapshot2,
+  text as text3,
+  trackEach,
+  unknownReporter,
+  rulesTrackingUrl as rulesTrackingUrl2
+} from "open-parcels/provider";
 
 // providers/ctt/express.ts
-var isoTime3 = (value) => isoTime2(value, { naive: "utc", epoch: "ms", keepFraction: true });
+import {
+  asArray,
+  asObject,
+  expectStatus,
+  isObject,
+  isoTime as kitIsoTime,
+  newestFirst,
+  parseLocal,
+  readJson,
+  ruleStatus,
+  snapshot,
+  text,
+  UnexpectedResponseError,
+  rulesTrackingUrl
+} from "open-parcels/provider";
+var isoTime = (value) => kitIsoTime(value, { naive: "utc", epoch: "ms", keepFraction: true });
 var EXPRESS_HOST = "wct.cttexpress.com";
-var expressStatus = (code, report) => code === null ? null : ruleStatus2("ctt", `express:${code}`, report);
+var expressStatus = (code, report) => code === null ? null : ruleStatus("ctt", `express:${code}`, report);
 function isExpressCode(code) {
   return /^\d+$/.test(code);
 }
@@ -51,22 +54,22 @@ async function lookUpExpress(http, code) {
   const url = new URL(`https://${EXPRESS_HOST}/p_track_redis_v2.php`);
   url.searchParams.set("sc", code);
   const response = await http.request(url, { headers: { accept: "application/json" } });
-  expectStatus2(response, "CTT Express");
+  expectStatus(response, "CTT Express");
   if (response.body.trim() === "") {
     return null;
   }
-  const body = readJson2(response, "CTT Express");
-  const history = asObject2(asObject2(body)["data"])["shipping_history"];
-  if (!isObject2(body) || body["error"] !== null && body["error"] !== void 0) {
+  const body = readJson(response, "CTT Express");
+  const history = asObject(asObject(body)["data"])["shipping_history"];
+  if (!isObject(body) || body["error"] !== null && body["error"] !== void 0) {
     throw new UnexpectedResponseError("CTT Express reported an error.");
   }
-  if (!isObject2(history) || !Array.isArray(history["events"])) {
+  if (!isObject(history) || !Array.isArray(history["events"])) {
     throw new UnexpectedResponseError("CTT Express answered without events.");
   }
   return history;
 }
 function expressSnapshot(raw, code, report) {
-  const events = asArray2(raw["events"]).filter(isObject2).map((event) => ({ event, at: isoTime3(event["event_date"]) })).sort((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
+  const events = asArray(raw["events"]).filter(isObject).map((event) => ({ event, at: isoTime(event["event_date"]) })).sort((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
   const statusEvents = events.filter(({ event }) => event["type"] === "STATUS");
   const newest = statusEvents.at(-1);
   const newestCode = newest === void 0 ? null : text(newest.event["code"]);
@@ -74,8 +77,8 @@ function expressSnapshot(raw, code, report) {
     report(newestCode ?? "");
   });
   const delivered = status === "delivered";
-  const revised = events.filter(({ event }) => event["code"] === "71_INAT").map(({ event }) => text(asObject2(event["detail"])["delivery_date"])).findLast((day) => day !== null);
-  const planned = delivered || status === "returning" || revised === void 0 ? null : parseLocal2(revised, "Europe/Madrid");
+  const revised = events.filter(({ event }) => event["code"] === "71_INAT").map(({ event }) => text(asObject(event["detail"])["delivery_date"])).findLast((day) => day !== null);
+  const planned = delivered || status === "returning" || revised === void 0 ? null : parseLocal(revised, "Europe/Madrid");
   const history = statusEvents.flatMap(({ event, at }) => {
     const rawStatus = text(event["description"]) ?? text(event["code"]);
     return at === null || rawStatus === null ? [] : [
@@ -87,7 +90,7 @@ function expressSnapshot(raw, code, report) {
       }
     ];
   });
-  return snapshot2({
+  return snapshot({
     carrier: "ctt",
     trackingNumber: code,
     status,
@@ -96,14 +99,23 @@ function expressSnapshot(raw, code, report) {
     deliveredAt: delivered ? newest?.at ?? null : null,
     expectedFrom: planned,
     pickup: status === "at_pickup_point",
-    pickupPoint: status === "at_pickup_point" && newest !== void 0 ? text(asObject2(newest.event["detail"])["delivery_location"]) : null,
-    url: rulesTrackingUrl2("ctt", code, "es"),
-    history: newestFirst2(history),
+    pickupPoint: status === "at_pickup_point" && newest !== void 0 ? text(asObject(newest.event["detail"])["delivery_location"]) : null,
+    url: rulesTrackingUrl("ctt", code, "es"),
+    history: newestFirst(history),
     raw
   });
 }
 
 // providers/ctt/portal.ts
+import {
+  asObject as asObject2,
+  expectStatus as expectStatus2,
+  isObject as isObject2,
+  readJson as readJson2,
+  text as text2,
+  TransientError,
+  UnexpectedResponseError as UnexpectedResponseError2
+} from "open-parcels/provider";
 var PORTAL_HOST = "appserver.ctt.pt";
 var BASE = `https://${PORTAL_HOST}/CustomerArea`;
 var SCREEN = `${BASE}/screenservices/CustomerArea/CustomerArea/PublicArea_Detail`;
@@ -124,9 +136,9 @@ async function moduleVersion(http) {
   if (state.moduleVersion === null) {
     const response = await http.request(new URL(`${BASE}/moduleservices/moduleversioninfo`));
     ok(response, "version info");
-    const token = text(asObject2(readJson2(response, "CTT version info"))["versionToken"]);
+    const token = text2(asObject2(readJson2(response, "CTT version info"))["versionToken"]);
     if (token === null) {
-      throw new UnexpectedResponseError("CTT version info has no token.");
+      throw new UnexpectedResponseError2("CTT version info has no token.");
     }
     state.moduleVersion = token;
   }
@@ -138,9 +150,9 @@ async function screenScript(http, version) {
   const urlVersions = asObject2(
     asObject2(asObject2(readJson2(manifest, "CTT manifest"))["manifest"])["urlVersions"]
   );
-  const token = text(urlVersions[SCRIPT_PATH]);
+  const token = text2(urlVersions[SCRIPT_PATH]);
   if (token === null) {
-    throw new UnexpectedResponseError("CTT manifest does not list the tracking screen.");
+    throw new UnexpectedResponseError2("CTT manifest does not list the tracking screen.");
   }
   const script = await http.request(new URL(`https://${PORTAL_HOST}${SCRIPT_PATH}?${token}`), {
     maxBytes: SCRIPT_MAX_BYTES
@@ -162,7 +174,7 @@ async function apiVersion(http, action) {
   }
   const version = state.apiVersions.get(action);
   if (version === void 0) {
-    throw new UnexpectedResponseError(`CTT screen script has no version for ${action}.`);
+    throw new UnexpectedResponseError2(`CTT screen script has no version for ${action}.`);
   }
   return version;
 }
@@ -210,12 +222,12 @@ async function callAction(http, action, variables, retries = { session: true, ve
   ok(response, "tracking");
   const payload = readJson2(response, "CTT tracking");
   if (!isObject2(payload)) {
-    throw new UnexpectedResponseError("CTT tracking did not answer with an object.");
+    throw new UnexpectedResponseError2("CTT tracking did not answer with an object.");
   }
   const versionInfo = asObject2(payload["versionInfo"]);
   if (versionInfo["hasModuleVersionChanged"] === true || versionInfo["hasApiVersionChanged"] === true) {
     if (!retries.version) {
-      throw new UnexpectedResponseError("CTT still reports stale versions after a refresh.");
+      throw new UnexpectedResponseError2("CTT still reports stale versions after a refresh.");
     }
     state.moduleVersion = null;
     state.apiVersions.clear();
@@ -242,6 +254,7 @@ async function lookUpPortal(http, code) {
 }
 
 // providers/ctt/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // S10 (PT)
   {
@@ -250,59 +263,59 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/ctt/index.ts
 var CARRIER_ID = "ctt";
-var PLAUSIBLE = carrierPattern2("ctt");
+var PLAUSIBLE = carrierPattern("ctt");
 var stateStatus = (id, report) => id === null ? null : ruleStatus2(CARRIER_ID, `state:${id}`, report);
 function cttTime(value) {
-  const raw = text(value);
+  const raw = text3(value);
   return raw === null || raw.startsWith("1900-01-01") ? null : isoTime2(raw, { naive: "utc", keepFraction: true });
 }
 function portalSnapshot(raw, code, report) {
-  const events = asArray2(asObject2(raw["Events"])["List"]).filter(isObject2);
+  const events = asArray2(asObject3(raw["Events"])["List"]).filter(isObject3);
   const newest = events[0];
-  const newestId = newest === void 0 ? null : text(newest["StateId"]);
+  const newestId = newest === void 0 ? null : text3(newest["StateId"]);
   const status = stateStatus(newestId, () => {
     report(newestId ?? "");
   });
-  const firstWith = (wanted) => events.find((event) => stateStatus(text(event["StateId"])) === wanted);
+  const firstWith = (wanted) => events.find((event) => stateStatus(text3(event["StateId"])) === wanted);
   const history = events.flatMap((event) => {
     const at = cttTime(event["DateTime"]);
-    const rawStatus = text(event["Event"]) ?? text(event["State"]);
+    const rawStatus = text3(event["Event"]) ?? text3(event["State"]);
     return at === null || rawStatus === null ? [] : [
       {
         at,
         rawStatus,
-        status: stateStatus(text(event["StateId"])),
-        location: text(event["Local"])
+        status: stateStatus(text3(event["StateId"])),
+        location: text3(event["Local"])
       }
     ];
   });
-  const barcode = text(raw["ObjectCode"]) ?? code;
+  const barcode = text3(raw["ObjectCode"]) ?? code;
   return snapshot2({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
-    rawStatus: newest === void 0 ? null : text(newest["State"]),
+    rawStatus: newest === void 0 ? null : text3(newest["State"]),
     delivered: status === "delivered",
     deliveredAt: status === "delivered" ? cttTime(firstWith("delivered")?.["DateTime"]) : null,
     pickup: status === "at_pickup_point",
-    pickupPoint: status === "at_pickup_point" ? text(firstWith("at_pickup_point")?.["Local"]) : null,
+    pickupPoint: status === "at_pickup_point" ? text3(firstWith("at_pickup_point")?.["Local"]) : null,
     url: rulesTrackingUrl2(CARRIER_ID, barcode),
-    sender: text(raw["Sender"]),
-    receiver: text(raw["Recipient"]),
+    sender: text3(raw["Sender"]),
+    receiver: text3(raw["Recipient"]),
     history: newestFirst2(history),
     raw
   });
 }
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
 async function track(context, barcodes) {
-  const report = unknownReporter2(context, "status_code", { once: false });
-  return trackEach2(barcodes, PLAUSIBLE, async (barcode) => {
+  const report = unknownReporter(context, "status_code", { once: false });
+  return trackEach(barcodes, PLAUSIBLE, async (barcode) => {
     const code = barcode.toUpperCase();
     if (isExpressCode(code)) {
       const raw2 = await lookUpExpress(context.http, code);
@@ -314,7 +327,7 @@ async function track(context, barcodes) {
     return raw === null ? null : portalSnapshot(raw, barcode, report);
   });
 }
-var ctt = defineCarrier2({
+var ctt = defineCarrier({
   id: CARRIER_ID,
   checkTrackingNumber,
   configSchema,
@@ -327,7 +340,7 @@ var ctt = defineCarrier2({
       "*": { intervalMs: 1e4, burst: 1 }
     },
     userAgent: {
-      value: carrierKey2(CARRIER_ID, "browser_user_agent"),
+      value: carrierKey(CARRIER_ID, "browser_user_agent"),
       reason: "The CTT tracking hosts sit behind a firewall that rejects non-browser clients (error 1010)."
     }
   },
@@ -336,12 +349,12 @@ var ctt = defineCarrier2({
 
 // ctt.entry.ts
 var values = Object.values(ctt_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/ctt/index.ts must export one provider");
 }
-var ctt_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var ctt_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   ctt_entry_default as default
 };

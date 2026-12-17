@@ -10,34 +10,27 @@ var ics_courier_exports = {};
 __export(ics_courier_exports, {
   icsCourier: () => icsCourier
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var expectStatus2 = server.expectStatus;
-var isoTime2 = server.isoTime;
-var rulesStatus2 = server.rulesStatus;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var unescapeHtml2 = server.unescapeHtml;
-var zonedIso2 = server.zonedIso;
+import { defineCarrier, trackEach } from "open-parcels/provider";
 
 // providers/ics_courier/tracking.ts
+import {
+  carrierPattern,
+  expectStatus,
+  isoTime,
+  rulesStatus,
+  snapshot,
+  text,
+  unescapeHtml,
+  UnexpectedResponseError,
+  zonedIso
+} from "open-parcels/provider";
 var CARRIER_ID = "ics_courier";
 var TRACKING_HOST = "www1.icscourier.ca";
 var SOAP_NAMESPACE = "http://www.icscourier.ca/";
 var SOAP_ACTION = `${SOAP_NAMESPACE}TracePackgeWithSequence`;
 var TIME_ZONE = "America/Toronto";
-var BARCODE_PATTERN = carrierPattern2("ics_courier");
+var BARCODE_PATTERN = carrierPattern("ics_courier");
 function escapeXml(value) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
@@ -64,7 +57,7 @@ function parseRecords(body) {
   for (const match of body.matchAll(RECORD)) {
     const fields = {};
     for (const leaf of (match[1] ?? "").matchAll(LEAF)) {
-      fields[leaf[1] ?? ""] = unescapeHtml2(leaf[2] ?? "").trim();
+      fields[leaf[1] ?? ""] = unescapeHtml(leaf[2] ?? "").trim();
     }
     if (Object.keys(fields).length > 0) {
       records.push(fields);
@@ -85,7 +78,7 @@ async function lookUp(http, barcode) {
       maxBytes: 512 * 1024
     }
   );
-  expectStatus2(response, "ICS Courier tracking", 200);
+  expectStatus(response, "ICS Courier tracking", 200);
   const records = parseRecords(response.body);
   if (records.length === 0) {
     throw new UnexpectedResponseError("ICS Courier answered without a tracking record.");
@@ -98,7 +91,7 @@ function recordTime(value) {
     value ?? ""
   );
   if (local !== null) {
-    return zonedIso2(
+    return zonedIso(
       {
         year: Number(local[1]),
         month: Number(local[2]),
@@ -110,7 +103,7 @@ function recordTime(value) {
       TIME_ZONE
     );
   }
-  return isoTime2(value, { naive: "reject" });
+  return isoTime(value, { naive: "reject" });
 }
 function describe(record) {
   const status = record["Status"] ?? "";
@@ -146,7 +139,7 @@ function trackingSnapshot(barcode, records, report) {
   const reported = /* @__PURE__ */ new Set();
   const mapCode = (code) => {
     const key = code === void 0 || code === "" ? "(empty)" : code;
-    const status2 = rulesStatus2("ics_courier", { code: key })?.status ?? null;
+    const status2 = rulesStatus("ics_courier", { code: key })?.status ?? null;
     if (status2 === null && !reported.has(key)) {
       reported.add(key);
       report("status_code", key);
@@ -165,7 +158,7 @@ function trackingSnapshot(barcode, records, report) {
   const latest = events.at(-1);
   const status = latest === void 0 ? null : mapCode(latest["Code"]);
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -178,18 +171,18 @@ function trackingSnapshot(barcode, records, report) {
 }
 
 // providers/ics_courier/index.ts
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
 async function track(context, barcodes) {
   const report = (kind, key) => {
     context.reportUnknown(kind, key);
   };
-  return trackEach2(barcodes, BARCODE_PATTERN, async (barcode) => {
+  return trackEach(barcodes, BARCODE_PATTERN, async (barcode) => {
     const records = await lookUp(context.http, barcode);
     return records === null ? null : trackingSnapshot(barcode, records, report);
   });
 }
-var icsCourier = defineCarrier2({
+var icsCourier = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -205,12 +198,12 @@ var icsCourier = defineCarrier2({
 
 // ics_courier.entry.ts
 var values = Object.values(ics_courier_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/ics_courier/index.ts must export one provider");
 }
-var ics_courier_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var ics_courier_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   ics_courier_entry_default as default
 };

@@ -10,37 +10,29 @@ var apple_express_exports = {};
 __export(apple_express_exports, {
   appleExpress: () => appleExpress
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var isObject2 = server.isObject;
-var isTimeZone2 = server.isTimeZone;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var readObject = server.readObject;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var zonedIso2 = server.zonedIso;
-
-// providers/apple_express/index.ts
+import {
+  carrierPattern,
+  asArray,
+  asObject,
+  defineCarrier,
+  isObject,
+  isoTime,
+  isTimeZone,
+  newestFirst,
+  readObject,
+  ruleStatus,
+  snapshot,
+  text,
+  trackEach,
+  TransientError,
+  UnexpectedResponseError,
+  zonedIso,
+  rulesTrackingUrl
+} from "open-parcels/provider";
 var CARRIER_ID = "apple_express";
 var API_HOST = "trackapi.appleexpress.com";
-var PLAUSIBLE = carrierPattern2("apple_express");
+var PLAUSIBLE = carrierPattern("apple_express");
 var DEFAULT_ZONE = "America/Toronto";
 var WINDOW_MS = 6 * 60 * 60 * 1e3;
 var MONTHS = [
@@ -69,7 +61,7 @@ function sentenceTime(value, prefix, zone) {
   if (match === null || month === 0 || hour < 1 || hour > 12) {
     return null;
   }
-  return zonedIso2(
+  return zonedIso(
     {
       year: Number(match[3]),
       month,
@@ -92,22 +84,22 @@ async function lookUp(http, barcode) {
   if ("orderDetails" in payload && payload["orderDetails"] === null && (payload["statusDetails"] ?? null) === null) {
     return null;
   }
-  if (!isObject2(payload["orderDetails"]) || !Array.isArray(payload["statusDetails"])) {
+  if (!isObject(payload["orderDetails"]) || !Array.isArray(payload["statusDetails"])) {
     throw new UnexpectedResponseError("Apple Express tracking answered without order or status.");
   }
   return payload;
 }
 function appleExpressSnapshot(raw, barcode, zone, report) {
-  const order = asObject2(raw["orderDetails"]);
+  const order = asObject(raw["orderDetails"]);
   const current = text(order["currentStatus"]);
-  const status = ruleStatus2(CARRIER_ID, current);
+  const status = ruleStatus(CARRIER_ID, current);
   const history = [];
   const unmapped = /* @__PURE__ */ new Set();
-  for (const entry of asArray2(raw["statusDetails"])) {
-    const event = asObject2(entry);
+  for (const entry of asArray(raw["statusDetails"])) {
+    const event = asObject(entry);
     const code2 = text(event["status"]);
-    const at = isoTime2(event["generatedAt"], { naive: { zone } });
-    const mapped = ruleStatus2(CARRIER_ID, code2, (key) => unmapped.add(key));
+    const at = isoTime(event["generatedAt"], { naive: { zone } });
+    const mapped = ruleStatus(CARRIER_ID, code2, (key) => unmapped.add(key));
     const rawStatus = text(event["statusDescriptionOverride"]) ?? code2;
     if (at !== null && rawStatus !== null) {
       history.push({
@@ -125,7 +117,7 @@ function appleExpressSnapshot(raw, barcode, zone, report) {
   const delivered = status === "delivered";
   const windowEnd = delivered ? null : sentenceTime(order["statusChangeText"], "Estimated Delivery:", zone);
   const code = text(order["appleTrackingNumber"]) ?? barcode;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -134,16 +126,16 @@ function appleExpressSnapshot(raw, barcode, zone, report) {
     deliveredAt: delivered ? sentenceTime(order["statusChangeText"], "Delivered ", zone) : null,
     expectedFrom: windowEnd === null ? null : new Date(Date.parse(windowEnd) - WINDOW_MS).toISOString(),
     expectedTo: windowEnd,
-    url: rulesTrackingUrl2(CARRIER_ID, code),
-    history: newestFirst2(history),
+    url: rulesTrackingUrl(CARRIER_ID, code),
+    history: newestFirst(history),
     raw
   });
 }
-var configSchema = z2.looseObject({
-  timeZone: z2.string().refine(isTimeZone2, "Not a known time zone.").optional().describe("Time zone of the delivery area; Apple Express times carry no offset.").meta({ title: "Time zone" })
+var configSchema = z.looseObject({
+  timeZone: z.string().refine(isTimeZone, "Not a known time zone.").optional().describe("Time zone of the delivery area; Apple Express times carry no offset.").meta({ title: "Time zone" })
 });
-var secretSchema = z2.null();
-var appleExpress = defineCarrier2({
+var secretSchema = z.null();
+var appleExpress = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -152,7 +144,7 @@ var appleExpress = defineCarrier2({
   http: {
     limits: { [API_HOST]: { intervalMs: 5e3, burst: 2 }, "*": { intervalMs: 1e4, burst: 1 } }
   },
-  track: (context, barcodes) => trackEach2(barcodes, PLAUSIBLE, async (barcode) => {
+  track: (context, barcodes) => trackEach(barcodes, PLAUSIBLE, async (barcode) => {
     const raw = await lookUp(context.http, barcode);
     return raw === null ? null : appleExpressSnapshot(raw, barcode, context.config.timeZone ?? DEFAULT_ZONE, (value) => {
       context.reportUnknown("status_text", value);
@@ -162,12 +154,12 @@ var appleExpress = defineCarrier2({
 
 // apple_express.entry.ts
 var values = Object.values(apple_express_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/apple_express/index.ts must export one provider");
 }
-var apple_express_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var apple_express_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   apple_express_entry_default as default
 };

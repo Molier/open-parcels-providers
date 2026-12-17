@@ -10,32 +10,28 @@ var amazon_shipping_exports = {};
 __export(amazon_shipping_exports, {
   amazonShipping: () => amazonShipping
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var readObject = server.readObject;
-var rulesStatus2 = server.rulesStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var zonedIso2 = server.zonedIso;
+import {
+  carrierPattern,
+  asArray as asArray3,
+  asObject as asObject3,
+  defineCarrier,
+  snapshot,
+  text as text3,
+  trackEach
+} from "open-parcels/provider";
 
 // providers/amazon_shipping/lookup.ts
+import {
+  asArray,
+  asObject,
+  isObject,
+  readObject,
+  rulesTrackingUrl,
+  text,
+  TransientError,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 var HISTORY_EXPIRED = "SHIPMENT_OLDER_THAN_SUPPORTED_AGE";
 var SERVED_SOURCES = /* @__PURE__ */ new Set(["SWA", "MCF"]);
 var NOT_SERVED = /* @__PURE__ */ new Set([
@@ -60,7 +56,7 @@ function regionFor(barcode) {
   return REGIONS[code.slice(0, 2)] ?? FRANCE;
 }
 function publicUrl(barcode) {
-  return rulesTrackingUrl2("amazon_shipping", barcode, regionFor(barcode).locale);
+  return rulesTrackingUrl("amazon_shipping", barcode, regionFor(barcode).locale);
 }
 function decodeNested(payload) {
   const decoded = { ...payload };
@@ -75,11 +71,11 @@ function decodeNested(payload) {
       throw new UnexpectedResponseError(`Amazon Shipping sent ${name} that is not valid JSON.`);
     }
   }
-  if (!isObject2(decoded["progressTracker"])) {
+  if (!isObject(decoded["progressTracker"])) {
     throw new UnexpectedResponseError("Amazon Shipping answered without a progress tracker.");
   }
   const history = decoded["eventHistory"];
-  if (history !== void 0 && history !== null && !isObject2(history)) {
+  if (history !== void 0 && history !== null && !isObject(history)) {
     throw new UnexpectedResponseError(
       "Amazon Shipping sent an event history that is not an object."
     );
@@ -102,8 +98,8 @@ async function lookUp(http, barcode, report) {
     throw new TransientError(`Amazon Shipping tracking answered HTTP ${response.status}.`);
   }
   const envelope = decodeNested(readObject(response, "Amazon Shipping tracking"));
-  const tracker = asObject2(envelope["progressTracker"]);
-  const errors = asArray2(tracker["errors"]).map((error) => text(asObject2(error)["errorCode"])).filter((code) => code !== null);
+  const tracker = asObject(envelope["progressTracker"]);
+  const errors = asArray(tracker["errors"]).map((error) => text(asObject(error)["errorCode"])).filter((code) => code !== null);
   if (errors.includes(HISTORY_EXPIRED)) {
     return envelope;
   }
@@ -123,6 +119,12 @@ async function lookUp(http, barcode, report) {
 }
 
 // providers/amazon_shipping/status.ts
+import {
+  asArray as asArray2,
+  asObject as asObject2,
+  rulesStatus,
+  text as text2
+} from "open-parcels/provider";
 var AMAZON_ID = "amazon";
 var GUESSES_ID = "amazon_shipping";
 var VAN_LEAVING_MS = 60 * 60 * 1e3;
@@ -132,11 +134,11 @@ function classify(code, report) {
   if (code === null || key(code) === "") {
     return null;
   }
-  const exact = rulesStatus2(AMAZON_ID, { code: snake(code) });
+  const exact = rulesStatus(AMAZON_ID, { code: snake(code) });
   if (exact !== null) {
     return exact.status;
   }
-  const guess = rulesStatus2(GUESSES_ID, { text: key(code) });
+  const guess = rulesStatus(GUESSES_ID, { text: key(code) });
   if (guess?.status === "unknown") {
     return null;
   }
@@ -156,7 +158,7 @@ function orderedEvents(events, parse) {
     if (moment === null) {
       continue;
     }
-    const code = text(raw["eventCode"]);
+    const code = text2(raw["eventCode"]);
     const location = locationKey(raw);
     const identity = `${moment.sortKey}/${location}/${code ?? ""}`;
     if (!seen.has(identity)) {
@@ -183,8 +185,8 @@ function metaValue(metadata, name) {
   const value = asObject2(item);
   return value["stringValue"] ?? value["date"] ?? value["value"] ?? null;
 }
-function resolveStatus2(summary, events, report) {
-  const summaryCode = text(metaValue(asObject2(summary["metadata"]), "trackingStatus")) ?? text(summary["status"]);
+function resolveStatus(summary, events, report) {
+  const summaryCode = text2(metaValue(asObject2(summary["metadata"]), "trackingStatus")) ?? text2(summary["status"]);
   const newestCode = events.at(-1)?.code ?? null;
   const fromSummary = classify(summaryCode, report);
   if (fromSummary !== null && key(summaryCode ?? "") !== key(newestCode ?? "")) {
@@ -199,15 +201,16 @@ function resolveStatus2(summary, events, report) {
     }
   }
   for (const tag of asArray2(summary["containerStatusTags"])) {
-    const status = classify(text(tag), report);
+    const status = classify(text2(tag), report);
     if (status !== null) {
-      return { status, rawStatus: text(tag) };
+      return { status, rawStatus: text2(tag) };
     }
   }
   return { status: null, rawStatus: summaryCode ?? newestCode };
 }
 
 // providers/amazon_shipping/time.ts
+import { isoTime, zonedIso } from "open-parcels/provider";
 var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 var US_LONG = /^([A-Za-z]{3}) (\d{1,2}), (\d{4})(?:, (\d{1,2}):(\d{2})(?::(\d{2}))? ?([AaPp][Mm]))?$/;
 var LOCAL_ISO = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/;
@@ -221,7 +224,7 @@ function fromWall(wall, zone) {
     wall.minute ?? 0,
     wall.second ?? 0
   );
-  return { sortKey, iso: zone === null ? null : zonedIso2(wall, zone) };
+  return { sortKey, iso: zone === null ? null : zonedIso(wall, zone) };
 }
 function usLong(value) {
   const match = US_LONG.exec(value);
@@ -259,7 +262,7 @@ function parseMoment(value, zone) {
   if (wall !== null) {
     return fromWall(wall, zone);
   }
-  const exact = isoTime2(cleaned, { naive: "reject" });
+  const exact = isoTime(cleaned, { naive: "reject" });
   if (exact !== null) {
     return { sortKey: Date.parse(exact), iso: exact };
   }
@@ -276,23 +279,23 @@ function parseMoment(value, zone) {
 
 // providers/amazon_shipping/index.ts
 var PLUGIN_ID = "amazon_shipping";
-var PLAUSIBLE = carrierPattern2("amazon_shipping");
+var PLAUSIBLE = carrierPattern("amazon_shipping");
 function sender(raw, summary) {
-  return text(asObject2(raw["shipperDetails"])["shipperName"]) ?? text(metaValue(asObject2(summary["metadata"]), "shipperName"));
+  return text3(asObject3(raw["shipperDetails"])["shipperName"]) ?? text3(metaValue(asObject3(summary["metadata"]), "shipperName"));
 }
 function amazonShippingSnapshot(raw, barcode, report) {
   const { zone } = regionFor(barcode);
   const parse = (value) => parseMoment(value, zone);
-  const tracker = asObject2(raw["progressTracker"]);
-  const summary = asObject2(tracker["summary"]);
-  const events = orderedEvents(asObject2(raw["eventHistory"])["eventHistory"], parse);
-  const expired = asArray2(tracker["errors"]).some(
-    (error) => asObject2(error)["errorCode"] === HISTORY_EXPIRED
+  const tracker = asObject3(raw["progressTracker"]);
+  const summary = asObject3(tracker["summary"]);
+  const events = orderedEvents(asObject3(raw["eventHistory"])["eventHistory"], parse);
+  const expired = asArray3(tracker["errors"]).some(
+    (error) => asObject3(error)["errorCode"] === HISTORY_EXPIRED
   );
-  const { status, rawStatus } = expired ? { status: null, rawStatus: HISTORY_EXPIRED } : resolveStatus2(summary, events, report);
+  const { status, rawStatus } = expired ? { status: null, rawStatus: HISTORY_EXPIRED } : resolveStatus(summary, events, report);
   const delivered = status === "delivered";
   const deliveredEvent = [...events].reverse().find((event) => key(event.code ?? "") === "DELIVERED");
-  const metadata = asObject2(summary["metadata"]);
+  const metadata = asObject3(summary["metadata"]);
   const expected = parse(
     tracker["expectedDeliveryDate"] ?? metaValue(metadata, "expectedDeliveryDate")
   );
@@ -306,7 +309,7 @@ function amazonShippingSnapshot(raw, barcode, report) {
       }
     ]
   );
-  return snapshot2({
+  return snapshot({
     carrier: AMAZON_ID,
     trackingNumber: barcode,
     status,
@@ -321,10 +324,10 @@ function amazonShippingSnapshot(raw, barcode, report) {
     raw
   });
 }
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
 var TRACKER_LIMIT = { intervalMs: 6e3, burst: 2 };
-var amazonShipping = defineCarrier2({
+var amazonShipping = defineCarrier({
   id: PLUGIN_ID,
   configSchema,
   secretSchema,
@@ -339,7 +342,7 @@ var amazonShipping = defineCarrier2({
       "*": { intervalMs: 1e4, burst: 1 }
     }
   },
-  track: (context, barcodes) => trackEach2(barcodes, PLAUSIBLE, async (barcode) => {
+  track: (context, barcodes) => trackEach(barcodes, PLAUSIBLE, async (barcode) => {
     const raw = await lookUp(context.http, barcode, (kind, value) => {
       context.reportUnknown(kind, value);
     });
@@ -351,12 +354,12 @@ var amazonShipping = defineCarrier2({
 
 // amazon_shipping.entry.ts
 var values = Object.values(amazon_shipping_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/amazon_shipping/index.ts must export one provider");
 }
-var amazon_shipping_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var amazon_shipping_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   amazon_shipping_entry_default as default
 };

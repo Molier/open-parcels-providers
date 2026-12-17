@@ -24,12 +24,10 @@ first: the server defines the provider API, the manifest format and the gate.
 - **Bundles:** `OPENPARCELS_SERVER_DIR=../open-parcels node tools/build-bundles.mjs` builds every
   code provider's `provider.mjs` (never edit one by hand); commit them with the sources. The server installs the
   bundle, its manifest and its translations, never the sources.
-- **Kit functions newer than the published server** are bundled, not imported: `BACKPORTED` in
-  `tools/build-bundles.mjs` lists them, and every bundle reads the server's other API names off
-  the `open-parcels/provider` namespace, so a bundle loads on an older server and only a missing
-  function fails where it is called. A provider needing a newer server than the one published
-  says so in the release notes; drop entries from `BACKPORTED` once the providers need a server
-  that has them.
+- **The providers need the server they are released with** (owner decision on AU-3-7): every
+  bundle imports the provider API by name from `open-parcels/provider`, nothing of the server is
+  bundled in, so a server whose API lacks a name refuses to load the bundle. The server deploys
+  before each providers release.
 - **The repo manifest lists every provider** (`open-parcels-repo.json`: `id`, `kind` (`code` or
   `declarative`), `folder`), and `themes` and `consumers` the same way. A folder not listed, or a
   listed folder missing, fails the server's test.

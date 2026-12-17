@@ -10,36 +10,28 @@ var better_trucks_exports = {};
 __export(better_trucks_exports, {
   betterTrucks: () => betterTrucks
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var isTimeZone2 = server.isTimeZone;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var readObject = server.readObject;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-
-// providers/better_trucks/index.ts
+import {
+  carrierPattern,
+  asArray,
+  asObject,
+  defineCarrier,
+  isoTime,
+  isTimeZone,
+  newestFirst,
+  readObject,
+  ruleStatus,
+  snapshot,
+  text,
+  trackEach,
+  TransientError,
+  rulesTrackingUrl
+} from "open-parcels/provider";
 var CARRIER_ID = "better_trucks";
 var HOST = "tracking.bettertrucks.com";
-var PLAUSIBLE = carrierPattern2("better_trucks");
+var PLAUSIBLE = carrierPattern("better_trucks");
 var DEFAULT_ZONE = "UTC";
-var stage = (code) => ruleStatus2(CARRIER_ID, code);
+var stage = (code) => ruleStatus(CARRIER_ID, code);
 async function lookUp(http, barcode) {
   const url = new URL(`https://${HOST}/api/tracking/${encodeURIComponent(barcode)}`);
   url.searchParams.set("isFromExternalTracking", "true");
@@ -48,19 +40,19 @@ async function lookUp(http, barcode) {
     throw new TransientError(`Better Trucks tracking answered HTTP ${response.status}.`);
   }
   const payload = readObject(response, "Better Trucks tracking");
-  const status = text(asObject2(payload["tracking_status"])["status"]);
-  return status === "UNKNOWN" || asArray2(payload["tracking_history"]).length === 0 ? null : payload;
+  const status = text(asObject(payload["tracking_status"])["status"]);
+  return status === "UNKNOWN" || asArray(payload["tracking_history"]).length === 0 ? null : payload;
 }
 function betterTrucksSnapshot(raw, barcode, zone, report) {
-  const current = asObject2(raw["tracking_status"]);
+  const current = asObject(raw["tracking_status"]);
   const code = text(current["status"]);
   const status = stage(code);
   const history = [];
   const unmapped = /* @__PURE__ */ new Set();
-  for (const entry of asArray2(raw["tracking_history"])) {
-    const event = asObject2(entry);
+  for (const entry of asArray(raw["tracking_history"])) {
+    const event = asObject(entry);
     const eventCode = text(event["status"]);
-    const at = isoTime2(event["object_created"], { naive: { zone } });
+    const at = isoTime(event["object_created"], { naive: { zone } });
     if (eventCode !== null && stage(eventCode) === null) {
       unmapped.add(eventCode);
     }
@@ -74,25 +66,25 @@ function betterTrucksSnapshot(raw, barcode, zone, report) {
   unmapped.forEach(report);
   const delivered = status === "delivered";
   const resolved = text(raw["tracking_number"]) ?? barcode;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: resolved,
     status,
     rawStatus: code,
     delivered,
-    deliveredAt: delivered ? isoTime2(current["object_created"], { naive: { zone } }) : null,
+    deliveredAt: delivered ? isoTime(current["object_created"], { naive: { zone } }) : null,
     // A point estimate; once delivered it is rewritten to the delivery time, so it is dropped.
-    expectedFrom: delivered ? null : isoTime2(raw["eta"], { naive: { zone } }),
-    url: rulesTrackingUrl2(CARRIER_ID, resolved),
-    history: newestFirst2(history),
+    expectedFrom: delivered ? null : isoTime(raw["eta"], { naive: { zone } }),
+    url: rulesTrackingUrl(CARRIER_ID, resolved),
+    history: newestFirst(history),
     raw
   });
 }
-var configSchema = z2.looseObject({
-  timeZone: z2.string().refine(isTimeZone2, "Not a known time zone.").optional().describe("Time zone Better Trucks' offset-less times are read in. Defaults to UTC.").meta({ title: "Time zone" })
+var configSchema = z.looseObject({
+  timeZone: z.string().refine(isTimeZone, "Not a known time zone.").optional().describe("Time zone Better Trucks' offset-less times are read in. Defaults to UTC.").meta({ title: "Time zone" })
 });
-var secretSchema = z2.null();
-var betterTrucks = defineCarrier2({
+var secretSchema = z.null();
+var betterTrucks = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -100,7 +92,7 @@ var betterTrucks = defineCarrier2({
   http: {
     limits: { [HOST]: { intervalMs: 5e3, burst: 2 }, "*": { intervalMs: 1e4, burst: 1 } }
   },
-  track: (context, barcodes) => trackEach2(barcodes, PLAUSIBLE, async (barcode) => {
+  track: (context, barcodes) => trackEach(barcodes, PLAUSIBLE, async (barcode) => {
     const raw = await lookUp(context.http, barcode);
     return raw === null ? null : betterTrucksSnapshot(raw, barcode, context.config.timeZone ?? DEFAULT_ZONE, (code) => {
       context.reportUnknown("status_code", code);
@@ -110,12 +102,12 @@ var betterTrucks = defineCarrier2({
 
 // better_trucks.entry.ts
 var values = Object.values(better_trucks_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/better_trucks/index.ts must export one provider");
 }
-var better_trucks_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var better_trucks_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   better_trucks_entry_default as default
 };

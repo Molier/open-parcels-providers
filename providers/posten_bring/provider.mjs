@@ -11,67 +11,29 @@ __export(posten_bring_exports, {
   postenBring: () => postenBring
 });
 import { randomBytes } from "node:crypto";
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:kit/oauth.ts
-import { createHash } from "node:crypto";
-function bindingOf(value) {
-  return createHash("sha256").update(value).digest("hex").slice(0, 16);
-}
-var BoundSession = class {
-  constructor(store, schema, signedInWith) {
-    this.store = store;
-    this.schema = schema;
-    this.base = bindingOf(signedInWith);
-  }
-  store;
-  schema;
-  base;
-  /** The stored value when it belongs to this sign-in and fits the schema, else null. */
-  load() {
-    const stored = this.store.load();
-    if (typeof stored !== "object" || stored === null || !("base" in stored)) {
-      return null;
-    }
-    if (stored.base !== this.base) {
-      return null;
-    }
-    const parsed = this.schema.safeParse(stored);
-    return parsed.success ? parsed.data : null;
-  }
-  save(value) {
-    return this.store.save({ ...value, base: this.base });
-  }
-};
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierKey2 = server.carrierKey;
-var defineCarrier2 = server.defineCarrier;
-var epoch = server.epoch;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var num = server.num;
-var parseJsonBody2 = server.parseJsonBody;
-var pastedRedirect2 = server.pastedRedirect;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var unknownReporter2 = server.unknownReporter;
-
-// providers/posten_bring/index.ts
+import {
+  asArray as asList,
+  asObject,
+  BoundSession,
+  carrierKey,
+  defineCarrier,
+  epoch,
+  isObject,
+  isoTime,
+  newestFirst,
+  num,
+  parseJsonBody,
+  pastedRedirect,
+  ruleStatus,
+  SignInRejectedError,
+  snapshot,
+  TransientError,
+  UnexpectedResponseError,
+  unknownReporter,
+  text,
+  rulesTrackingUrl
+} from "open-parcels/provider";
 var CARRIER_ID = "posten_bring";
 var API_HOST = "api.posten.no";
 var MARGIN_MS = 3e5;
@@ -82,12 +44,12 @@ var BRANDS = {
   posten: { host: "id.posten.no", redirect: "posten://login" },
   bring: { host: "login.bring.com", redirect: "bring://login" }
 };
-var configSchema = z2.looseObject({
-  brand: z2.enum(["posten", "bring"]).default("bring").meta({ title: "Brand" })
+var configSchema = z.looseObject({
+  brand: z.enum(["posten", "bring"]).default("bring").meta({ title: "Brand" })
 });
-var secretSchema = z2.object({ refreshToken: z2.string().min(1).meta({ title: "Refresh token" }) });
+var secretSchema = z.object({ refreshToken: z.string().min(1).meta({ title: "Refresh token" }) });
 function clientAuth(brand) {
-  const pair = `${carrierKey2(CARRIER_ID, `${brand}_client_id`)}:${carrierKey2(CARRIER_ID, `${brand}_client_secret`)}`;
+  const pair = `${carrierKey(CARRIER_ID, `${brand}_client_id`)}:${carrierKey(CARRIER_ID, `${brand}_client_secret`)}`;
   return `Basic ${Buffer.from(pair).toString("base64")}`;
 }
 async function postToken(http, brand, form) {
@@ -99,7 +61,7 @@ async function postToken(http, brand, form) {
       body: new URLSearchParams(form)
     }
   );
-  const body = asObject2(parseJsonBody2(response.body));
+  const body = asObject(parseJsonBody(response.body));
   const error = text(body["error"]);
   if ([400, 401, 403].includes(response.status) && (error === "invalid_grant" || error === "invalid_client" || error === "unauthorized_client")) {
     throw new SignInRejectedError(`Posten Bring refused the sign-in (${error}).`);
@@ -117,8 +79,8 @@ async function postToken(http, brand, form) {
     lifetimeMs: (num(body["expires_in"]) ?? 3600) * 1e3
   };
 }
-var signInState = z2.object({ state: z2.string(), brand: z2.enum(["posten", "bring"]) });
-var signIn = pastedRedirect2({
+var signInState = z.object({ state: z.string(), brand: z.enum(["posten", "bring"]) });
+var signIn = pastedRedirect({
   message: "Open the address and sign in. The browser then tries to open the app; copy that posten:// or bring:// address (from the address bar or the developer tools) and paste it.",
   start: (context) => {
     const brand = context.config.brand;
@@ -126,7 +88,7 @@ var signIn = pastedRedirect2({
     const url = new URL(`https://${BRANDS[brand].host}/api/oauth/authorizations/new`);
     url.search = new URLSearchParams({
       response_type: "code",
-      client_id: carrierKey2(CARRIER_ID, `${brand}_client_id`),
+      client_id: carrierKey(CARRIER_ID, `${brand}_client_id`),
       redirect_uri: BRANDS[brand].redirect,
       state,
       lang: "en",
@@ -159,10 +121,10 @@ var signIn = pastedRedirect2({
     return { refreshToken: tokens.refresh };
   }
 });
-var storedSchema = z2.object({
-  refreshToken: z2.string().min(1),
-  accessToken: z2.string().nullable(),
-  expiresAt: z2.number()
+var storedSchema = z.object({
+  refreshToken: z.string().min(1),
+  accessToken: z.string().nullable(),
+  expiresAt: z.number()
 });
 var Session = class {
   constructor(context) {
@@ -211,17 +173,17 @@ var Session = class {
     if (response.status !== 200) {
       throw new TransientError(`Posten Bring's inbox answered HTTP ${response.status}.`);
     }
-    const payload = parseJsonBody2(response.body);
-    if (!isObject2(payload)) {
+    const payload = parseJsonBody(response.body);
+    if (!isObject(payload)) {
       throw new UnexpectedResponseError("Posten Bring's inbox answered without a JSON object.");
     }
     return payload;
   }
 };
-var when = (value) => isoTime2(value, { naive: "utc", epoch: "ms" });
+var when = (value) => isoTime(value, { naive: "utc", epoch: "ms" });
 var eventStatus = (event) => {
   const type = text(event["type"])?.toLowerCase() ?? null;
-  return type === null ? null : ruleStatus2(CARRIER_ID, `event:${type}`);
+  return type === null ? null : ruleStatus(CARRIER_ID, `event:${type}`);
 };
 function latestConclusive(events, wanted) {
   let best = null;
@@ -236,14 +198,14 @@ function latestConclusive(events, wanted) {
 function statusOf(raw, events, report) {
   const status = text(raw["status"])?.toLowerCase() ?? null;
   if (status !== "archived" && status !== "archived_by_user") {
-    return ruleStatus2(CARRIER_ID, status, report);
+    return ruleStatus(CARRIER_ID, status, report);
   }
   const conclusive = latestConclusive(events);
   return conclusive === null ? null : eventStatus(conclusive);
 }
 function window(raw) {
-  const time = asObject2(asObject2(raw["delivery"])["deliveryTime"]);
-  const range = asObject2(time["deliveryWindow"]);
+  const time = asObject(asObject(raw["delivery"])["deliveryTime"]);
+  const range = asObject(time["deliveryWindow"]);
   const start = when(range["start"]);
   const end = when(range["end"]);
   return start !== null || end !== null ? { expectedFrom: start, expectedTo: end } : { expectedFrom: when(time["date"]), expectedTo: null };
@@ -253,18 +215,18 @@ function toSnapshot(raw, report) {
   if (number === null) {
     return null;
   }
-  const events = asArray2(raw["events"]).filter(isObject2);
+  const events = asList(raw["events"]).filter(isObject);
   const status = statusOf(raw, events, report);
   const delivered = status === "delivered";
   const pickup = status === "at_pickup_point";
-  const history = newestFirst2(
+  const history = newestFirst(
     events.flatMap((event) => {
       const at = when(event["date"]);
       const rawStatus = text(event["description"]) ?? text(event["type"]);
       return at === null || rawStatus === null ? [] : [{ at, rawStatus, status: null, location: null }];
     })
   ).slice(0, HISTORY_LIMIT);
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: number,
     direction: text(raw["direction"])?.toLowerCase() === "send" ? "sending" : "receiving",
@@ -274,10 +236,10 @@ function toSnapshot(raw, report) {
     deliveredAt: delivered ? when(latestConclusive(events, "delivered")?.["date"]) : null,
     ...delivered ? {} : window(raw),
     pickup,
-    pickupPoint: pickup ? text(asObject2(raw["pickupPoint"])["name"]) : null,
-    url: rulesTrackingUrl2(CARRIER_ID, number),
-    sender: text(asObject2(raw["sender"])["name"]),
-    receiver: text(asObject2(raw["recipient"])["name"]),
+    pickupPoint: pickup ? text(asObject(raw["pickupPoint"])["name"]) : null,
+    url: rulesTrackingUrl(CARRIER_ID, number),
+    sender: text(asObject(raw["sender"])["name"]),
+    receiver: text(asObject(raw["recipient"])["name"]),
     weightKg: num(raw["weightInKg"]),
     history,
     raw
@@ -290,7 +252,7 @@ async function fetchAccount(context) {
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const envelope = await session.inbox({ lastUpdated: since, exclude: [...parcels.keys()] });
     let added = 0;
-    for (const parcel of asArray2(envelope["parcels"]).filter(isObject2)) {
+    for (const parcel of asList(envelope["parcels"]).filter(isObject)) {
       const number = text(parcel["parcelNumber"]);
       if (number !== null) {
         added += parcels.has(number) ? 0 : 1;
@@ -306,11 +268,11 @@ async function fetchAccount(context) {
       break;
     }
   }
-  const report = unknownReporter2(context, "status");
+  const report = unknownReporter(context, "status");
   const snapshots = [...parcels.values()].map((raw) => toSnapshot(raw, report)).filter((parcel) => parcel !== null);
   return { snapshots, complete: false };
 }
-var postenBring = defineCarrier2({
+var postenBring = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -328,12 +290,12 @@ var postenBring = defineCarrier2({
 
 // posten_bring.entry.ts
 var values = Object.values(posten_bring_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/posten_bring/index.ts must export one provider");
 }
-var posten_bring_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var posten_bring_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   posten_bring_entry_default as default
 };

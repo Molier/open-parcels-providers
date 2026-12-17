@@ -10,44 +10,28 @@ var tipsa_exports = {};
 __export(tipsa_exports, {
   tipsa: () => tipsa
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-var GENERIC_POSTCODE = /^[A-Z0-9 -]{3,10}$/i;
-var CLEANERS = {
-  upper: (value) => value.trim().toUpperCase(),
-  compact: (value) => value.replace(/\s+/g, "").toUpperCase(),
-  spaced: (value) => value.trim().toUpperCase().replace(/\s+/g, " ")
-};
-function postcodeSchema(options = {}) {
-  const pattern = options.pattern ?? GENERIC_POSTCODE;
-  const clean = options.clean ?? "trim";
-  if (clean === "none") return z.string().regex(pattern);
-  if (clean === "trim") return z.string().trim().regex(pattern);
-  return z.string().transform(CLEANERS[clean]).pipe(z.string().regex(pattern));
-}
-
-// open-parcels-api:api
-var CaptchaError2 = server.CaptchaError;
-var InvalidConfigError = server.InvalidConfigError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var carrierPattern2 = server.carrierPattern;
-var cleanText2 = server.cleanText;
-var defineCarrier2 = server.defineCarrier;
-var expectStatus2 = server.expectStatus;
-var own2 = server.own;
-var recipientPostcode2 = server.recipientPostcode;
-var ruleStatus2 = server.ruleStatus;
-var snapshot2 = server.snapshot;
-var trackEach2 = server.trackEach;
-var walkHtml2 = server.walkHtml;
-var zonedIso2 = server.zonedIso;
+import {
+  CaptchaError,
+  defineCarrier,
+  InvalidConfigError,
+  recipientPostcode,
+  ruleStatus,
+  snapshot,
+  UnexpectedResponseError as UnexpectedResponseError2,
+  postcodeSchema,
+  trackEach
+} from "open-parcels/provider";
+import { carrierPattern, expectStatus } from "open-parcels/provider";
 
 // providers/tipsa/page.ts
+import {
+  own,
+  cleanText,
+  UnexpectedResponseError,
+  walkHtml,
+  zonedIso
+} from "open-parcels/provider";
 function foldWording(value) {
   return value.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").replace(/\s+/g, " ").trim().toUpperCase();
 }
@@ -120,7 +104,7 @@ var PageReader = class {
     if (tag === "span" && this.#tooltips.length > 0) {
       this.#tooltips.pop();
     } else if ((tag === "td" || tag === "th") && this.#cell !== null) {
-      const value = cleanText2(this.#cell.join(""));
+      const value = cleanText(this.#cell.join(""));
       (this.#cellIsHeader ? this.#header : this.#row ?? []).push(value);
       this.#cell = null;
     } else if (tag === "tr" && this.#row !== null) {
@@ -137,17 +121,17 @@ var PageReader = class {
     } else if (tag === "div") {
       const div = this.#divs.pop();
       if (div !== void 0 && !div.hasChildDiv) {
-        this.#leaf(div.classes, cleanText2(div.parts.join("")));
+        this.#leaf(div.classes, cleanText(div.parts.join("")));
       }
     }
   }
-  data(text3) {
+  data(text) {
     if (this.#cell !== null) {
       if (!this.#tooltips.includes(true)) {
-        this.#cell.push(text3);
+        this.#cell.push(text);
       }
     } else if (this.#tableDepth === 0) {
-      this.#divs.at(-1)?.parts.push(text3);
+      this.#divs.at(-1)?.parts.push(text);
     }
   }
   #leaf(classes, value) {
@@ -166,7 +150,7 @@ var PageReader = class {
       return;
     }
     const table = this.#section === SECTION_GENERAL ? READ_GENERAL : this.#section === SECTION_DELIVERY ? READ_DELIVERY : {};
-    const key = own2(table, label);
+    const key = own(table, label);
     if (key !== void 0 && !(key in this.fields)) {
       this.fields[key] = value;
     }
@@ -178,7 +162,7 @@ function madridTime(day, time = "00:00") {
   if (dayMatch === null || timeMatch === null) {
     return null;
   }
-  return zonedIso2(
+  return zonedIso(
     {
       year: 2e3 + Number(dayMatch[3]),
       month: Number(dayMatch[2]),
@@ -207,7 +191,7 @@ function events(rows) {
 }
 function readPage(html, barcode) {
   const reader = new PageReader();
-  walkHtml2(html, reader);
+  walkHtml(html, reader);
   const input = (id) => reader.inputs.get(id) ?? "";
   if (IDENTITY_INPUTS.some((id) => !reader.inputs.has(id)) || reader.historyRows === null) {
     throw new UnexpectedResponseError("TIPSA shipment page is missing expected elements.");
@@ -216,7 +200,7 @@ function readPage(html, barcode) {
   if (input("envio-localizado") !== barcode || rebuilt !== barcode) {
     throw new UnexpectedResponseError("TIPSA shipment page describes another shipment.");
   }
-  const status = cleanText2(input("estado-localizado"));
+  const status = cleanText(input("estado-localizado"));
   return {
     status: status === "" ? null : status,
     fields: reader.fields,
@@ -225,6 +209,7 @@ function readPage(html, barcode) {
 }
 
 // providers/tipsa/html.ts
+import { walkHtml as walkHtml2 } from "open-parcels/provider";
 function refreshTarget(html) {
   let target = null;
   walkHtml2(html, {
@@ -251,27 +236,27 @@ function mapWording(value) {
     return null;
   }
   const folded = foldWording(value);
-  return ruleStatus2(CARRIER_ID, folded);
+  return ruleStatus(CARRIER_ID, folded);
 }
-var BARCODE_PATTERN = carrierPattern2("tipsa");
+var BARCODE_PATTERN = carrierPattern("tipsa");
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var SHORT_DATE = /^\d{2}\/\d{2}\/\d{2}$/;
 var CHALLENGE_MARKERS = ["<title>Just a moment", "cf-browser-verification", "cf_chl_opt"];
-var configSchema = z2.looseObject({
+var configSchema = z.looseObject({
   /** The delivery postcode. TIPSA only shows a shipment together with it. */
   postalCode: postcodeSchema({ clean: "none", pattern: /^[\s\S]+$/ }).optional().meta({ title: "Postcode" })
 });
-var secretSchema = z2.null();
+var secretSchema = z.null();
 function detailUrl(target) {
   let url;
   try {
     url = new URL(target ?? "");
   } catch {
-    throw new UnexpectedResponseError("TIPSA lookup answered without a usable detail address.");
+    throw new UnexpectedResponseError2("TIPSA lookup answered without a usable detail address.");
   }
   const names = [...url.searchParams.keys()].sort();
   if (url.origin !== `https://${DETAIL_HOST}` || url.pathname !== DETAIL_PATH || url.hash !== "" || names.join(",") !== "fecha,servicio") {
-    throw new UnexpectedResponseError("TIPSA lookup pointed to an unexpected address.");
+    throw new UnexpectedResponseError2("TIPSA lookup pointed to an unexpected address.");
   }
   const service = url.searchParams.get("servicio") ?? "";
   const date = url.searchParams.get("fecha") ?? "";
@@ -279,7 +264,7 @@ function detailUrl(target) {
     return null;
   }
   if (!UUID.test(service) || !SHORT_DATE.test(date)) {
-    throw new UnexpectedResponseError("TIPSA lookup parameters have an unexpected shape.");
+    throw new UnexpectedResponseError2("TIPSA lookup parameters have an unexpected shape.");
   }
   return url;
 }
@@ -289,7 +274,7 @@ async function lookUp(http, barcode, postcode) {
   lookup.searchParams.set("cp", postcode);
   const headers = { "accept-language": "es-ES,es;q=0.9" };
   const door = await http.request(lookup, { headers, redirect: "manual" });
-  expectStatus2(door, "TIPSA", 200);
+  expectStatus(door, "TIPSA", 200);
   if (door.body.includes("No ha proporcionado el CP") || door.body.includes("Error en el CP")) {
     throw new InvalidConfigError("TIPSA did not accept the configured postcode.");
   }
@@ -298,9 +283,9 @@ async function lookUp(http, barcode, postcode) {
     return null;
   }
   const detail = await http.request(url, { headers, redirect: "manual", encoding: "latin1" });
-  expectStatus2(detail, "TIPSA", 200);
+  expectStatus(detail, "TIPSA", 200);
   if (CHALLENGE_MARKERS.some((marker) => detail.body.includes(marker))) {
-    throw new CaptchaError2("TIPSA served a bot check instead of the shipment page.");
+    throw new CaptchaError("TIPSA served a bot check instead of the shipment page.");
   }
   return readPage(detail.body, barcode);
 }
@@ -324,7 +309,7 @@ function tipsaSnapshot(page, barcode, report) {
   const deliveredRow = history.find((event) => event.status === "delivered");
   const fields = page.fields;
   const sender = fields["sender"];
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -341,16 +326,16 @@ function tipsaSnapshot(page, barcode, report) {
   });
 }
 async function track(context, barcodes) {
-  const postcode = recipientPostcode2(context, context.config.postalCode, "TIPSA").replace(/\s+/g, "").toUpperCase();
+  const postcode = recipientPostcode(context, context.config.postalCode, "TIPSA").replace(/\s+/g, "").toUpperCase();
   const report = (wording) => {
     context.reportUnknown("status_text", wording);
   };
-  return await trackEach2(barcodes, BARCODE_PATTERN, async (barcode) => {
+  return await trackEach(barcodes, BARCODE_PATTERN, async (barcode) => {
     const page = await lookUp(context.http, barcode, postcode);
     return page === null ? null : tipsaSnapshot(page, barcode, report);
   });
 }
-var tipsa = defineCarrier2({
+var tipsa = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -367,12 +352,12 @@ var tipsa = defineCarrier2({
 
 // tipsa.entry.ts
 var values = Object.values(tipsa_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/tipsa/index.ts must export one provider");
 }
-var tipsa_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var tipsa_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   tipsa_entry_default as default
 };

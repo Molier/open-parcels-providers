@@ -10,50 +10,27 @@ var aramex_exports = {};
 __export(aramex_exports, {
   aramex: () => aramex
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:kit/time.ts
-var DATE_FORMS = {
-  DMY: /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/,
-  MDY: /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/,
-  YMD: /^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/
-};
-function readDate(value, order) {
-  const match = DATE_FORMS[order].exec(value?.trim() ?? "");
-  if (match === null) {
-    return null;
-  }
-  const [a, b, c] = [match[1], match[2], match[3]].map(Number);
-  if (order === "YMD") return { year: a, month: b, day: c };
-  return order === "DMY" ? { year: c, month: b, day: a } : { year: c, month: a, day: b };
-}
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var readObject = server.readObject;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var zonedIso2 = server.zonedIso;
-
-// providers/aramex/index.ts
+import {
+  carrierPattern,
+  readDate,
+  asArray,
+  asObject,
+  defineCarrier,
+  isObject,
+  isoTime,
+  newestFirst,
+  readObject,
+  ruleStatus,
+  snapshot,
+  text,
+  trackEach,
+  TransientError,
+  zonedIso,
+  rulesTrackingUrl
+} from "open-parcels/provider";
 var CARRIER_ID = "aramex";
-var PLAUSIBLE = carrierPattern2("aramex");
+var PLAUSIBLE = carrierPattern("aramex");
 var COUNTRIES = {
   // `locale` picks the country's tracking page in the shared rules.
   AU: { host: "www.aramex.com.au", locale: "en-AU", zone: "Australia/Sydney" },
@@ -76,12 +53,12 @@ async function lookUp(http, country, barcode) {
     throw new TransientError(`Aramex tracking answered HTTP ${response.status}.`);
   }
   const result = readObject(response, "Aramex tracking")["result"];
-  return isObject2(result) && Array.isArray(result["Scans"]) ? result : null;
+  return isObject(result) && Array.isArray(result["Scans"]) ? result : null;
 }
 function scans(result, zone) {
-  return asArray2(result["Scans"]).flatMap((entry) => {
-    const scan = asObject2(entry);
-    const at = isoTime2(scan["RealDateTime"] ?? scan["Date"], { naive: { zone } });
+  return asArray(result["Scans"]).flatMap((entry) => {
+    const scan = asObject(entry);
+    const at = isoTime(scan["RealDateTime"] ?? scan["Date"], { naive: { zone } });
     return at === null ? [] : [{ at, code: text(scan["Status"]), label: clean(scan["StatusDescription"]) }];
   });
 }
@@ -91,31 +68,31 @@ function etaWindow(value, zone) {
     return { from: null, to: null };
   }
   return {
-    from: zonedIso2(day, zone),
-    to: zonedIso2({ ...day, hour: 23, minute: 59, second: 59 }, zone)
+    from: zonedIso(day, zone),
+    to: zonedIso({ ...day, hour: 23, minute: 59, second: 59 }, zone)
   };
 }
 function aramexSnapshot(result, barcode, country, report) {
   const { zone, locale } = COUNTRIES[country];
-  const ordered = newestFirst2(
+  const ordered = newestFirst(
     scans(result, zone).map((scan) => ({
       at: scan.at,
       rawStatus: scan.label ?? scan.code ?? "",
-      status: ruleStatus2(CARRIER_ID, scan.code),
+      status: ruleStatus(CARRIER_ID, scan.code),
       location: null
     }))
   );
   const codes = scans(result, zone).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   for (const code of new Set(codes.map((scan) => scan.code))) {
-    ruleStatus2(CARRIER_ID, code, report);
+    ruleStatus(CARRIER_ID, code, report);
   }
   const newest = codes[0];
-  const status = ruleStatus2(CARRIER_ID, newest?.code ?? null);
+  const status = ruleStatus(CARRIER_ID, newest?.code ?? null);
   const delivered = status === "delivered";
   const window = delivered ? { from: null, to: null } : etaWindow(result["DeliveryETADate"], zone);
   const label = text(result["LabelNumber"]) ?? barcode;
   const history = ordered.filter((event) => event.rawStatus !== "");
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: label,
     status,
@@ -124,7 +101,7 @@ function aramexSnapshot(result, barcode, country, report) {
     deliveredAt: delivered ? newest?.at ?? null : null,
     expectedFrom: window.from,
     expectedTo: window.to,
-    url: rulesTrackingUrl2(CARRIER_ID, label, locale),
+    url: rulesTrackingUrl(CARRIER_ID, label, locale),
     history,
     // Only what the mapping needs: the full answer carries names and addresses.
     raw: {
@@ -139,12 +116,12 @@ function aramexSnapshot(result, barcode, country, report) {
     }
   });
 }
-var configSchema = z2.looseObject({
-  country: z2.enum(["AU", "NZ"]).default("AU").describe("Aramex Australia or Aramex New Zealand.").meta({ title: "Country" })
+var configSchema = z.looseObject({
+  country: z.enum(["AU", "NZ"]).default("AU").describe("Aramex Australia or Aramex New Zealand.").meta({ title: "Country" })
 });
-var secretSchema = z2.null();
+var secretSchema = z.null();
 var LIMIT = { intervalMs: 5e3, burst: 2 };
-var aramex = defineCarrier2({
+var aramex = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -156,7 +133,7 @@ var aramex = defineCarrier2({
       "*": { intervalMs: 1e4, burst: 1 }
     }
   },
-  track: (context, barcodes) => trackEach2(barcodes, PLAUSIBLE, async (barcode) => {
+  track: (context, barcodes) => trackEach(barcodes, PLAUSIBLE, async (barcode) => {
     const result = await lookUp(context.http, context.config.country, barcode);
     return result === null ? null : aramexSnapshot(result, barcode, context.config.country, (code) => {
       context.reportUnknown("status_code", code);
@@ -166,12 +143,12 @@ var aramex = defineCarrier2({
 
 // aramex.entry.ts
 var values = Object.values(aramex_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/aramex/index.ts must export one provider");
 }
-var aramex_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var aramex_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   aramex_entry_default as default
 };

@@ -10,240 +10,33 @@ var colis_prive_exports = {};
 __export(colis_prive_exports, {
   colisPrive: () => colisPrive
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:kit/html.ts
-var ENTITIES = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  auml: "ä",
-  ouml: "ö",
-  uuml: "ü",
-  Auml: "Ä",
-  Ouml: "Ö",
-  Uuml: "Ü",
-  szlig: "ß",
-  aacute: "á",
-  eacute: "é",
-  iacute: "í",
-  oacute: "ó",
-  uacute: "ú",
-  Aacute: "Á",
-  Eacute: "É",
-  Iacute: "Í",
-  Oacute: "Ó",
-  Uacute: "Ú",
-  ntilde: "ñ",
-  Ntilde: "Ñ",
-  ccedil: "ç",
-  Ccedil: "Ç",
-  ordf: "ª",
-  ordm: "º"
-};
-function codePoint(value) {
-  return Number.isInteger(value) && value > 0 && value <= 1114111 ? String.fromCodePoint(value) : void 0;
-}
-function unescapeHtml(value) {
-  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name) => {
-    if (name.startsWith("#x") || name.startsWith("#X")) {
-      return codePoint(Number.parseInt(name.slice(2), 16)) ?? whole;
-    }
-    if (name.startsWith("#")) {
-      return codePoint(Number.parseInt(name.slice(1), 10)) ?? whole;
-    }
-    const known = [name, name.toLowerCase()].find((key) => Object.hasOwn(ENTITIES, key));
-    return known === void 0 ? whole : ENTITIES[known] ?? whole;
-  });
-}
-function cleanText(value) {
-  return value.replace(/\s+/g, " ").trim();
-}
-function attributes(source) {
-  const result = /* @__PURE__ */ new Map();
-  for (const match2 of source.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
-    const name = match2[1]?.toLowerCase();
-    if (name !== void 0 && !result.has(name)) {
-      result.set(name, unescapeHtml(match2[2] ?? match2[3] ?? match2[4] ?? ""));
-    }
-  }
-  return result;
-}
-var VOID_TAGS = /* @__PURE__ */ new Set(["input", "img", "br", "hr", "meta", "link", "source", "wbr"]);
-var RAW_TEXT_TAGS = /* @__PURE__ */ new Set(["script", "style"]);
-function walkHtml(html, handler) {
-  const token = /<!--[\s\S]*?-->|<!\w[^>]*>|<(\/?)([a-zA-Z][\w:-]*)([^>]*)>|([^<]+)|</g;
-  for (let match2 = token.exec(html); match2 !== null; match2 = token.exec(html)) {
-    const [whole, closing, rawTag, rest, data] = match2;
-    if (data !== void 0) {
-      handler.data(unescapeHtml(data));
-      continue;
-    }
-    if (rawTag === void 0) {
-      continue;
-    }
-    const tag = rawTag.toLowerCase();
-    if (closing === "/") {
-      handler.end(tag);
-      continue;
-    }
-    if (RAW_TEXT_TAGS.has(tag)) {
-      const close = html.toLowerCase().indexOf(`</${tag}`, token.lastIndex);
-      token.lastIndex = close === -1 ? html.length : close;
-      continue;
-    }
-    handler.start(tag, attributes(rest ?? ""));
-    if (VOID_TAGS.has(tag) || whole.endsWith("/>")) {
-      handler.end(tag);
-    }
-  }
-}
-function closeCell(open) {
-  if (open.cell !== null && open.row !== null) {
-    const { header, attrs, parts } = open.cell;
-    open.row.cells.push({ text: cleanText(parts.join("")), header, attrs });
-  }
-  open.cell = null;
-}
-function closeRow(open) {
-  if (open === void 0) {
-    return;
-  }
-  closeCell(open);
-  if (open.row !== null) {
-    open.table.rows.push(open.row.cells.map((cell) => cell.text));
-    open.table.details.push(open.row);
-  }
-  open.row = null;
-}
-function addText(scan, value) {
-  scan.text.push(value);
-  scan.open.at(-1)?.cell?.parts.push(value);
-  scan.headingParts?.push(value);
-  scan.paragraph?.push(value);
-}
-function openTable(scan, attrs) {
-  if (scan.open.length > 0 && scan.options.nested !== "allow") {
-    throw new UnexpectedResponseError(`${scan.carrier} page has a nested table.`);
-  }
-  const classes = new Set((attrs.get("class") ?? "").split(/\s+/));
-  const table = {
-    classes,
-    id: attrs.get("id") ?? null,
-    heading: scan.heading,
-    rows: [],
-    details: []
-  };
-  scan.tables.push(table);
-  scan.open.push({ table, row: null, cell: null });
-}
-function openTag(scan, tag, attrs) {
-  const current = scan.open.at(-1);
-  if (tag === "table") {
-    openTable(scan, attrs);
-  } else if (tag === "tr" && current !== void 0) {
-    closeRow(current);
-    current.row = { attrs, cells: [] };
-  } else if ((tag === "td" || tag === "th") && current !== void 0 && current.row !== null) {
-    closeCell(current);
-    current.cell = { header: tag === "th", attrs, parts: [] };
-  } else if ((scan.options.headings ?? ["h3"]).includes(tag)) {
-    scan.headingParts = [];
-  } else if (tag === "p" && scan.options.paragraphs === true) {
-    scan.paragraph = [];
-  } else if (tag === "br") {
-    addText(scan, " ");
-  }
-}
-function closeTag(scan, tag) {
-  const current = scan.open.at(-1);
-  if ((tag === "td" || tag === "th") && current !== void 0) {
-    closeCell(current);
-  } else if (tag === "tr") {
-    closeRow(current);
-  } else if (tag === "table" && current !== void 0) {
-    closeRow(current);
-    scan.open.pop();
-  } else if (scan.headingParts !== null && (scan.options.headings ?? ["h3"]).includes(tag)) {
-    scan.heading = cleanText(scan.headingParts.join("")).toLowerCase();
-    scan.headingParts = null;
-  } else if (tag === "p" && scan.paragraph !== null) {
-    scan.paragraphs.push(cleanText(scan.paragraph.join("")));
-    scan.paragraph = null;
-  }
-}
-function readTables(html, carrier, options = {}) {
-  const scan = {
-    carrier,
-    options,
-    heading: "",
-    headingParts: null,
-    open: [],
-    paragraph: null,
-    tables: [],
-    text: [],
-    paragraphs: []
-  };
-  walkHtml(html, {
-    start: (tag, attrs) => {
-      openTag(scan, tag, attrs);
-    },
-    end: (tag) => {
-      closeTag(scan, tag);
-    },
-    data: (data) => {
-      addText(scan, data);
-    }
-  });
-  for (const open of scan.open) {
-    closeRow(open);
-  }
-  return { tables: scan.tables, text: cleanText(scan.text.join(" ")), paragraphs: scan.paragraphs };
-}
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-var GENERIC_POSTCODE = /^[A-Z0-9 -]{3,10}$/i;
-var CLEANERS = {
-  upper: (value) => value.trim().toUpperCase(),
-  compact: (value) => value.replace(/\s+/g, "").toUpperCase(),
-  spaced: (value) => value.trim().toUpperCase().replace(/\s+/g, " ")
-};
-function postcodeSchema(options = {}) {
-  const pattern = options.pattern ?? GENERIC_POSTCODE;
-  const clean = options.clean ?? "trim";
-  if (clean === "none") return z.string().regex(pattern);
-  if (clean === "trim") return z.string().trim().regex(pattern);
-  return z.string().transform(CLEANERS[clean]).pipe(z.string().regex(pattern));
-}
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var carrierPattern2 = server.carrierPattern;
-var cleanText3 = server.cleanText;
-var defineCarrier2 = server.defineCarrier;
-var localDay2 = server.localDay;
-var recipientPostcode2 = server.recipientPostcode;
-var rulesStatus2 = server.rulesStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var trackEach2 = server.trackEach;
-var unescapeHtml3 = server.unescapeHtml;
-var unknownReporter2 = server.unknownReporter;
-var zonedIso2 = server.zonedIso;
+import {
+  carrierPattern,
+  defineCarrier,
+  localDay,
+  recipientPostcode,
+  rulesStatus,
+  rulesTrackingUrl,
+  snapshot,
+  trackEach,
+  TransientError,
+  unknownReporter,
+  zonedIso,
+  postcodeSchema
+} from "open-parcels/provider";
 
 // providers/colis_prive/page.ts
+import {
+  cleanText,
+  readTables,
+  unescapeHtml,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 var PANEL_ID = "ctl00_CDC_pnResultatColis";
 var DATE = /^\d{2}\/\d{2}\/\d{4}$/;
-function textOf2(fragment) {
-  return cleanText3(unescapeHtml3(fragment.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "")));
+function textOf(fragment) {
+  return cleanText(unescapeHtml(fragment.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "")));
 }
 function elementEnd(html, start, tag) {
   const pattern = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
@@ -274,8 +67,8 @@ function firstElementText(html, opening) {
   const tag = match2[1] ?? "div";
   const end = elementEnd(html, match2.index, tag);
   const inner = html.slice(match2.index + match2[0].length, end).replace(new RegExp(`</${tag}>$`, "i"), "");
-  const text3 = textOf2(inner);
-  return text3 === "" ? null : text3;
+  const text = textOf(inner);
+  return text === "" ? null : text;
 }
 function columnText(row, header) {
   return row.cells.find((cell) => !cell.header && cell.attrs.get("headers") === header)?.text ?? "";
@@ -288,11 +81,11 @@ function historyRows(panel) {
         continue;
       }
       const date = columnText(row, "th-date");
-      const text3 = columnText(row, "th-statut");
-      if (!DATE.test(date) || text3 === "") {
+      const text = columnText(row, "th-statut");
+      if (!DATE.test(date) || text === "") {
         throw new UnexpectedResponseError("Colis Privé page has a malformed history row.");
       }
-      rows.push({ date, text: text3 });
+      rows.push({ date, text });
     }
   }
   return rows;
@@ -323,17 +116,17 @@ var CARRIER_ID = "colis_prive";
 var HOST = "colisprive.com";
 var PAGE_URL = `https://${HOST}/moncolis/pages/detailColis.aspx`;
 var ZONE = "Europe/Paris";
-var PLAUSIBLE = carrierPattern2("colis_prive");
-function fold(text3) {
-  return text3.replace(/[‘’ʼ]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+var PLAUSIBLE = carrierPattern("colis_prive");
+function fold(text) {
+  return text.replace(/[‘’ʼ]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
 }
-function match(text3, lang) {
-  const hit = rulesStatus2(CARRIER_ID, { text: fold(text3), fields: { lang } });
+function match(text, lang) {
+  const hit = rulesStatus(CARRIER_ID, { text: fold(text), fields: { lang } });
   return hit === null ? null : { status: hit.status, rank: hit.stage ?? 0 };
 }
 function rowTime(row) {
   const [day, month, year] = row.date.split("/").map(Number);
-  return zonedIso2({ year: year ?? 0, month: month ?? 0, day: day ?? 0 }, ZONE);
+  return zonedIso({ year: year ?? 0, month: month ?? 0, day: day ?? 0 }, ZONE);
 }
 function history(rows, lang) {
   let previousRank = 0;
@@ -359,8 +152,8 @@ function toSnapshot(page, code, postal, lang, report) {
   }
   const delivered = status === "delivered";
   const outDay = status === "out_for_delivery" ? stageDay(page.rows, lang, status) : null;
-  const window = outDay === null ? null : localDay2(outDay, ZONE);
-  return snapshot2({
+  const window = outDay === null ? null : localDay(outDay, ZONE);
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -369,7 +162,7 @@ function toSnapshot(page, code, postal, lang, report) {
     deliveredAt: delivered ? stageDay(page.rows, lang, "delivered") : null,
     expectedFrom: window?.from ?? null,
     expectedTo: window?.to ?? null,
-    url: rulesTrackingUrl2(CARRIER_ID, code + postal, void 0, { lang }),
+    url: rulesTrackingUrl(CARRIER_ID, code + postal, void 0, { lang }),
     sender: page.sender,
     history: history(page.rows, lang),
     // Only what was read; never the page or the recipient block.
@@ -396,27 +189,27 @@ async function lookUp(http, code, postal, lang) {
   return parseResultPage(response.body);
 }
 var POSTCODE = postcodeSchema({ clean: "none" });
-var configSchema = z2.looseObject({
+var configSchema = z.looseObject({
   /** The recipient's postal code; the page only answers for code plus postal code. */
   postalCode: POSTCODE.optional().meta({ title: "Postcode" }),
-  language: z2.enum(["fr", "nl", "en"]).optional().meta({ title: "Language" })
+  language: z.enum(["fr", "nl", "en"]).optional().meta({ title: "Language" })
 });
-var secretSchema = z2.null();
+var secretSchema = z.null();
 async function track(context, barcodes) {
-  const postal = recipientPostcode2(
+  const postal = recipientPostcode(
     context,
     context.config.postalCode,
     "Colis Privé",
     POSTCODE
   ).replace(/[\s-]/g, "");
   const lang = context.config.language ?? "fr";
-  const report = unknownReporter2(context, "status_code", { once: false });
-  return trackEach2(barcodes, PLAUSIBLE, async (code) => {
+  const report = unknownReporter(context, "status_code", { once: false });
+  return trackEach(barcodes, PLAUSIBLE, async (code) => {
     const page = await lookUp(context.http, code, postal, lang);
     return page === null ? null : toSnapshot(page, code, postal, lang, report);
   });
 }
-var colisPrive = defineCarrier2({
+var colisPrive = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -429,12 +222,12 @@ var colisPrive = defineCarrier2({
 
 // colis_prive.entry.ts
 var values = Object.values(colis_prive_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/colis_prive/index.ts must export one provider");
 }
-var colis_prive_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var colis_prive_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   colis_prive_entry_default as default
 };

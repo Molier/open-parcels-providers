@@ -10,65 +10,58 @@ var pdn_express_exports = {};
 __export(pdn_express_exports, {
   pdnExpress: () => pdnExpress
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var echoRef2 = server.echoRef;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var readJson2 = server.readJson;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
+import { defineCarrier, trackEach } from "open-parcels/provider";
 
 // providers/pdn_express/shared.ts
+import {
+  isoTime,
+  ruleStatus,
+  text as kitText,
+  rulesTrackingUrl
+} from "open-parcels/provider";
+import { asObject, isObject, newestFirst } from "open-parcels/provider";
 var CARRIER_ID = "pdn_express";
 var TRACKING_HOST = "pdn.express";
-var text3 = (value) => text(value, { numbers: false });
+var text = (value) => kitText(value, { numbers: false });
 function mapCode(code, report) {
   if (code === null) {
     return null;
   }
-  const status = ruleStatus2(CARRIER_ID, code, report);
+  const status = ruleStatus(CARRIER_ID, code, report);
   return status === "unknown" ? null : status;
 }
 var OFFSET_PATTERN = /^UTC([+-])(\d{1,2})(?::?(\d{2}))?$/;
 var LOCAL_PATTERN = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/;
 function eventTime(event) {
-  const local = LOCAL_PATTERN.exec(text3(event["eventTime"]) ?? "");
-  const offset = OFFSET_PATTERN.exec(text3(event["utcTimezone"]) ?? "");
+  const local = LOCAL_PATTERN.exec(text(event["eventTime"]) ?? "");
+  const offset = OFFSET_PATTERN.exec(text(event["utcTimezone"]) ?? "");
   if (local === null || offset === null) {
     return null;
   }
   const hours = (offset[2] ?? "0").padStart(2, "0");
   const minutes = offset[3] ?? "00";
-  return isoTime2(`${local[1] ?? ""}T${local[2] ?? ""}`, {
+  return isoTime(`${local[1] ?? ""}T${local[2] ?? ""}`, {
     naive: { offset: `${offset[1] ?? "+"}${hours}:${minutes}` }
   });
 }
 function publicUrl(barcode) {
-  return rulesTrackingUrl2(CARRIER_ID, barcode);
+  return rulesTrackingUrl(CARRIER_ID, barcode);
 }
 
 // providers/pdn_express/tracking.ts
-var BARCODE_PATTERN = carrierPattern2("pdn_express");
+import {
+  carrierPattern,
+  snapshot,
+  TransientError,
+  UnexpectedResponseError,
+  readJson,
+  echoRef
+} from "open-parcels/provider";
+var BARCODE_PATTERN = carrierPattern("pdn_express");
 var RETRYABLE_ERROR = "upstream";
 function parseBody(body) {
-  if (!isObject2(body)) {
+  if (!isObject(body)) {
     throw new UnexpectedResponseError("PDN Express did not answer with a JSON object.");
   }
   if (body["ok"] !== true) {
@@ -79,7 +72,7 @@ function parseBody(body) {
   }
   const data = body["data"];
   const entry = Array.isArray(data) ? data[0] : void 0;
-  if (!isObject2(entry)) {
+  if (!isObject(entry)) {
     throw new UnexpectedResponseError("PDN Express answered without an entry.");
   }
   return entry;
@@ -93,7 +86,7 @@ async function lookUp(http, barcode) {
   if (response.status !== 200) {
     throw new TransientError(`PDN Express tracking answered HTTP ${response.status}.`);
   }
-  const body = readJson2(response, "PDN Express tracking");
+  const body = readJson(response, "PDN Express tracking");
   const entry = parseBody(body);
   if (entry["orderNo"] !== barcode) {
     return null;
@@ -102,17 +95,17 @@ async function lookUp(http, barcode) {
   return Array.isArray(events) && events.length > 0 ? entry : null;
 }
 function stageName(event) {
-  return text3(asObject2(event["statusCodeConfig"])["lanName"]);
+  return text(asObject(event["statusCodeConfig"])["lanName"]);
 }
 function readEvents(raw) {
   const events = Array.isArray(raw["events"]) ? raw["events"] : [];
-  return events.filter(isObject2);
+  return events.filter(isObject);
 }
 function pickupSite(events) {
   for (const event of events) {
     const site = event["pickupSite"];
-    if (isObject2(site) && Object.keys(site).length > 0) {
-      return { seen: true, name: text3(site["pudoShopName"]) };
+    if (isObject(site) && Object.keys(site).length > 0) {
+      return { seen: true, name: text(site["pudoShopName"]) };
     }
   }
   return { seen: false, name: null };
@@ -122,50 +115,50 @@ function trackingSnapshot(raw, barcode, report) {
   const history = [];
   let current = null;
   for (const event of events) {
-    const code = text3(event["eventCode"]);
+    const code = text(event["eventCode"]);
     const status2 = mapCode(code, report);
     if (current === null && status2 !== null) {
       current = { event, status: status2 };
     }
     const at = eventTime(event);
-    const rawStatus = text3(event["eventDesc"]) ?? code ?? stageName(event);
+    const rawStatus = text(event["eventDesc"]) ?? code ?? stageName(event);
     if (at !== null && rawStatus !== null) {
-      history.push({ at, status: status2, rawStatus, location: text3(event["eventLocation"]) });
+      history.push({ at, status: status2, rawStatus, location: text(event["eventLocation"]) });
     }
   }
   const status = current?.status ?? null;
   const delivered = status === "delivered";
   const site = pickupSite(events);
   const pickup = status === "at_pickup_point" || site.seen && status !== "delivered" && status !== "returning";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
-    externalRef: echoRef2(text3(raw["orderNo"]), barcode),
+    externalRef: echoRef(text(raw["orderNo"]), barcode),
     status,
-    rawStatus: current === null ? null : text3(current.event["eventDesc"]) ?? text3(current.event["eventCode"]),
+    rawStatus: current === null ? null : text(current.event["eventDesc"]) ?? text(current.event["eventCode"]),
     delivered,
     deliveredAt: delivered && current !== null ? eventTime(current.event) : null,
     pickup,
     pickupPoint: pickup ? site.name : null,
     url: publicUrl(barcode),
-    history: newestFirst2(history),
+    history: newestFirst(history),
     raw
   });
 }
 
 // providers/pdn_express/index.ts
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
 function track(context, barcodes) {
   const report = (code) => {
     context.reportUnknown("status_code", code);
   };
-  return trackEach2(barcodes, BARCODE_PATTERN, async (barcode) => {
+  return trackEach(barcodes, BARCODE_PATTERN, async (barcode) => {
     const raw = await lookUp(context.http, barcode);
     return raw === null ? null : trackingSnapshot(raw, barcode, report);
   });
 }
-var pdnExpress = defineCarrier2({
+var pdnExpress = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -181,12 +174,12 @@ var pdnExpress = defineCarrier2({
 
 // pdn_express.entry.ts
 var values = Object.values(pdn_express_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/pdn_express/index.ts must export one provider");
 }
-var pdn_express_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var pdn_express_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   pdn_express_entry_default as default
 };

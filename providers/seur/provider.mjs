@@ -10,72 +10,38 @@ var seur_exports = {};
 __export(seur_exports, {
   seur: () => seur
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:kit/oauth.ts
-async function oauthToken(http, url, request) {
-  const response = await http.request(url, {
-    method: "POST",
-    headers: {
-      accept: "application/json",
-      ...request.json === true ? { "content-type": "application/json" } : {},
-      ...request.headers
-    },
-    body: request.json === true ? JSON.stringify(request.grant) : new URLSearchParams(request.grant)
-  });
-  if (request.refused?.includes(response.status) === true || isOAuthRefusal(response)) {
-    throw new SignInRejectedError(
-      request.refusedMessage ?? `${request.carrier} refused the sign-in.`
-    );
-  }
-  if (response.status !== 200) {
-    throw new TransientError(`${request.carrier} answered HTTP ${response.status}.`);
-  }
-  const body = readObject(response, request.carrier);
-  const accessToken = text(body["access_token"]);
-  if (accessToken === null) {
-    throw new UnexpectedResponseError(`${request.carrier} answered without an access token.`);
-  }
-  const expiresIn = num(body["expires_in"]);
-  return {
-    accessToken,
-    refreshToken: text(body["refresh_token"]),
-    expiresInMs: expiresIn === null ? null : expiresIn * 1e3,
-    body
-  };
-}
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
+import { defineCarrier, SignInRejectedError as SignInRejectedError2 } from "open-parcels/provider";
 
-// open-parcels-api:api
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asObject2 = server.asObject;
-var carrierKey2 = server.carrierKey;
-var defineCarrier2 = server.defineCarrier;
-var isOAuthRefusal = server.isOAuthRefusal;
-var isoTime2 = server.isoTime;
-var mayHaveMorePages2 = server.mayHaveMorePages;
-var num = server.num;
-var readObject = server.readObject;
-var ruleStatus2 = server.ruleStatus;
-var snapshot2 = server.snapshot;
-var text = server.text;
+// providers/seur/account.ts
+import {
+  asObject as asObject2,
+  carrierKey,
+  mayHaveMorePages,
+  oauthToken,
+  readObject,
+  SignInRejectedError,
+  text as text2,
+  TransientError,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 
 // providers/seur/parse.ts
+import {
+  ruleStatus,
+  asObject,
+  isoTime,
+  snapshot,
+  text
+} from "open-parcels/provider";
 var CARRIER_ID = "seur";
 var STRINGS = { numbers: false };
 var TIME = { naive: { zone: "Europe/Madrid" } };
 function mapCode(code) {
-  return ruleStatus2("seur", code);
+  return ruleStatus("seur", code);
 }
 function partyName(party) {
-  const object = asObject2(party);
+  const object = asObject(party);
   return text(object["razon_social"], STRINGS) ?? text(object["nombre_contacto"], STRINGS);
 }
 function shipmentSnapshot(raw, direction, report) {
@@ -86,8 +52,8 @@ function shipmentSnapshot(raw, direction, report) {
   const situations = Array.isArray(raw["situaciones"]) ? raw["situaciones"] : [];
   const history = [];
   for (const item of situations) {
-    const event = asObject2(item);
-    const at = isoTime2(event["fecha"], TIME);
+    const event = asObject(item);
+    const at = isoTime(event["fecha"], TIME);
     const code2 = text(event["cod_situacion"], STRINGS);
     if (at !== null && code2 !== null) {
       history.push({ at, status: mapCode(code2), rawStatus: code2, location: null });
@@ -102,7 +68,7 @@ function shipmentSnapshot(raw, direction, report) {
   }
   const pickup = raw["tipo_entrega"] === "SHOP";
   const weight = raw["peso"];
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     direction,
@@ -110,7 +76,7 @@ function shipmentSnapshot(raw, direction, report) {
     rawStatus: code,
     deliveredAt: status === "delivered" ? latest?.at ?? null : null,
     pickup,
-    pickupPoint: pickup ? text(asObject2(raw["destinatario"])["centro_seur"], STRINGS) : null,
+    pickupPoint: pickup ? text(asObject(raw["destinatario"])["centro_seur"], STRINGS) : null,
     sender: partyName(raw["remitente"]),
     receiver: partyName(raw["destinatario"]),
     weightKg: typeof weight === "number" && Number.isFinite(weight) ? weight : null,
@@ -132,15 +98,15 @@ var WEB_HEADERS = {
 };
 function readSession(value, username) {
   const object = asObject2(value);
-  const accessToken = text(object["accessToken"], STRINGS);
-  const uuid = text(object["uuid"], STRINGS);
+  const accessToken = text2(object["accessToken"], STRINGS);
+  const uuid = text2(object["uuid"], STRINGS);
   return accessToken !== null && uuid !== null && object["username"] === username ? { accessToken, uuid, username } : null;
 }
 function json(response, what) {
   return readObject(response, `SEUR ${what}`);
 }
 function backendFailed(body) {
-  return text(body["codigo_error"], STRINGS) !== null || text(body["msg_error"], STRINGS) !== null;
+  return text2(body["codigo_error"], STRINGS) !== null || text2(body["msg_error"], STRINGS) !== null;
 }
 async function signIn(http, credentials) {
   const username = credentials.username.trim();
@@ -148,7 +114,7 @@ async function signIn(http, credentials) {
     carrier: "SEUR sign-in",
     grant: {
       grant_type: "password",
-      client_id: carrierKey2("seur", "client_id"),
+      client_id: carrierKey("seur", "client_id"),
       username,
       password: credentials.password
     },
@@ -166,8 +132,8 @@ async function signIn(http, credentials) {
     throw new UnexpectedResponseError(`SEUR profile answered HTTP ${profileResponse.status}.`);
   }
   const user = asObject2(profile["usuario"]);
-  const uuid = text(user["uuid"], STRINGS);
-  const known = text(user["username"], STRINGS);
+  const uuid = text2(user["uuid"], STRINGS);
+  const known = text2(user["username"], STRINGS);
   if (uuid === null) {
     throw new UnexpectedResponseError("SEUR profile carried no account id.");
   }
@@ -213,24 +179,24 @@ async function readInbox(http, store, credentials, logger) {
   if (backendFailed(body) || !Array.isArray(received) || !Array.isArray(sent)) {
     throw new UnexpectedResponseError("SEUR shipment list had an unexpected shape.");
   }
-  const objects3 = (list) => list.filter((item) => typeof item === "object" && item !== null);
+  const objects2 = (list) => list.filter((item) => typeof item === "object" && item !== null);
   return {
-    incoming: objects3(received),
-    outgoing: objects3(sent),
+    incoming: objects2(received),
+    outgoing: objects2(sent),
     // Paging is not documented: a list that says it holds more is not everything.
-    complete: !mayHaveMorePages2(body, received.length + sent.length)
+    complete: !mayHaveMorePages(body, received.length + sent.length)
   };
 }
 
 // providers/seur/index.ts
-var configSchema = z2.looseObject({});
-var secretSchema = z2.object({
-  username: z2.string().min(1).meta({ title: "Username" }),
-  password: z2.string().min(1).meta({ title: "Password" })
+var configSchema = z.looseObject({});
+var secretSchema = z.object({
+  username: z.string().min(1).meta({ title: "Username" }),
+  password: z.string().min(1).meta({ title: "Password" })
 }).nullable();
 async function fetchAccount(context) {
   if (context.secret === null) {
-    throw new SignInRejectedError("The SEUR account needs an email and password.");
+    throw new SignInRejectedError2("The SEUR account needs an email and password.");
   }
   const lists = await readInbox(context.http, context.session, context.secret, context.logger);
   const report = (code) => {
@@ -243,7 +209,7 @@ async function fetchAccount(context) {
   const snapshots = read.filter((parcel) => parcel !== null);
   return { snapshots, complete: lists.complete && snapshots.length === read.length };
 }
-var seur = defineCarrier2({
+var seur = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -260,12 +226,12 @@ var seur = defineCarrier2({
 
 // seur.entry.ts
 var values = Object.values(seur_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/seur/index.ts must export one provider");
 }
-var seur_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var seur_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   seur_entry_default as default
 };

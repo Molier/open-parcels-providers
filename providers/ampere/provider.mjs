@@ -10,38 +10,27 @@ var ampere_exports = {};
 __export(ampere_exports, {
   ampere: () => ampere
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var CookieJar2 = server.CookieJar;
-var RateLimitedError2 = server.RateLimitedError;
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asObject2 = server.asObject;
-var defineCarrier2 = server.defineCarrier;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var readJson2 = server.readJson;
-var ruleStatus2 = server.ruleStatus;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var unescapeHtml2 = server.unescapeHtml;
-var zonedIso2 = server.zonedIso;
+import {
+  asObject as asObject2,
+  defineCarrier,
+  SignInRejectedError as SignInRejectedError2
+} from "open-parcels/provider";
 
 // providers/ampere/page.ts
+import {
+  ruleStatus,
+  isoTime,
+  newestFirst,
+  snapshot,
+  zonedIso,
+  unescapeHtml
+} from "open-parcels/provider";
 var CARRIER_ID = "ampere";
 var ZONE = "Europe/Amsterdam";
 var MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 var HISTORY_TIME = /^[A-Za-z]{2}\s+(\d{1,2})\s+([A-Za-z]{3})\s+(\d{1,2}):(\d{2})$/;
-var decode = (value) => unescapeHtml2(value).trim();
+var decode = (value) => unescapeHtml(value).trim();
 function allById(html, id) {
   const pattern = new RegExp(`data-test-id="${id}"[^>]*>\\s*([^<]*?)\\s*<`, "g");
   return [...html.matchAll(pattern)].map((match) => decode(match[1] ?? "")).filter((value) => value !== "");
@@ -63,7 +52,7 @@ function historyTime(value, now) {
   if (match === null || month === 0) {
     return null;
   }
-  const wall = (year2) => zonedIso2(
+  const wall = (year2) => zonedIso(
     { year: year2, month, day: Number(match[1]), hour: Number(match[3]), minute: Number(match[4]) },
     ZONE
   );
@@ -85,11 +74,11 @@ function ampereSnapshot(input, report) {
     ...statuses,
     ...statuses.length === 0 && banner !== null ? [banner] : []
   ]) {
-    if (ruleStatus2(CARRIER_ID, value) === null) {
+    if (ruleStatus(CARRIER_ID, value) === null) {
       report(value);
     }
   }
-  const status = ruleStatus2(CARRIER_ID, current);
+  const status = ruleStatus(CARRIER_ID, current);
   const history = [];
   for (const row of rows) {
     const at = row.time === null ? null : historyTime(row.time, input.now);
@@ -97,31 +86,42 @@ function ampereSnapshot(input, report) {
       history.push({
         at,
         rawStatus: row.status,
-        status: ruleStatus2(CARRIER_ID, row.status),
+        status: ruleStatus(CARRIER_ID, row.status),
         location: null
       });
     }
   }
   const delivered = status === "delivered";
   const barcode = firstById(input.html, "barcode-value") ?? input.parcelToken;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
     rawStatus: current,
     delivered,
     deliveredAt: delivered ? historyTime(rows[0]?.time ?? "", input.now) : null,
-    expectedFrom: delivered ? null : isoTime2(input.window["from"], { naive: { zone: ZONE } }),
-    expectedTo: delivered ? null : isoTime2(input.window["to"], { naive: { zone: ZONE } }),
+    expectedFrom: delivered ? null : isoTime(input.window["from"], { naive: { zone: ZONE } }),
+    expectedTo: delivered ? null : isoTime(input.window["to"], { naive: { zone: ZONE } }),
     sender: firstById(input.html, "company-name-value") ?? "bol.com",
     receiver: firstById(input.html, "receiver-name"),
-    history: newestFirst2(history),
+    history: newestFirst(history),
     // The page itself is not kept: it holds the address. The parcel token opens nothing alone.
     raw: { barcode, statuses, times: rows.map((row) => row.time), banner, window: input.window }
   });
 }
 
 // providers/ampere/session.ts
+import {
+  asObject,
+  CookieJar,
+  isObject,
+  readJson,
+  RateLimitedError,
+  SignInRejectedError,
+  text,
+  TransientError,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 var HOST = "bol.prd.amperebezorgt.nl";
 var BASE = `https://${HOST}`;
 var COOKIE = "tnt_sessions";
@@ -143,7 +143,7 @@ async function exchange(http, link) {
   if (!allowedHop(start)) {
     throw new DeadLinkError("An Ampère tracking link points somewhere unexpected.");
   }
-  const jar = new CookieJar2();
+  const jar = new CookieJar();
   const response = await http.request(start, { jar, allowRedirect: allowedHop });
   if ([400, 401, 403, 404, 410].includes(response.status)) {
     throw new DeadLinkError(`Ampère refused a tracking link (HTTP ${response.status}).`);
@@ -188,26 +188,26 @@ async function deliveryWindow(http, session) {
     if (response.status !== 200) {
       return {};
     }
-    const window = asObject2(asObject2(readJson2(response, "Ampère progress"))["data"])["deliveryWindow"];
-    return isObject2(window) ? window : {};
+    const window = asObject(asObject(readJson(response, "Ampère progress"))["data"])["deliveryWindow"];
+    return isObject(window) ? window : {};
   } catch (error) {
-    if (error instanceof RateLimitedError2) {
+    if (error instanceof RateLimitedError) {
       throw error;
     }
     return {};
   }
 }
 function storedSession(value) {
-  const stored = asObject2(value);
+  const stored = asObject(value);
   const cookie = text(stored["cookie"]);
   const parcelToken = text(stored["parcelToken"]);
   return cookie === null || parcelToken === null ? null : { cookie, parcelToken };
 }
 
 // providers/ampere/index.ts
-var configSchema = z2.looseObject({});
-var secretSchema = z2.object({
-  trackingLinks: z2.array(z2.url()).min(1).describe("The tracking links from bol.com's shipping e-mails, one per parcel.").meta({ title: "Tracking links" })
+var configSchema = z.looseObject({});
+var secretSchema = z.object({
+  trackingLinks: z.array(z.url()).min(1).describe("The tracking links from bol.com's shipping e-mails, one per parcel.").meta({ title: "Tracking links" })
 });
 async function readParcel(context, link, known) {
   let session = known;
@@ -260,11 +260,11 @@ async function fetchAccount(context) {
     await context.session.save(kept);
   }
   if (dead === context.secret.trackingLinks.length) {
-    throw new SignInRejectedError("None of the Ampère tracking links works any more.");
+    throw new SignInRejectedError2("None of the Ampère tracking links works any more.");
   }
   return { snapshots, complete: dead === 0 };
 }
-var ampere = defineCarrier2({
+var ampere = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -281,12 +281,12 @@ var ampere = defineCarrier2({
 
 // ampere.entry.ts
 var values = Object.values(ampere_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/ampere/index.ts must export one provider");
 }
-var ampere_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var ampere_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   ampere_entry_default as default
 };

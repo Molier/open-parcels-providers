@@ -10,150 +10,24 @@ var hrvatska_posta_exports = {};
 __export(hrvatska_posta_exports, {
   hrvatskaPosta: () => hrvatskaPosta
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:kit/time.ts
-var formatters = /* @__PURE__ */ new Map();
-function formatter(timeZone) {
-  let format = formatters.get(timeZone);
-  if (format === void 0) {
-    format = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit"
-    });
-    formatters.set(timeZone, format);
-  }
-  return format;
-}
-function wallTimeAt(epochMs, timeZone) {
-  const fields = {};
-  for (const part of formatter(timeZone).formatToParts(new Date(epochMs))) {
-    if (part.type !== "literal") {
-      fields[part.type] = Number(part.value);
-    }
-  }
-  const get = (key) => fields[key] ?? 0;
-  return {
-    year: get("year"),
-    month: get("month"),
-    day: get("day"),
-    hour: get("hour"),
-    minute: get("minute"),
-    second: get("second")
-  };
-}
-function offsetMs(epochMs, timeZone) {
-  const wall = wallTimeAt(epochMs, timeZone);
-  const asUtc = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second);
-  return asUtc - Math.floor(epochMs / 1e3) * 1e3;
-}
-function isTimeZone(value) {
-  try {
-    formatter(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-function isRealWallTime(time) {
-  const probe = new Date(Date.UTC(time.year, time.month - 1, time.day));
-  return !Number.isNaN(probe.getTime()) && probe.getUTCFullYear() === time.year && probe.getUTCMonth() === time.month - 1 && probe.getUTCDate() === time.day && time.hour <= 23 && time.minute <= 59 && time.second <= 59;
-}
-function zonedIso(time, timeZone) {
-  const full = { hour: 0, minute: 0, second: 0, ...time };
-  if (!isRealWallTime(full) || !isTimeZone(timeZone)) {
-    return null;
-  }
-  const guess = Date.UTC(full.year, full.month - 1, full.day, full.hour, full.minute, full.second);
-  const instant = guess - offsetMs(guess - offsetMs(guess, timeZone), timeZone);
-  return new Date(instant).toISOString();
-}
-var DATE_FORMS = {
-  DMY: /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/,
-  MDY: /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/,
-  YMD: /^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/
-};
-var CLOCK = /^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AP])\.?M\.?)?$/i;
-function readDate(value, order) {
-  const match = DATE_FORMS[order].exec(value?.trim() ?? "");
-  if (match === null) {
-    return null;
-  }
-  const [a, b, c] = [match[1], match[2], match[3]].map(Number);
-  if (order === "YMD") return { year: a, month: b, day: c };
-  return order === "DMY" ? { year: c, month: b, day: a } : { year: c, month: a, day: b };
-}
-function readClock(value) {
-  const match = CLOCK.exec(value?.trim() ?? "");
-  if (match === null) {
-    return null;
-  }
-  const hour = Number(match[1]);
-  const half = match[4]?.toUpperCase();
-  if (half !== void 0 && (hour < 1 || hour > 12)) {
-    return null;
-  }
-  return {
-    hour: half === void 0 ? hour : hour % 12 + (half === "P" ? 12 : 0),
-    minute: Number(match[2]),
-    second: Number(match[3] ?? 0)
-  };
-}
-function localDateTime(date, time, zone, order) {
-  const day = readDate(date, order);
-  const clock = readClock(time);
-  return day === null || clock === null ? null : zonedIso({ ...day, ...clock }, zone);
-}
-
-// open-parcels-kit:kit/units.ts
-var KG_PER = {
-  g: 1e-3,
-  kg: 1,
-  lb: 0.45359237,
-  oz: 0.028349523125
-};
-function weightKg(value, unit, options = {}) {
-  if (value === null || value === void 0 || !Number.isFinite(value)) {
-    return null;
-  }
-  if (options.positive !== false && value <= 0) {
-    return null;
-  }
-  const kg = unit === "g" ? value / 1e3 : unit === "kg" ? value : value * KG_PER[unit];
-  if (options.digits === void 0) {
-    return kg;
-  }
-  const scale = 10 ** options.digits;
-  return Math.round(kg * scale) / scale;
-}
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
+import { defineCarrier, trackEach } from "open-parcels/provider";
 
-// open-parcels-api:api
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var carrierPattern2 = server.carrierPattern;
-var checkDigits2 = server.checkDigits;
-var cleanText2 = server.cleanText;
-var defineCarrier2 = server.defineCarrier;
-var expectStatus2 = server.expectStatus;
-var rulesStatus2 = server.rulesStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var unescapeHtml2 = server.unescapeHtml;
+// providers/hrvatska_posta/tracking.ts
+import {
+  carrierPattern,
+  expectStatus,
+  rulesStatus,
+  rulesTrackingUrl,
+  snapshot,
+  text,
+  UnexpectedResponseError as UnexpectedResponseError2,
+  weightKg,
+  localDateTime
+} from "open-parcels/provider";
 
 // providers/hrvatska_posta/page.ts
+import { cleanText, unescapeHtml, UnexpectedResponseError } from "open-parcels/provider";
 var TITLE_FOUND = "Hrvatska Pošta - Tracking";
 var TITLE_NO_DATA = "Hrvatska Pošta - Nema podataka";
 var NO_DATA_NOTICE = "Nema podataka za uneseni prijamni broj pošiljke";
@@ -248,7 +122,7 @@ var Walker = class {
     if (this.#columnDepth === depth) {
       this.#finishColumn();
     } else if (this.#columnDepth !== null && node.tag === "span" && depth === this.#columnDepth + 1) {
-      this.#spans.push(cleanText2(node.parts.join("")));
+      this.#spans.push(cleanText(node.parts.join("")));
     }
     if (this.#rowDepth === depth) {
       this.rows.push(this.#row);
@@ -260,7 +134,7 @@ var Walker = class {
     this.#stack.at(-1)?.parts.push(...node.parts);
   }
   data(raw) {
-    const value = unescapeHtml2(raw);
+    const value = unescapeHtml(raw);
     if (this.#inTitle) {
       this.title += value;
     }
@@ -270,7 +144,7 @@ var Walker = class {
     this.#stack.at(-1)?.parts.push(value);
     this.visible.push(value);
     if (this.#traceDepth !== null && this.#rowDepth === null) {
-      this.#header(cleanText2(value));
+      this.#header(cleanText(value));
     }
   }
   #finishColumn() {
@@ -324,8 +198,8 @@ function walk(html) {
 }
 function parsePage(html, requested) {
   const page = walk(html);
-  const title = cleanText2(page.title);
-  const visible = cleanText2(page.visible.join(" "));
+  const title = cleanText(page.title);
+  const visible = cleanText(page.visible.join(" "));
   const fail = (why) => {
     throw new UnexpectedResponseError(
       `Hrvatska pošta's tracking page was not recognised (${why}).`
@@ -395,7 +269,7 @@ var COUNTRY_ZONES = {
   TR: "Europe/Istanbul",
   TW: "Asia/Taipei"
 };
-var BARCODE_PATTERN = carrierPattern2("hrvatska_posta");
+var BARCODE_PATTERN = carrierPattern("hrvatska_posta");
 async function lookUp(http, barcode) {
   const code = barcode.toUpperCase();
   const url = new URL(`https://${TRACKING_HOST}/hr/tracking/trackingdata`);
@@ -405,12 +279,12 @@ async function lookUp(http, barcode) {
     redirect: "manual",
     maxBytes: 512 * 1024
   });
-  expectStatus2(response, "Hrvatska pošta tracking", 200);
+  expectStatus(response, "Hrvatska pošta tracking", 200);
   if (response.body.trim() === "") {
-    throw new UnexpectedResponseError("Hrvatska pošta answered with an empty page.");
+    throw new UnexpectedResponseError2("Hrvatska pošta answered with an empty page.");
   }
   if (BOT_WALL_MARKERS.some((marker) => response.body.includes(marker))) {
-    throw new UnexpectedResponseError("Hrvatska pošta answered with a bot-protection page.");
+    throw new UnexpectedResponseError2("Hrvatska pošta answered with a bot-protection page.");
   }
   return parsePage(response.body, code);
 }
@@ -435,7 +309,7 @@ function walkRows(rows, report) {
   let moving = false;
   let previous = null;
   for (const { row, at } of dated) {
-    const mapped = rulesStatus2("hrvatska_posta", { code: row.wording })?.status ?? null;
+    const mapped = rulesStatus("hrvatska_posta", { code: row.wording })?.status ?? null;
     if (mapped === null) {
       report("wording", row.wording);
     }
@@ -459,7 +333,7 @@ function readWeight(weight) {
 function trackingSnapshot(page, report) {
   const walked = walkRows(page.rows, report);
   if (walked.length === 0) {
-    throw new UnexpectedResponseError("Hrvatska pošta listed no readable scan rows.");
+    throw new UnexpectedResponseError2("Hrvatska pošta listed no readable scan rows.");
   }
   const mapped = walked.filter((entry) => entry.status !== null);
   const newest = mapped.at(-1);
@@ -476,7 +350,7 @@ function trackingSnapshot(page, report) {
     status: entry.status,
     location: entry.location
   })).reverse();
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: page.number,
     status,
@@ -486,7 +360,7 @@ function trackingSnapshot(page, report) {
     pickup: headedForPoint,
     // Office or locker name without its leading postcode.
     pickupPoint: showPoint ? text(atPoint?.location?.replace(/^\d{5}\s+/, "")) : null,
-    url: rulesTrackingUrl2(CARRIER_ID, page.number),
+    url: rulesTrackingUrl(CARRIER_ID, page.number),
     weightKg: readWeight(page.weight),
     history,
     raw: page
@@ -494,6 +368,7 @@ function trackingSnapshot(page, report) {
 }
 
 // providers/hrvatska_posta/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // S10 (HR)
   {
@@ -502,22 +377,22 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/hrvatska_posta/index.ts
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
 async function track(context, barcodes) {
   const report = (kind, key) => {
     context.reportUnknown(kind, key);
   };
-  return trackEach2(barcodes, BARCODE_PATTERN, async (barcode) => {
+  return trackEach(barcodes, BARCODE_PATTERN, async (barcode) => {
     const page = await lookUp(context.http, barcode);
     return page === null ? null : trackingSnapshot(page, report);
   });
 }
-var hrvatskaPosta = defineCarrier2({
+var hrvatskaPosta = defineCarrier({
   id: CARRIER_ID,
   checkTrackingNumber,
   configSchema,
@@ -534,12 +409,12 @@ var hrvatskaPosta = defineCarrier2({
 
 // hrvatska_posta.entry.ts
 var values = Object.values(hrvatska_posta_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/hrvatska_posta/index.ts must export one provider");
 }
-var hrvatska_posta_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var hrvatska_posta_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   hrvatska_posta_entry_default as default
 };

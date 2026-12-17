@@ -10,121 +10,42 @@ var mondial_relay_exports = {};
 __export(mondial_relay_exports, {
   mondialRelay: () => mondialRelay
 });
-import { z as z3 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:kit/oauth.ts
-import { createHash } from "node:crypto";
-async function oauthToken(http, url, request) {
-  const response = await http.request(url, {
-    method: "POST",
-    headers: {
-      accept: "application/json",
-      ...request.json === true ? { "content-type": "application/json" } : {},
-      ...request.headers
-    },
-    body: request.json === true ? JSON.stringify(request.grant) : new URLSearchParams(request.grant)
-  });
-  if (request.refused?.includes(response.status) === true || isOAuthRefusal(response)) {
-    throw new SignInRejectedError(
-      request.refusedMessage ?? `${request.carrier} refused the sign-in.`
-    );
-  }
-  if (response.status !== 200) {
-    throw new TransientError(`${request.carrier} answered HTTP ${response.status}.`);
-  }
-  const body = readObject(response, request.carrier);
-  const accessToken = text(body["access_token"]);
-  if (accessToken === null) {
-    throw new UnexpectedResponseError(`${request.carrier} answered without an access token.`);
-  }
-  const expiresIn = num(body["expires_in"]);
-  return {
-    accessToken,
-    refreshToken: text(body["refresh_token"]),
-    expiresInMs: expiresIn === null ? null : expiresIn * 1e3,
-    body
-  };
-}
-function bindingOf(value) {
-  return createHash("sha256").update(value).digest("hex").slice(0, 16);
-}
-var BoundSession = class {
-  constructor(store, schema, signedInWith) {
-    this.store = store;
-    this.schema = schema;
-    this.base = bindingOf(signedInWith);
-  }
-  store;
-  schema;
-  base;
-  /** The stored value when it belongs to this sign-in and fits the schema, else null. */
-  load() {
-    const stored = this.store.load();
-    if (typeof stored !== "object" || stored === null || !("base" in stored)) {
-      return null;
-    }
-    if (stored.base !== this.base) {
-      return null;
-    }
-    const parsed = this.schema.safeParse(stored);
-    return parsed.success ? parsed.data : null;
-  }
-  save(value) {
-    return this.store.save({ ...value, base: this.base });
-  }
-};
-
-// open-parcels-kit:postcode.ts
-import { z } from "zod";
-var GENERIC_POSTCODE = /^[A-Z0-9 -]{3,10}$/i;
-var CLEANERS = {
-  upper: (value) => value.trim().toUpperCase(),
-  compact: (value) => value.replace(/\s+/g, "").toUpperCase(),
-  spaced: (value) => value.trim().toUpperCase().replace(/\s+/g, " ")
-};
-function postcodeSchema(options = {}) {
-  const pattern = options.pattern ?? GENERIC_POSTCODE;
-  const clean = options.clean ?? "trim";
-  if (clean === "none") return z.string().regex(pattern);
-  if (clean === "trim") return z.string().trim().regex(pattern);
-  return z.string().transform(CLEANERS[clean]).pipe(z.string().regex(pattern));
-}
-
-// open-parcels-api:api
-var CookieJar2 = server.CookieJar;
-var InvalidConfigError = server.InvalidConfigError;
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierKey2 = server.carrierKey;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var isOAuthRefusal = server.isOAuthRefusal;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var localDay2 = server.localDay;
-var num = server.num;
-var parseJsonBody2 = server.parseJsonBody;
-var pastedRedirect2 = server.pastedRedirect;
-var readObject = server.readObject;
-var recipientPostcode2 = server.recipientPostcode;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var unknownReporter2 = server.unknownReporter;
+import { z as z2 } from "zod";
+import {
+  carrierKey as carrierKey2,
+  defineCarrier,
+  InvalidConfigError,
+  recipientPostcode,
+  SignInRejectedError as SignInRejectedError2,
+  postcodeSchema,
+  trackEach
+} from "open-parcels/provider";
 
 // providers/mondial_relay/account.ts
-import { createHash as createHash2, randomBytes, randomUUID } from "node:crypto";
-import { z as z2 } from "zod";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { z } from "zod";
+import {
+  asArray as asList,
+  asObject,
+  BoundSession,
+  carrierKey,
+  isObject,
+  isoTime as isoTime2,
+  num,
+  oauthToken,
+  parseJsonBody,
+  pastedRedirect,
+  ruleStatus as ruleStatus2,
+  SignInRejectedError,
+  snapshot,
+  TransientError,
+  UnexpectedResponseError,
+  unknownReporter,
+  text
+} from "open-parcels/provider";
 
 // providers/mondial_relay/shared.ts
+import { isoTime, ruleStatus } from "open-parcels/provider";
 var CARRIER_ID = "mondial_relay";
 var TRACKING_HOST = "www.mondialrelay.be";
 var PAGE_URL = `https://${TRACKING_HOST}/nl-be/shipment-tracking`;
@@ -135,14 +56,14 @@ var STEP_AVAILABLE = 4;
 var STEP_DELIVERED = 5;
 var HISTORY_LIMIT = 20;
 function stepStatus(step) {
-  return ruleStatus2(CARRIER_ID, `step:${String(step)}`);
+  return ruleStatus(CARRIER_ID, `step:${String(step)}`);
 }
 var ISO_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?/;
 function parseTime(value, zone) {
   if (typeof value !== "string" || !ISO_PATTERN.test(value)) {
     return null;
   }
-  const iso = isoTime2(value, {
+  const iso = isoTime(value, {
     naive: zone === null ? "utc" : { zone },
     dateOnly: false,
     keepFraction: true
@@ -168,14 +89,14 @@ var MARKET_LANGUAGES = {
   ES: "es-ES",
   PT: "pt-PT"
 };
-var clientId = () => carrierKey2(CARRIER_ID, "account_client_id");
+var clientId = () => carrierKey(CARRIER_ID, "account_client_id");
 function signatureHeaders(now, nonce = randomUUID()) {
   const stamp = String(Math.floor(now.getTime() / 1e3));
-  const inner = createHash2("sha256").update(`${carrierKey2(CARRIER_ID, "account_signing_value")}${nonce}${stamp}`).digest("hex");
+  const inner = createHash("sha256").update(`${carrierKey(CARRIER_ID, "account_signing_value")}${nonce}${stamp}`).digest("hex");
   return {
     "X-MR-Param1": nonce,
     "X-MR-Param2": stamp,
-    "X-MR-API-KEY": createHash2("sha256").update(inner).digest("hex")
+    "X-MR-API-KEY": createHash("sha256").update(inner).digest("hex")
   };
 }
 async function postToken(http, form) {
@@ -190,9 +111,9 @@ async function postToken(http, form) {
     lifetimeMs: tokens.expiresInMs ?? 9e5
   };
 }
-var flowState = z2.object({ verifier: z2.string(), state: z2.string() });
+var flowState = z.object({ verifier: z.string(), state: z.string() });
 function accountSignIn() {
-  return pastedRedirect2({
+  return pastedRedirect({
     id: "account",
     label: "Mondial Relay account (sign in in your browser)",
     kinds: ["account"],
@@ -206,7 +127,7 @@ function accountSignIn() {
         client_id: clientId(),
         redirect_uri: REDIRECT_URI,
         scope: "openid",
-        code_challenge: createHash2("sha256").update(verifier).digest("base64url"),
+        code_challenge: createHash("sha256").update(verifier).digest("base64url"),
         code_challenge_method: "S256",
         state,
         nonce: randomBytes(24).toString("base64url"),
@@ -241,10 +162,10 @@ function accountSignIn() {
     }
   });
 }
-var storedSchema = z2.object({
-  refreshToken: z2.string().min(1),
-  accessToken: z2.string().nullable(),
-  expiresAt: z2.number()
+var storedSchema = z.object({
+  refreshToken: z.string().min(1),
+  accessToken: z.string().nullable(),
+  expiresAt: z.number()
 });
 var Backend = class {
   constructor(context, secret) {
@@ -287,7 +208,7 @@ var Backend = class {
       headers: {
         accept: "application/json",
         authorization: `Bearer ${token}`,
-        "user-agent": carrierKey2(CARRIER_ID, "account_user_agent"),
+        "user-agent": carrierKey(CARRIER_ID, "account_user_agent"),
         "device-uid": this.secret.deviceId,
         "accept-language": "en",
         "X-OriginApp": "MR",
@@ -309,8 +230,8 @@ var Backend = class {
     if (response.status !== 200) {
       throw new TransientError(`Mondial Relay ${path} answered HTTP ${response.status}.`);
     }
-    const payload = parseJsonBody2(response.body);
-    if (!isObject2(payload) || !Array.isArray(payload["list"])) {
+    const payload = parseJsonBody(response.body);
+    if (!isObject(payload) || !Array.isArray(payload["list"])) {
       throw new UnexpectedResponseError(`Mondial Relay ${path} answered without a list.`);
     }
     return payload;
@@ -322,7 +243,7 @@ var Backend = class {
         pageIndex: String(page),
         pageSize: String(PAGE_SIZE)
       });
-      items.push(...asArray2(envelope["list"]).filter(isObject2));
+      items.push(...asList(envelope["list"]).filter(isObject));
       const total = num(envelope["totalPages"]);
       if (total === null || !Number.isInteger(total) || total < 0) {
         throw new UnexpectedResponseError(`Mondial Relay ${path} answered without a page count.`);
@@ -339,7 +260,7 @@ var Backend = class {
   }
 };
 function accountSnapshot(raw, direction, report) {
-  const expedition = asObject2(raw["expedition"]);
+  const expedition = asObject(raw["expedition"]);
   const barcode = text(expedition["shipmentId"]) ?? text(expedition["tracingCode"]);
   if (barcode === null) {
     return null;
@@ -352,7 +273,7 @@ function accountSnapshot(raw, direction, report) {
   if (!delivered && expedition["hasProblem"] === true) {
     status = "problem";
   }
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     direction,
@@ -367,7 +288,7 @@ function accountSnapshot(raw, direction, report) {
 }
 async function fetchAccountParcels(context, secret) {
   const backend = new Backend(context, secret);
-  const report = unknownReporter2(context, "step");
+  const report = unknownReporter(context, "step");
   const snapshots = [];
   let complete = true;
   for (const [path, direction] of [
@@ -376,7 +297,7 @@ async function fetchAccountParcels(context, secret) {
   ]) {
     const seen = /* @__PURE__ */ new Set();
     for (const item of await backend.list(path)) {
-      const uid = text(asObject2(item["expedition"])["shipmentUid"]);
+      const uid = text(asObject(item["expedition"])["shipmentUid"]);
       if (uid !== null && seen.has(uid)) {
         continue;
       }
@@ -395,7 +316,14 @@ async function fetchAccountParcels(context, secret) {
 }
 
 // providers/mondial_relay/snapshot.ts
-var str = (value) => text(value, { numbers: false });
+import {
+  asObject as asObject2,
+  localDay,
+  rulesTrackingUrl,
+  snapshot as snapshot2,
+  text as text2
+} from "open-parcels/provider";
+var str = (value) => text2(value, { numbers: false });
 function reachedSteps(expedition, report) {
   const steps = asObject2(expedition["SuiviParEtapes"]);
   const reached = [];
@@ -437,7 +365,7 @@ function plannedWindow(expedition) {
   if (estimate === null || new Date(estimate).getUTCFullYear() <= 1) {
     return { from: null, to: null };
   }
-  const day = localDay2(new Date(estimate).toISOString(), CARRIER_TZ);
+  const day = localDay(new Date(estimate).toISOString(), CARRIER_TZ);
   return { from: day?.from ?? null, to: day?.to ?? null };
 }
 function history(expedition, reached, pickup) {
@@ -464,7 +392,7 @@ function publicUrl(expedition) {
   if (number === null || brand === null || brand.length < 2) {
     return null;
   }
-  return rulesTrackingUrl2(CARRIER_ID, number, void 0, { brand: brand.slice(0, 2) });
+  return rulesTrackingUrl(CARRIER_ID, number, void 0, { brand: brand.slice(0, 2) });
 }
 function trackingSnapshot(expedition, barcode, report) {
   const reached = reachedSteps(expedition, report);
@@ -502,7 +430,15 @@ function trackingSnapshot(expedition, barcode, report) {
 }
 
 // providers/mondial_relay/tracking.ts
-var BARCODE_PATTERN = carrierPattern2("mondial_relay");
+import {
+  carrierPattern,
+  CookieJar,
+  isObject as isObject2,
+  TransientError as TransientError2,
+  UnexpectedResponseError as UnexpectedResponseError2,
+  readObject
+} from "open-parcels/provider";
+var BARCODE_PATTERN = carrierPattern("mondial_relay");
 var POSTCODE_PATTERN = /^[A-Z0-9 -]{3,10}$/i;
 var TOKEN_PATTERN = /id="tracking"[^>]*\btoken="([^"]+:[^"]+)"/;
 function isPlausibleBarcode(barcode) {
@@ -513,10 +449,10 @@ function isPlausiblePostcode(postcode) {
 }
 function checkStatus(response, what) {
   if (response.status === 403) {
-    throw new UnexpectedResponseError(`Mondial Relay refused the ${what} (HTTP 403).`);
+    throw new UnexpectedResponseError2(`Mondial Relay refused the ${what} (HTTP 403).`);
   }
   if (response.status !== 200) {
-    throw new TransientError(`Mondial Relay ${what} answered HTTP ${response.status}.`);
+    throw new TransientError2(`Mondial Relay ${what} answered HTTP ${response.status}.`);
   }
 }
 var TrackingRun = class _TrackingRun {
@@ -529,7 +465,7 @@ var TrackingRun = class _TrackingRun {
   jar;
   headers;
   static async open(http) {
-    const jar = new CookieJar2();
+    const jar = new CookieJar();
     const response = await http.request(new URL(PAGE_URL), {
       jar,
       headers: { accept: "text/html" }
@@ -537,7 +473,7 @@ var TrackingRun = class _TrackingRun {
     checkStatus(response, "tracking page");
     const token = TOKEN_PATTERN.exec(response.body)?.[1];
     if (token === void 0) {
-      throw new UnexpectedResponseError("The Mondial Relay tracking page lacks its request value.");
+      throw new UnexpectedResponseError2("The Mondial Relay tracking page lacks its request value.");
     }
     return new _TrackingRun(http, jar, {
       accept: "application/json",
@@ -567,26 +503,26 @@ var TrackingRun = class _TrackingRun {
     if ((expedition === null || expedition === void 0) && Array.isArray(body["status"])) {
       return null;
     }
-    throw new UnexpectedResponseError("Mondial Relay tracking answered with an unknown shape.");
+    throw new UnexpectedResponseError2("Mondial Relay tracking answered with an unknown shape.");
   }
 };
 
 // providers/mondial_relay/index.ts
-var configSchema = z3.looseObject({
+var configSchema = z2.looseObject({
   /** Renamed from `postcode` (OP-115); migration 0036 moved stored settings over. */
   postalCode: postcodeSchema({ pattern: /^[\s\S]{3,10}$/ }).optional().meta({ title: "Postcode" }),
-  market: z3.enum(["FR", "BE", "NL", "ES", "PT"]).optional().meta({ title: "Market" })
+  market: z2.enum(["FR", "BE", "NL", "ES", "PT"]).optional().meta({ title: "Market" })
 });
-var secretSchema = z3.object({
-  refreshToken: z3.string().min(1).meta({ title: "Refresh token" }),
-  deviceId: z3.string().min(1).meta({ title: "Device ID" })
+var secretSchema = z2.object({
+  refreshToken: z2.string().min(1).meta({ title: "Refresh token" }),
+  deviceId: z2.string().min(1).meta({ title: "Device ID" })
 }).nullable();
 async function track(context, barcodes) {
   const wanted = barcodes.filter(isPlausibleBarcode);
   if (wanted.length === 0) {
     return { snapshots: [], complete: false };
   }
-  const postcode = recipientPostcode2(context, context.config.postalCode, "Mondial Relay");
+  const postcode = recipientPostcode(context, context.config.postalCode, "Mondial Relay");
   if (!isPlausiblePostcode(postcode)) {
     throw new InvalidConfigError("Mondial Relay's tracking needs the recipient's postcode.");
   }
@@ -599,12 +535,12 @@ async function track(context, barcodes) {
     }
   };
   const run = await TrackingRun.open(context.http);
-  return trackEach2(wanted, BARCODE_PATTERN, async (barcode) => {
+  return trackEach(wanted, BARCODE_PATTERN, async (barcode) => {
     const expedition = await run.lookUp(barcode, postcode);
     return expedition === null ? null : trackingSnapshot(expedition, barcode, report);
   });
 }
-var mondialRelay = defineCarrier2({
+var mondialRelay = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -624,7 +560,7 @@ var mondialRelay = defineCarrier2({
   track,
   async fetchAccount(context) {
     if (context.secret === null) {
-      throw new SignInRejectedError("Sign in to your Mondial Relay account first.");
+      throw new SignInRejectedError2("Sign in to your Mondial Relay account first.");
     }
     return fetchAccountParcels(context, context.secret);
   }
@@ -632,12 +568,12 @@ var mondialRelay = defineCarrier2({
 
 // mondial_relay.entry.ts
 var values = Object.values(mondial_relay_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/mondial_relay/index.ts must export one provider");
 }
-var mondial_relay_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var mondial_relay_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   mondial_relay_entry_default as default
 };

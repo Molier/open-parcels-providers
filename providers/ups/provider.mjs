@@ -10,138 +10,8 @@ var ups_exports = {};
 __export(ups_exports, {
   ups: () => ups
 });
-import { z as z4 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:kit/merge.ts
-function freshness(parcel) {
-  return Math.max(epoch(parcel.deliveredAt), ...parcel.history.map((event) => epoch(event.at)));
-}
-function mergeSnapshots(answers, fill) {
-  let primary;
-  for (const { parcel } of answers) {
-    if (primary === void 0 || freshness(parcel) > freshness(primary)) {
-      primary = parcel;
-    }
-  }
-  if (primary === void 0) {
-    return null;
-  }
-  const base = primary;
-  const parcels = answers.map((answer) => answer.parcel);
-  const seen = /* @__PURE__ */ new Set();
-  const history2 = [];
-  for (const event of parcels.flatMap((parcel) => parcel.history)) {
-    const key = `${event.at}\0${event.rawStatus}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      history2.push(event);
-    }
-  }
-  history2.sort((a, b) => epoch(a.at) - epoch(b.at));
-  const filled = {};
-  for (const key of fill) {
-    const window = key === "expectedFrom" || key === "expectedTo";
-    filled[key] = window && base.delivered ? null : base[key] ?? parcels.find((parcel) => parcel[key] !== null)?.[key] ?? null;
-  }
-  return {
-    ...base,
-    ...filled,
-    history: history2,
-    raw: Object.fromEntries(answers.map((answer) => [answer.backend, answer.parcel.raw]))
-  };
-}
-
-// open-parcels-kit:kit/oauth.ts
-import { createHash } from "node:crypto";
-async function oauthToken(http, url, request) {
-  const response = await http.request(url, {
-    method: "POST",
-    headers: {
-      accept: "application/json",
-      ...request.json === true ? { "content-type": "application/json" } : {},
-      ...request.headers
-    },
-    body: request.json === true ? JSON.stringify(request.grant) : new URLSearchParams(request.grant)
-  });
-  if (request.refused?.includes(response.status) === true || isOAuthRefusal(response)) {
-    throw new SignInRejectedError(
-      request.refusedMessage ?? `${request.carrier} refused the sign-in.`
-    );
-  }
-  if (response.status !== 200) {
-    throw new TransientError(`${request.carrier} answered HTTP ${response.status}.`);
-  }
-  const body = readObject(response, request.carrier);
-  const accessToken = text(body["access_token"]);
-  if (accessToken === null) {
-    throw new UnexpectedResponseError(`${request.carrier} answered without an access token.`);
-  }
-  const expiresIn = num(body["expires_in"]);
-  return {
-    accessToken,
-    refreshToken: text(body["refresh_token"]),
-    expiresInMs: expiresIn === null ? null : expiresIn * 1e3,
-    body
-  };
-}
-function bindingOf(value) {
-  return createHash("sha256").update(value).digest("hex").slice(0, 16);
-}
-
-// open-parcels-kit:kit/units.ts
-var KG_PER = {
-  g: 1e-3,
-  kg: 1,
-  lb: 0.45359237,
-  oz: 0.028349523125
-};
-function weightKg(value, unit, options = {}) {
-  if (value === null || value === void 0 || !Number.isFinite(value)) {
-    return null;
-  }
-  if (options.positive !== false && value <= 0) {
-    return null;
-  }
-  const kg = unit === "g" ? value / 1e3 : unit === "kg" ? value : value * KG_PER[unit];
-  if (options.digits === void 0) {
-    return kg;
-  }
-  const scale = 10 ** options.digits;
-  return Math.round(kg * scale) / scale;
-}
-
-// open-parcels-kit:postcode.ts
-import { z } from "zod";
-
-// open-parcels-api:api
-var RateLimitedError2 = server.RateLimitedError;
-var RequestTimeoutError2 = server.RequestTimeoutError;
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asObject2 = server.asObject;
-var asTracked2 = server.asTracked;
-var carrierKey2 = server.carrierKey;
-var checkDigits2 = server.checkDigits;
-var defineCarrier2 = server.defineCarrier;
-var epoch = server.epoch;
-var isOAuthRefusal = server.isOAuthRefusal;
-var isObject2 = server.isObject;
-var num = server.num;
-var objects2 = server.objects;
-var parseJsonBody2 = server.parseJsonBody;
-var readJson2 = server.readJson;
-var readObject = server.readObject;
-var restoreJar2 = server.restoreJar;
-var rulesStatus2 = server.rulesStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var serializeJar2 = server.serializeJar;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
+import { z as z3 } from "zod";
+import { defineCarrier } from "open-parcels/provider";
 
 // providers/ups/email-rules.ts
 var UPS_EMAIL_RULES = [
@@ -220,6 +90,7 @@ var UPS_EMAIL_RULES = [
 ];
 
 // providers/ups/keys.ts
+import { carrierKey, rulesTrackingUrl } from "open-parcels/provider";
 var PUBLIC_HOST = "webapis.ups.com";
 var OFFICIAL_HOST = "onlinetools.ups.com";
 var PUBLIC_TRACK_PATH = "/track/api/Track/GetStatus";
@@ -229,14 +100,14 @@ var NOT_FOUND_ERROR_CODE = "504";
 var DEFAULT_LOCALE = "en_US";
 var LOCALES = ["en_US", "en_NL"];
 function publicTrackingUrl(code, locale) {
-  return rulesTrackingUrl2("ups", code, locale.replace("_", "-"));
+  return rulesTrackingUrl("ups", code, locale.replace("_", "-"));
 }
-var BROWSER_USER_AGENT = carrierKey2("ups", "browser_user_agent");
+var BROWSER_USER_AGENT = carrierKey("ups", "browser_user_agent");
 var BROWSER_HEADERS_REASON = "UPS's public tracking sits behind a bot guard that never answers (the request hangs until it times out) unless the request carries a Chrome User-Agent with matching client-hint headers.";
 var HONEST_USER_AGENT = "open-parcels/2 (+https://github.com/open-parcels/open-parcels)";
 var GUARD_HEADERS = {
   "accept-encoding": "gzip, deflate, br",
-  "sec-ch-ua": carrierKey2("ups", "browser_client_hint"),
+  "sec-ch-ua": carrierKey("ups", "browser_client_hint"),
   "sec-ch-ua-mobile": "?0",
   "sec-ch-ua-platform": '"macOS"',
   "user-agent": BROWSER_USER_AGENT
@@ -271,6 +142,16 @@ var BACKOFF_CAP_MS = 216e5;
 var TRACKED_CODE_SOFT_LIMIT = 10;
 var MIN_OVERDUE_INTERVALS = 3;
 var TOKEN_MARGIN_MS = 6e4;
+
+// providers/ups/tracking.ts
+import {
+  asTracked,
+  mergeSnapshots,
+  RateLimitedError,
+  restoreJar,
+  serializeJar,
+  trackEach
+} from "open-parcels/provider";
 
 // providers/ups/budget.ts
 function fullBudget(rules, now) {
@@ -317,9 +198,31 @@ function restoreBudget(stored, rules, now) {
   return { tokens: Math.min(rules.capacity, tokens), updatedAt };
 }
 
+// providers/ups/official-normalize.ts
+import {
+  asObject as asObject2,
+  epoch as epoch2,
+  num,
+  objects as objects2,
+  snapshot as snapshot2,
+  text as text2,
+  weightKg as weightKg2
+} from "open-parcels/provider";
+
+// providers/ups/public-normalize.ts
+import {
+  asObject,
+  epoch,
+  objects,
+  snapshot,
+  text,
+  weightKg
+} from "open-parcels/provider";
+
 // providers/ups/status.ts
+import { rulesStatus } from "open-parcels/provider";
 function upsStatus(vocabulary, key) {
-  const mapped = rulesStatus2("ups", { code: `${vocabulary}:${key}` });
+  const mapped = rulesStatus("ups", { code: `${vocabulary}:${key}` });
   if (mapped === null) {
     return { status: null, unknown: true };
   }
@@ -338,17 +241,17 @@ function mapAndReport(deps, vocabulary, key) {
   return status;
 }
 function currentMilestone(raw) {
-  const current = text(asObject2(raw["currentMilestone"])["nameKey"]);
+  const current = text(asObject(raw["currentMilestone"])["nameKey"]);
   if (current !== null) {
     return current;
   }
-  const flagged = objects2(raw["milestones"]).find((m) => m["isCurrent"] === true);
+  const flagged = objects(raw["milestones"]).find((m) => m["isCurrent"] === true);
   const fromFlagged = text(flagged?.["nameKey"]);
   if (fromFlagged !== null) {
     return fromFlagged;
   }
-  const newest = objects2(raw["shipmentProgressActivities"])[0];
-  return text(asObject2(newest?.["milestoneName"])["nameKey"]);
+  const newest = objects(raw["shipmentProgressActivities"])[0];
+  return text(asObject(newest?.["milestoneName"])["nameKey"]);
 }
 var GMT_DATE = /^(\d{4})(\d{2})(\d{2})$/;
 var CLOCK = /^(\d{2}):(\d{2}):(\d{2})$/;
@@ -362,17 +265,17 @@ function gmtInstant(date, time, offset = "Z") {
   return Number.isNaN(parsed) ? null : new Date(parsed).toISOString();
 }
 function location(activity) {
-  const place2 = asObject2(activity["location"]);
+  const place2 = asObject(activity["location"]);
   return text(place2["city"]) ?? text(place2["location"]) ?? text(activity["location"]);
 }
 function history(deps, raw) {
   const events = [];
-  for (const activity of objects2(raw["shipmentProgressActivities"])) {
+  for (const activity of objects(raw["shipmentProgressActivities"])) {
     const at = gmtInstant(activity["gmtDate"], activity["gmtTime"]);
     if (at === null) {
       continue;
     }
-    const milestone = text(asObject2(activity["milestoneName"])["nameKey"]);
+    const milestone = text(asObject(activity["milestoneName"])["nameKey"]);
     const scan = text(activity["actCode"]);
     const status = milestone !== null ? mapAndReport(deps, "milestone", milestone) : mapAndReport(deps, "scan", scan);
     events.push({ at, status, rawStatus: milestone ?? scan ?? "", location: location(activity) });
@@ -380,7 +283,7 @@ function history(deps, raw) {
   return events.sort((a, b) => epoch(a.at) - epoch(b.at));
 }
 function plannedWindow(raw) {
-  const offset = text(asObject2(raw["shipmentGMTInfo"])["shipToGMTOffset"]);
+  const offset = text(asObject(raw["shipmentGMTInfo"])["shipToGMTOffset"]);
   if (offset === null || !/^[+-]\d{2}:\d{2}$/.test(offset)) {
     return { from: null, to: null };
   }
@@ -389,7 +292,7 @@ function plannedWindow(raw) {
   return from === null || to === null ? { from: null, to: null } : { from, to };
 }
 function readWeight(raw) {
-  const info = asObject2(raw["additionalInformation"]);
+  const info = asObject(raw["additionalInformation"]);
   const value = Number(text(info["weight"]) ?? "");
   if (!Number.isFinite(value) || value <= 0) {
     return null;
@@ -422,7 +325,7 @@ function normalizePublic(deps, code, raw, locale) {
   const delivered = raw["isDelivered"] === true;
   const deliveredAt = delivered ? events.findLast((e) => e.status === "delivered")?.at ?? events.at(-1)?.at ?? null : null;
   const window = delivered ? { from: null, to: null } : plannedWindow(raw);
-  return snapshot2({
+  return snapshot({
     carrier: "ups",
     trackingNumber: code,
     status,
@@ -443,8 +346,8 @@ function normalizePublic(deps, code, raw, locale) {
 var DATE = /^(\d{4})(\d{2})(\d{2})$/;
 var TIME = /^(\d{2}):?(\d{2}):?(\d{2})$/;
 function instant(date, time, offset) {
-  const day = DATE.exec(text(date) ?? "");
-  const clock = TIME.exec(text(time) ?? "");
+  const day = DATE.exec(text2(date) ?? "");
+  const clock = TIME.exec(text2(time) ?? "");
   if (day === null || clock === null || !/^(?:Z|[+-]\d{2}:\d{2})$/.test(offset)) {
     return null;
   }
@@ -458,22 +361,22 @@ function activityTime(activity) {
 }
 function place(activity) {
   const address = asObject2(asObject2(activity["location"])["address"]);
-  return text(address["city"]);
+  return text2(address["city"]);
 }
 function statusType(activity) {
-  return text(asObject2(activity["status"])["type"]);
+  return text2(asObject2(activity["status"])["type"]);
 }
 function readWeight2(pkg) {
   const weight = asObject2(pkg["weight"]);
   const value = num(weight["weight"]);
-  const unit = (text(asObject2(weight["unitOfMeasurement"])["code"]) ?? text(weight["unitOfMeasurement"]) ?? "").toUpperCase();
+  const unit = (text2(asObject2(weight["unitOfMeasurement"])["code"]) ?? text2(weight["unitOfMeasurement"]) ?? "").toUpperCase();
   if (value === null || value <= 0) {
     return null;
   }
   if (unit === "KGS") {
     return value;
   }
-  return unit === "LBS" ? weightKg(value, "lb", { digits: 3 }) : null;
+  return unit === "LBS" ? weightKg2(value, "lb", { digits: 3 }) : null;
 }
 function normalizeOfficial(deps, code, pkg, locale) {
   const history2 = [];
@@ -484,12 +387,12 @@ function normalizeOfficial(deps, code, pkg, locale) {
       history2.push({
         at,
         status: mapAndReport(deps, "type", type),
-        rawStatus: text(asObject2(activity["status"])["description"]) ?? type ?? "",
+        rawStatus: text2(asObject2(activity["status"])["description"]) ?? type ?? "",
         location: place(activity)
       });
     }
   }
-  history2.sort((a, b) => epoch(a.at) - epoch(b.at));
+  history2.sort((a, b) => epoch2(a.at) - epoch2(b.at));
   const latest = objects2(pkg["activity"])[0];
   const latestType = latest === void 0 ? null : statusType(latest);
   const status = mapAndReport(deps, "type", latestType);
@@ -498,7 +401,7 @@ function normalizeOfficial(deps, code, pkg, locale) {
     carrier: "ups",
     trackingNumber: code,
     status,
-    rawStatus: text(asObject2(pkg["currentStatus"])["description"]) ?? latestType,
+    rawStatus: text2(asObject2(pkg["currentStatus"])["description"]) ?? latestType,
     delivered,
     deliveredAt: delivered ? history2.findLast((e) => e.status === "delivered")?.at ?? null : null,
     pickup: status === "at_pickup_point",
@@ -516,12 +419,23 @@ function normalizeOfficial(deps, code, pkg, locale) {
 
 // providers/ups/official.ts
 import { randomUUID } from "node:crypto";
-import { z as z2 } from "zod";
-var tokenSchema = z2.object({
+import { z } from "zod";
+import {
+  asObject as asObject3,
+  bindingOf,
+  oauthToken,
+  objects as objects3,
+  readJson,
+  SignInRejectedError,
+  text as text3,
+  TransientError,
+  UnexpectedResponseError
+} from "open-parcels/provider";
+var tokenSchema = z.object({
   /** Which client id the token belongs to; a changed key starts over. */
-  base: z2.string(),
-  accessToken: z2.string().min(1),
-  expiresAt: z2.number()
+  base: z.string(),
+  accessToken: z.string().min(1),
+  expiresAt: z.number()
 });
 async function requestToken(deps, credentials) {
   const basic = Buffer.from(`${credentials.clientId}:${credentials.clientSecret}`).toString(
@@ -600,11 +514,11 @@ var OfficialSession = class {
     if (response.status !== 200) {
       throw new TransientError(`UPS's Tracking API answered HTTP ${response.status}.`);
     }
-    const shipment = objects2(
-      asObject2(asObject2(readJson2(response, "UPS's Tracking API"))["trackResponse"])["shipment"]
+    const shipment = objects3(
+      asObject3(asObject3(readJson(response, "UPS's Tracking API"))["trackResponse"])["shipment"]
     )[0];
-    const packages = objects2(shipment?.["package"]);
-    const asked = packages.find((pkg) => text(pkg["trackingNumber"])?.toUpperCase() === code);
+    const packages = objects3(shipment?.["package"]);
+    const asked = packages.find((pkg) => text3(pkg["trackingNumber"])?.toUpperCase() === code);
     if (asked !== void 0) {
       return asked;
     }
@@ -616,7 +530,16 @@ var OfficialSession = class {
 };
 
 // providers/ups/public.ts
-var BotGuardError = class extends TransientError {
+import {
+  asObject as asObject4,
+  isObject,
+  parseJsonBody,
+  RequestTimeoutError,
+  text as text4,
+  TransientError as TransientError2,
+  UnexpectedResponseError as UnexpectedResponseError2
+} from "open-parcels/provider";
+var BotGuardError = class extends TransientError2 {
   constructor(message, hung) {
     super(message);
     this.hung = hung;
@@ -633,7 +556,7 @@ async function guarded(what, send) {
   try {
     return await send();
   } catch (error) {
-    if (error instanceof RequestTimeoutError2) {
+    if (error instanceof RequestTimeoutError) {
       throw new BotGuardError(`UPS's ${what} never answered (bot guard).`, true);
     }
     throw error;
@@ -657,7 +580,7 @@ async function bootstrap(deps, jar, locale) {
     throw new BotGuardError("UPS's bot guard refused the session start (HTTP 403).", false);
   }
   if (response.status !== 200) {
-    throw new TransientError(`UPS's session start answered HTTP ${response.status}.`);
+    throw new TransientError2(`UPS's session start answered HTTP ${response.status}.`);
   }
   const token = await xsrf(jar);
   if (token === null) {
@@ -700,23 +623,23 @@ function readDetail(status, body) {
     throw new BotGuardError("UPS's bot guard refused the lookup (HTTP 403).", false);
   }
   if (status !== 200) {
-    throw new TransientError(`UPS's tracking lookup answered HTTP ${status}.`);
+    throw new TransientError2(`UPS's tracking lookup answered HTTP ${status}.`);
   }
-  const payload = parseJsonBody2(body);
-  if (!isObject2(payload)) {
+  const payload = parseJsonBody(body);
+  if (!isObject(payload)) {
     throw new BotGuardError("UPS answered the lookup with a page instead of data.", false);
   }
   const details = payload["trackDetails"];
   if (!Array.isArray(details) || details.length === 0) {
-    throw new UnexpectedResponseError("UPS's lookup carried no trackDetails.");
+    throw new UnexpectedResponseError2("UPS's lookup carried no trackDetails.");
   }
-  const detail = asObject2(details[0]);
-  const errorCode = text(detail["errorCode"]);
+  const detail = asObject4(details[0]);
+  const errorCode = text4(detail["errorCode"]);
   if (errorCode === NOT_FOUND_ERROR_CODE) {
     return null;
   }
   if (errorCode !== null) {
-    throw new UnexpectedResponseError(`UPS's lookup answered error code ${errorCode}.`);
+    throw new UnexpectedResponseError2(`UPS's lookup answered error code ${errorCode}.`);
   }
   return detail;
 }
@@ -729,23 +652,23 @@ async function lookUpPublic(deps, jar, code, locale, counter) {
     const renewed = await bootstrap(deps, jar, locale);
     answer = await post(deps, session, renewed, code);
     if (answer.status === 401) {
-      throw new TransientError("UPS refused a freshly started session (HTTP 401).");
+      throw new TransientError2("UPS refused a freshly started session (HTTP 401).");
     }
   }
   return readDetail(answer.status, answer.body);
 }
 
 // providers/ups/state.ts
-import { z as z3 } from "zod";
+import { z as z2 } from "zod";
 var BUDGET_RULES = { capacity: BUDGET_CAPACITY, refillMs: BUDGET_REFILL_MS };
-var storedSchema = z3.object({
-  budget: z3.unknown(),
-  failures: z3.number().int().nonnegative().catch(0),
-  standdownUntil: z3.number().nullable().catch(null),
-  lastPublicAt: z3.number().nullable().catch(null),
-  codes: z3.record(z3.string(), z3.object({ lastFetch: z3.number(), status: z3.string().nullable() })).catch({}),
-  warnedSoftLimit: z3.boolean().catch(false),
-  jar: z3.unknown(),
+var storedSchema = z2.object({
+  budget: z2.unknown(),
+  failures: z2.number().int().nonnegative().catch(0),
+  standdownUntil: z2.number().nullable().catch(null),
+  lastPublicAt: z2.number().nullable().catch(null),
+  codes: z2.record(z2.string(), z2.object({ lastFetch: z2.number(), status: z2.string().nullable() })).catch({}),
+  warnedSoftLimit: z2.boolean().catch(false),
+  jar: z2.unknown(),
   token: tokenSchema.nullable().catch(null)
 });
 function loadState(stored, now) {
@@ -839,7 +762,7 @@ function recordFailure(state, error, now) {
   if (error instanceof BotGuardError && error.hung) {
     state.budget = exhaust(now);
   }
-  const asked = error instanceof RateLimitedError2 ? (error.retryAfterSeconds ?? 0) * 1e3 : 0;
+  const asked = error instanceof RateLimitedError ? (error.retryAfterSeconds ?? 0) * 1e3 : 0;
   state.standdownUntil = now + Math.max(asked, standdownMs(state.failures));
 }
 async function askPublic(context, state, codes, locale) {
@@ -861,7 +784,7 @@ async function askPublic(context, state, codes, locale) {
   state.budget = spent;
   state.lastPublicAt = now;
   state.codes[head] = { lastFetch: now, status: state.codes[head]?.status ?? null };
-  const jar = restoreJar2(state.jar);
+  const jar = restoreJar(state.jar);
   const counter = { sent: 0 };
   try {
     const detail = await lookUpPublic(context, jar, head, locale, counter);
@@ -875,11 +798,11 @@ async function askPublic(context, state, codes, locale) {
     for (let extra = counter.sent - 1; extra > 0; extra -= 1) {
       state.budget = charge(state.budget, BUDGET_RULES, now);
     }
-    state.jar = serializeJar2(jar);
+    state.jar = serializeJar(jar);
   }
 }
 async function askOfficial(session, context, codes, locale, answers) {
-  const result = await trackEach2(codes, PLAUSIBLE, async (code) => {
+  const result = await trackEach(codes, PLAUSIBLE, async (code) => {
     const pkg = await session.track(code);
     if (pkg !== null) {
       answers.get(code)?.push({
@@ -928,7 +851,7 @@ async function trackCodes(context, credentials, barcodes, locale) {
     const merged = mergeSnapshots(list, ["expectedFrom", "expectedTo", "weightKg"]);
     if (merged !== null) {
       const tracked = new Set(barcodes.filter((barcode) => normalizeCode(barcode) === code));
-      snapshots.push(...[...tracked].map((barcode) => asTracked2(merged, barcode)));
+      snapshots.push(...[...tracked].map((barcode) => asTracked(merged, barcode)));
       const seen = state.codes[code];
       if (seen !== void 0) {
         seen.status = merged.status;
@@ -948,6 +871,7 @@ async function trackCodes(context, credentials, barcodes, locale) {
 }
 
 // providers/ups/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // UPS
   {
@@ -973,21 +897,21 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/ups/index.ts
-var secretSchema = z4.object({
-  clientId: z4.string().min(1).meta({ title: "Client ID" }),
-  clientSecret: z4.string().min(1).meta({ title: "Client secret" })
+var secretSchema = z3.object({
+  clientId: z3.string().min(1).meta({ title: "Client ID" }),
+  clientSecret: z3.string().min(1).meta({ title: "Client secret" })
 }).nullable();
-var ups = defineCarrier2({
+var ups = defineCarrier({
   id: "ups",
   checkTrackingNumber,
   emailRules: UPS_EMAIL_RULES,
-  configSchema: z4.looseObject({
+  configSchema: z3.looseObject({
     /** The locale sent to UPS. It only changes display texts; the mapped keys do not depend on it. */
-    locale: z4.enum(LOCALES).optional().meta({ title: "Language" })
+    locale: z3.enum(LOCALES).optional().meta({ title: "Language" })
   }),
   secretSchema,
   signIn: { type: "api_key" },
@@ -1013,12 +937,12 @@ var ups = defineCarrier2({
 
 // ups.entry.ts
 var values = Object.values(ups_exports);
-var objects3 = values.filter((value) => typeof value === "object" && value !== null);
+var objects4 = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects3.length > 1 || objects3.length === 0 && functions.length !== 1) {
+if (objects4.length > 1 || objects4.length === 0 && functions.length !== 1) {
   throw new Error("providers/ups/index.ts must export one provider");
 }
-var ups_entry_default = objects3.length === 1 ? objects3[0] : functions[0]();
+var ups_entry_default = objects4.length === 1 ? objects4[0] : functions[0]();
 export {
   ups_entry_default as default
 };

@@ -10,64 +10,35 @@ var magyar_posta_exports = {};
 __export(magyar_posta_exports, {
   magyarPosta: () => magyarPosta
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:kit/units.ts
-var KG_PER = {
-  g: 1e-3,
-  kg: 1,
-  lb: 0.45359237,
-  oz: 0.028349523125
-};
-function weightKg(value, unit, options = {}) {
-  if (value === null || value === void 0 || !Number.isFinite(value)) {
-    return null;
-  }
-  if (options.positive !== false && value <= 0) {
-    return null;
-  }
-  const kg = unit === "g" ? value / 1e3 : unit === "kg" ? value : value * KG_PER[unit];
-  if (options.digits === void 0) {
-    return kg;
-  }
-  const scale = 10 ** options.digits;
-  return Math.round(kg * scale) / scale;
-}
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var carrierPattern2 = server.carrierPattern;
-var checkDigits2 = server.checkDigits;
-var defineCarrier2 = server.defineCarrier;
-var expectStatus2 = server.expectStatus;
-var isObject2 = server.isObject;
-var readObject = server.readObject;
-var rulesStatus2 = server.rulesStatus;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var zonedIso2 = server.zonedIso;
+import { defineCarrier, trackEach } from "open-parcels/provider";
 
 // providers/magyar_posta/tracking.ts
+import {
+  carrierPattern,
+  snapshot,
+  UnexpectedResponseError,
+  weightKg,
+  expectStatus,
+  isObject,
+  readObject,
+  rulesStatus,
+  text,
+  zonedIso
+} from "open-parcels/provider";
 var CARRIER_ID = "magyar_posta";
 var TRACKING_HOST = "posta.hu";
 var TIME_ZONE = "Europe/Budapest";
 var DELIVERY_CATEGORY = "4";
 var DELIVERED_CATEGORY = "5";
-var BARCODE_PATTERN = carrierPattern2("magyar_posta");
+var BARCODE_PATTERN = carrierPattern("magyar_posta");
 async function lookUp(http, barcode) {
   const url = new URL(`https://${TRACKING_HOST}/szolgaltatasok/PostaWeb/TrackingInfo`);
   url.searchParams.set("ragszam", barcode);
   url.searchParams.set("language", "1");
   url.searchParams.set("registered", "true");
   const response = await http.request(url, { headers: { accept: "application/json" } });
-  expectStatus2(response, "Magyar Posta tracking", 200);
+  expectStatus(response, "Magyar Posta tracking", 200);
   const payload = readObject(response, "Magyar Posta tracking");
   const values2 = Object.values(payload);
   const rows = payload[barcode] ?? (values2.length === 1 ? values2[0] : null);
@@ -77,8 +48,8 @@ async function lookUp(http, barcode) {
   if (!Array.isArray(rows)) {
     throw new UnexpectedResponseError("Magyar Posta scan rows are not a list.");
   }
-  const objects3 = rows.filter(isObject2);
-  return objects3.length === 0 ? null : objects3;
+  const objects2 = rows.filter(isObject);
+  return objects2.length === 0 ? null : objects2;
 }
 function uniqueRows(rows) {
   const seen = /* @__PURE__ */ new Set();
@@ -104,7 +75,7 @@ function mapRow(row, report) {
     return null;
   }
   const detail = text(row["tranzakcioAzon"]) ?? "";
-  const mapped = rulesStatus2(CARRIER_ID, {
+  const mapped = rulesStatus(CARRIER_ID, {
     fields: { category, ...detail === "" ? {} : { detail } }
   });
   if (category === DELIVERY_CATEGORY && mapped?.confirmed === false) {
@@ -117,9 +88,9 @@ function mapRow(row, report) {
   return mapped.status;
 }
 function rowTime(row) {
-  const epoch3 = row["time"];
-  if (typeof epoch3 === "number" && Number.isFinite(epoch3)) {
-    return new Date(epoch3).toISOString();
+  const epoch = row["time"];
+  if (typeof epoch === "number" && Number.isFinite(epoch)) {
+    return new Date(epoch).toISOString();
   }
   const date = /^(\d{4})(\d{2})(\d{2})$/.exec(text(row["tranzakcioValodiDatum"]) ?? "");
   if (date === null) {
@@ -128,7 +99,7 @@ function rowTime(row) {
   const clock = /^(\d{2}):(\d{2}):(\d{2})$/.exec(
     text(row["tranzakcioValodiIdopont"]) ?? "00:00:00"
   );
-  return zonedIso2(
+  return zonedIso(
     {
       year: Number(date[1]),
       month: Number(date[2]),
@@ -168,7 +139,7 @@ function trackingSnapshot(barcode, rawRows, report) {
   }
   history.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const delivered = status === "delivered";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
@@ -184,6 +155,7 @@ function trackingSnapshot(barcode, rawRows, report) {
 }
 
 // providers/magyar_posta/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // S10 (HU)
   {
@@ -192,22 +164,22 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/magyar_posta/index.ts
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
 async function track(context, barcodes) {
   const report = (kind, key) => {
     context.reportUnknown(kind, key);
   };
-  return trackEach2(barcodes, BARCODE_PATTERN, async (barcode) => {
+  return trackEach(barcodes, BARCODE_PATTERN, async (barcode) => {
     const rows = await lookUp(context.http, barcode);
     return rows === null ? null : trackingSnapshot(barcode, rows, report);
   });
 }
-var magyarPosta = defineCarrier2({
+var magyarPosta = defineCarrier({
   id: CARRIER_ID,
   checkTrackingNumber,
   configSchema,
@@ -224,12 +196,12 @@ var magyarPosta = defineCarrier2({
 
 // magyar_posta.entry.ts
 var values = Object.values(magyar_posta_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/magyar_posta/index.ts must export one provider");
 }
-var magyar_posta_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var magyar_posta_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   magyar_posta_entry_default as default
 };

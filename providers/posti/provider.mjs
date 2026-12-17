@@ -10,43 +10,26 @@ var posti_exports = {};
 __export(posti_exports, {
   posti: () => posti
 });
-import { z as z4 } from "zod";
+import { z as z3 } from "zod";
+import {
+  carrierPattern,
+  defineCarrier,
+  SignInRejectedError as SignInRejectedError4,
+  trackEach
+} from "open-parcels/provider";
 
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
-import { z } from "zod";
-
-// open-parcels-api:api
-var CookieJar2 = server.CookieJar;
-var SignInRejectedError = server.SignInRejectedError;
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asObject2 = server.asObject;
-var carrierKey2 = server.carrierKey;
-var carrierPattern2 = server.carrierPattern;
-var checkDigits2 = server.checkDigits;
-var cleanText2 = server.cleanText;
-var defineCarrier2 = server.defineCarrier;
-var isOAuthRefusal = server.isOAuthRefusal;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var num = server.num;
-var objects2 = server.objects;
-var own2 = server.own;
-var parseJsonBody2 = server.parseJsonBody;
-var readObject = server.readObject;
-var restoreJar2 = server.restoreJar;
-var rulesStatus2 = server.rulesStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var serializeJar2 = server.serializeJar;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var unescapeHtml2 = server.unescapeHtml;
-var walkHtml2 = server.walkHtml;
+// providers/posti/account.ts
+import {
+  SignInRejectedError as SignInRejectedError2,
+  TransientError as TransientError3,
+  UnexpectedResponseError as UnexpectedResponseError3,
+  asObject as asObject3,
+  isObject as isObject3,
+  num as num2,
+  objects as objects2,
+  readObject as readObject2,
+  text as text3
+} from "open-parcels/provider";
 
 // providers/posti/device.ts
 import {
@@ -58,30 +41,40 @@ import {
   randomUUID,
   sign
 } from "node:crypto";
-import { z as z2 } from "zod";
+import { z } from "zod";
+import {
+  SignInRejectedError,
+  TransientError,
+  UnexpectedResponseError,
+  asObject,
+  isObject,
+  parseJsonBody,
+  text
+} from "open-parcels/provider";
 
 // providers/posti/keys.ts
+import { carrierKey } from "open-parcels/provider";
 var POSTI_APP = {
   authService: "https://auth-service.posti.fi/api/v1",
   mfa: "https://mfa.posti.fi/api/v1",
   uasHost: "todentaminen.posti.fi",
   bankHost: "tunnistus.telia.fi",
   loginRedirect: "https://oma.posti.fi/app/login",
-  appUserAgent: carrierKey2("posti", "app_user_agent"),
-  webViewUserAgent: carrierKey2("posti", "web_view_user_agent"),
-  appPackage: carrierKey2("posti", "app_package")
+  appUserAgent: carrierKey("posti", "app_user_agent"),
+  webViewUserAgent: carrierKey("posti", "web_view_user_agent"),
+  appPackage: carrierKey("posti", "app_package")
 };
 var DEVICE_MODEL = "open-parcels";
 
 // providers/posti/device.ts
-var deviceSchema = z2.object({
-  deviceId: z2.string().min(1).meta({ title: "Device ID" }),
+var deviceSchema = z.object({
+  deviceId: z.string().min(1).meta({ title: "Device ID" }),
   /** PKCS#8 PEM. Stored only inside the encrypted sign-in data. */
-  privateKey: z2.string().min(1).meta({ title: "Private key" }),
+  privateKey: z.string().min(1).meta({ title: "Private key" }),
   /** Base64; with no PIN, the salt alone gives the shared secret. */
-  salt: z2.string().min(1).meta({ title: "Salt" }),
+  salt: z.string().min(1).meta({ title: "Salt" }),
   /** The account the device belongs to (the ID token's `sub`). */
-  subject: z2.string().min(1).meta({ title: "Subject" })
+  subject: z.string().min(1).meta({ title: "Subject" })
 });
 var DROPPED = /* @__PURE__ */ new Set(["INACTIVE_DEVICE", "NO_DEVICE_FOUND"]);
 var VAULT_KEY_LENGTH = 44;
@@ -137,18 +130,18 @@ function openVault(device, vault) {
   return opened;
 }
 function claims(token) {
-  return asObject2(parseJsonBody2(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()));
+  return asObject(parseJsonBody(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()));
 }
 function bodyOf(response) {
-  const body = parseJsonBody2(response.body);
-  if (!isObject2(body)) {
+  const body = parseJsonBody(response.body);
+  if (!isObject(body)) {
     throw new TransientError(`Posti answered HTTP ${response.status} without JSON.`);
   }
   return body;
 }
 function errorCode(body) {
   const error = body["error"];
-  if (isObject2(error)) {
+  if (isObject(error)) {
     return text(error["message"]) ?? text(error["code"]);
   }
   return text(error) ?? text(body["message"]) ?? text(body["code"]);
@@ -276,6 +269,23 @@ async function refreshWithDevice(http, clock, device, idToken) {
 }
 
 // providers/posti/tracking.ts
+import {
+  own,
+  asObject as asObject2,
+  cleanText,
+  isObject as isObject2,
+  isoTime,
+  newestFirst,
+  num,
+  objects,
+  readObject,
+  rulesStatus,
+  snapshot,
+  text as text2,
+  TransientError as TransientError2,
+  UnexpectedResponseError as UnexpectedResponseError2,
+  rulesTrackingUrl
+} from "open-parcels/provider";
 var CARRIER_ID = "posti";
 var AUTH_HOST = "auth-service.posti.fi";
 var GRAPHQL_HOST = "graphql.posti.fi";
@@ -296,9 +306,9 @@ var QUERY = `query ConsumerSearchShipments($code: String!) {
     }
   }
 }`;
-var eventKey = (description) => cleanText2(description).toLowerCase().replace(/\.$/, "");
+var eventKey = (description) => cleanText(description).toLowerCase().replace(/\.$/, "");
 function lookUp(vocabulary, key) {
-  const mapped = rulesStatus2(CARRIER_ID, { code: `${vocabulary}:${key}` });
+  const mapped = rulesStatus(CARRIER_ID, { code: `${vocabulary}:${key}` });
   if (mapped === null) {
     return void 0;
   }
@@ -311,14 +321,14 @@ async function mint(http) {
     body: "{}"
   });
   if (response.status !== 200) {
-    throw new TransientError(`Posti's anonymous token answered HTTP ${response.status}.`);
+    throw new TransientError2(`Posti's anonymous token answered HTTP ${response.status}.`);
   }
   const payload = readObject(response, "Posti's anonymous token");
-  const anonymous = objects2(payload["role_tokens"]).find((role) => role["type"] === "anonymous");
-  const authorization = text(anonymous?.["token"], STRINGS);
-  const idToken = text(payload["id_token"], STRINGS);
+  const anonymous = objects(payload["role_tokens"]).find((role) => role["type"] === "anonymous");
+  const authorization = text2(anonymous?.["token"], STRINGS);
+  const idToken = text2(payload["id_token"], STRINGS);
   if (authorization === null || idToken === null) {
-    throw new UnexpectedResponseError("Posti's anonymous token answer has no usable token.");
+    throw new UnexpectedResponseError2("Posti's anonymous token answer has no usable token.");
   }
   return { authorization, idToken };
 }
@@ -337,26 +347,26 @@ async function search(http, tokens, code) {
     return "expired";
   }
   if (response.status !== 200) {
-    throw new TransientError(`Posti tracking answered HTTP ${response.status}.`);
+    throw new TransientError2(`Posti tracking answered HTTP ${response.status}.`);
   }
   const payload = readObject(response, "Posti tracking");
   if (!isObject2(payload["data"])) {
-    const unauthorized = objects2(payload["errors"]).some(
+    const unauthorized = objects(payload["errors"]).some(
       (error) => error["errorType"] === "Unauthorized"
     );
     if (unauthorized) {
       return "expired";
     }
-    throw new UnexpectedResponseError("Posti tracking answered without data.");
+    throw new UnexpectedResponseError2("Posti tracking answered without data.");
   }
   const result = payload["data"]["consumerSearchShipments"];
   if (!isObject2(result)) {
-    throw new UnexpectedResponseError("Posti tracking answered without search results.");
+    throw new UnexpectedResponseError2("Posti tracking answered without search results.");
   }
-  const hits = objects2(result["hits"]);
+  const hits = objects(result["hits"]);
   const asked = hits.find(
     (hit) => [hit["displayId"], hit["shipmentId"]].some(
-      (id) => compact(text(id, STRINGS) ?? "") === compact(code)
+      (id) => compact(text2(id, STRINGS) ?? "") === compact(code)
     )
   );
   if (asked !== void 0) {
@@ -381,35 +391,35 @@ var PostiTracking = class {
       result = await search(this.http, this.#tokens, code);
     }
     if (result === "expired") {
-      throw new TransientError("Posti refused a freshly minted anonymous token.");
+      throw new TransientError2("Posti refused a freshly minted anonymous token.");
     }
     return result;
   }
 };
-function weightKg2(measurements) {
+function weightKg(measurements) {
   const weight = asObject2(measurements["weight"]);
   const value = num(weight["value"], DECIMAL);
-  const factor = own2({ kg: 1, g: 1e-3 }, String(weight["unit"]).toLowerCase());
+  const factor = own({ kg: 1, g: 1e-3 }, String(weight["unit"]).toLowerCase());
   return value === null || factor === void 0 || value <= 0 ? null : value * factor;
 }
 function pickupPoint(events, point) {
   const ready = events.find(
-    (event) => lookUp("event", eventKey(text(event["eventDescription"], STRINGS) ?? "")) === "at_pickup_point"
+    (event) => lookUp("event", eventKey(text2(event["eventDescription"], STRINGS) ?? "")) === "at_pickup_point"
   );
-  return ready === void 0 ? text(asObject2(point["address"])["publicName"], STRINGS) : text(ready["city"], STRINGS);
+  return ready === void 0 ? text2(asObject2(point["address"])["publicName"], STRINGS) : text2(ready["city"], STRINGS);
 }
 function receiver(delivery) {
   const name = asObject2(delivery["destination"])["name"];
-  const parts = Array.isArray(name) ? name.map((part) => text(part, STRINGS)).filter((part) => part !== null) : [text(name, STRINGS)];
+  const parts = Array.isArray(name) ? name.map((part) => text2(part, STRINGS)).filter((part) => part !== null) : [text2(name, STRINGS)];
   const joined = parts.filter((part) => part !== null).join(", ");
   return joined === "" ? null : joined;
 }
 function trackingSnapshot(raw, code, report) {
-  const events = objects2(raw["events"]);
+  const events = objects(raw["events"]);
   const entries = [];
   for (const event of events) {
-    const at = isoTime2(event["timestamp"], INSTANT);
-    const description = text(event["eventDescription"], STRINGS);
+    const at = isoTime(event["timestamp"], INSTANT);
+    const description = text2(event["eventDescription"], STRINGS);
     if (at === null || description === null) {
       continue;
     }
@@ -422,11 +432,11 @@ function trackingSnapshot(raw, code, report) {
       at,
       status: mapped ?? null,
       rawStatus: description,
-      location: text(event["city"], STRINGS)
+      location: text2(event["city"], STRINGS)
     });
   }
-  const history = newestFirst2(entries);
-  const main = text(asObject2(raw["status"])["main"], STRINGS);
+  const history = newestFirst(entries);
+  const main = text2(asObject2(raw["status"])["main"], STRINGS);
   const mainStatus = main === null ? void 0 : lookUp("main", main) ?? void 0;
   if (main !== null && mainStatus === void 0) {
     report("status_code", main);
@@ -434,8 +444,8 @@ function trackingSnapshot(raw, code, report) {
   const status = mainStatus ?? history.find((event) => event.status !== null)?.status ?? null;
   const delivered = status === "delivered";
   const time = asObject2(asObject2(raw["delivery"])["time"]);
-  const expectedFrom = delivered ? null : isoTime2(time["timestamp"], INSTANT);
-  return snapshot2({
+  const expectedFrom = delivered ? null : isoTime(time["timestamp"], INSTANT);
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
@@ -443,12 +453,12 @@ function trackingSnapshot(raw, code, report) {
     delivered,
     deliveredAt: delivered ? history[0]?.at ?? null : null,
     expectedFrom,
-    expectedTo: expectedFrom === null ? null : isoTime2(time["timestampLatest"], INSTANT),
+    expectedTo: expectedFrom === null ? null : isoTime(time["timestampLatest"], INSTANT),
     pickup: status === "at_pickup_point",
     pickupPoint: pickupPoint(events, asObject2(raw["pickupPoint"])),
-    url: rulesTrackingUrl2(CARRIER_ID, code),
+    url: rulesTrackingUrl(CARRIER_ID, code),
     receiver: receiver(asObject2(raw["delivery"])),
-    weightKg: weightKg2(asObject2(raw["measurements"])),
+    weightKg: weightKg(asObject2(raw["measurements"])),
     history,
     raw
   });
@@ -475,12 +485,12 @@ var QUERY2 = `query GetConsumerShipments($page: Int!, $pageSize: Int!, $locale: 
   }
 }`;
 function current(deps, secret) {
-  const saved = asObject2(deps.session.load());
-  const idToken = text(saved["idToken"]);
+  const saved = asObject3(deps.session.load());
+  const idToken = text3(saved["idToken"]);
   return saved["device"] === secret.device.deviceId && idToken !== null ? { idToken, roleTokens: objects2(saved["roleTokens"]) } : { idToken: secret.idToken, roleTokens: secret.roleTokens };
 }
 function expiresSoon(idToken, nowMs) {
-  const exp = num(claims(idToken)["exp"], { strings: false });
+  const exp = num2(claims(idToken)["exp"], { strings: false });
   return exp === null || exp * 1e3 - nowMs < MARGIN_SECONDS * 1e3;
 }
 async function renewed(deps, secret, tokens) {
@@ -494,7 +504,7 @@ async function renewed(deps, secret, tokens) {
 }
 async function page(deps, tokens, number) {
   const role = tokens.roleTokens.find((item) => item["type"] === "consumer");
-  const roleToken = text(role?.["token"], { numbers: false });
+  const roleToken = text3(role?.["token"], { numbers: false });
   if (roleToken === null) {
     return "refused";
   }
@@ -516,18 +526,18 @@ async function page(deps, tokens, number) {
     return "refused";
   }
   if (response.status !== 200) {
-    throw new TransientError(`Posti's account answered HTTP ${response.status}.`);
+    throw new TransientError3(`Posti's account answered HTTP ${response.status}.`);
   }
-  const payload = readObject(response, "Posti's account");
-  const found = asObject2(payload["data"])["consumerShipments"];
-  if (!isObject2(found) || !Array.isArray(found["hits"])) {
+  const payload = readObject2(response, "Posti's account");
+  const found = asObject3(payload["data"])["consumerShipments"];
+  if (!isObject3(found) || !Array.isArray(found["hits"])) {
     const unauthorized = objects2(payload["errors"]).some((e) => e["errorType"] === "Unauthorized");
     if (unauthorized) {
       return "refused";
     }
-    throw new UnexpectedResponseError("Posti's account answered without shipments.");
+    throw new UnexpectedResponseError3("Posti's account answered without shipments.");
   }
-  return { hits: objects2(found["hits"]), pages: num(found["totalPages"], { strings: false }) ?? 1 };
+  return { hits: objects2(found["hits"]), pages: num2(found["totalPages"], { strings: false }) ?? 1 };
 }
 var MAX_PAGES = 25;
 async function allPages(deps, tokens) {
@@ -540,7 +550,7 @@ async function allPages(deps, tokens) {
     hits.push(...result.hits);
     pages = result.pages;
     if (pages > MAX_PAGES) {
-      throw new UnexpectedResponseError(`Posti's account lists ${String(pages)} pages.`);
+      throw new UnexpectedResponseError3(`Posti's account lists ${String(pages)} pages.`);
     }
   }
   return hits;
@@ -557,18 +567,18 @@ async function fetchPostiAccount(deps, secret, toSnapshot) {
     hits = await allPages(deps, tokens);
   }
   if (hits === "refused") {
-    throw new SignInRejectedError("Posti refused freshly renewed tokens.");
+    throw new SignInRejectedError2("Posti refused freshly renewed tokens.");
   }
   const snapshots = [];
   let complete = true;
   for (const hit of hits) {
-    const code = text(hit["displayId"]) ?? text(hit["shipmentId"]);
+    const code = text3(hit["displayId"]) ?? text3(hit["shipmentId"]);
     if (code === null) {
       complete = false;
       continue;
     }
     const outgoing = hit["userRole"] === "SENDER";
-    const other = text(hit["displayName"]);
+    const other = text3(hit["displayName"]);
     const parcel = toSnapshot(hit, code);
     snapshots.push({
       ...parcel,
@@ -583,7 +593,22 @@ async function fetchPostiAccount(deps, secret, toSnapshot) {
 
 // providers/posti/login.ts
 import { createHash as createHash2, randomBytes as randomBytes2 } from "node:crypto";
-import { z as z3 } from "zod";
+import { z as z2 } from "zod";
+import {
+  own as own2,
+  CookieJar,
+  SignInRejectedError as SignInRejectedError3,
+  TransientError as TransientError4,
+  UnexpectedResponseError as UnexpectedResponseError4,
+  isObject as isObject4,
+  isOAuthRefusal,
+  parseJsonBody as parseJsonBody2,
+  restoreJar,
+  serializeJar,
+  text as text4,
+  unescapeHtml,
+  walkHtml
+} from "open-parcels/provider";
 var BROWSER_HEADERS = {
   "user-agent": POSTI_APP.webViewUserAgent,
   "x-requested-with": POSTI_APP.appPackage,
@@ -607,15 +632,15 @@ var METHOD_LABELS = {
   saastopankki: "Säästöpankki",
   alandsbanken: "Ålandsbanken"
 };
-var stateSchema = z3.object({
-  verifier: z3.string(),
-  jar: z3.unknown(),
-  methods: z3.record(z3.string(), z3.string()).optional()
+var stateSchema = z2.object({
+  verifier: z2.string(),
+  jar: z2.unknown(),
+  methods: z2.record(z2.string(), z2.string()).optional()
 });
 function page2(html) {
   const hidden = /* @__PURE__ */ new Map();
   const forms = [];
-  walkHtml2(html, {
+  walkHtml(html, {
     start(tag, attrs) {
       const name = attrs.get("name");
       const value = attrs.get("value");
@@ -640,14 +665,14 @@ async function browse(http, jar, url, redirect) {
     allowRedirect: (target) => target.protocol === "https:" && (target.hostname === "posti.fi" || target.hostname.endsWith(".posti.fi"))
   });
   if (response.status >= 400) {
-    throw new TransientError(`Posti's login page answered HTTP ${response.status}.`);
+    throw new TransientError4(`Posti's login page answered HTTP ${response.status}.`);
   }
   return response;
 }
 function methodLinks(html) {
   const links = /* @__PURE__ */ new Map();
   for (const found of html.matchAll(METHOD_LINK)) {
-    const link = unescapeHtml2(found[0]);
+    const link = unescapeHtml(found[0]);
     const method = new URL(link, `https://${POSTI_APP.uasHost}`).searchParams.get("method") ?? "";
     if (method !== "" && !links.has(method)) {
       links.set(method, link);
@@ -673,14 +698,14 @@ async function bankAddress(http, jar, link) {
     (form) => URL.canParse(form) && new URL(form).hostname === POSTI_APP.bankHost
   );
   if (request === void 0 || target === void 0) {
-    throw new UnexpectedResponseError("Posti's login page did not lead to the bank.");
+    throw new UnexpectedResponseError4("Posti's login page did not lead to the bank.");
   }
   return `${target}${target.includes("?") ? "&" : "?"}request=${encodeURIComponent(request)}`;
 }
 function returnAddress(pasted) {
   const url = URL.canParse(pasted.trim()) ? new URL(pasted.trim()) : null;
   if (url?.protocol !== "https:" || url.hostname !== POSTI_APP.uasHost || !url.pathname.startsWith("/uas/return/") || !url.searchParams.has("code")) {
-    throw new SignInRejectedError("That is not the address Posti's login returns to.");
+    throw new SignInRejectedError3("That is not the address Posti's login returns to.");
   }
   return url;
 }
@@ -689,7 +714,7 @@ async function finish(http, jar, verifier, pasted) {
   const code = landing.get("code");
   const state = landing.get("state");
   if (code === void 0 || state === void 0) {
-    throw new SignInRejectedError("Posti did not accept the identification. Start again.");
+    throw new SignInRejectedError3("Posti did not accept the identification. Start again.");
   }
   const callback = new URL(`${POSTI_APP.authService}/device_oidc_callback`);
   callback.searchParams.set("code", code);
@@ -698,7 +723,7 @@ async function finish(http, jar, verifier, pasted) {
   const location = redirect.headers.get("location");
   const authorisation = location === null ? null : new URL(location, callback).searchParams.get("code");
   if (authorisation === null) {
-    throw new SignInRejectedError("Posti did not hand out an authorisation code.");
+    throw new SignInRejectedError3("Posti did not hand out an authorisation code.");
   }
   const response = await http.request(new URL(`${POSTI_APP.authService}/token_v2`), {
     method: "POST",
@@ -710,13 +735,13 @@ async function finish(http, jar, verifier, pasted) {
     })
   });
   if (isOAuthRefusal(response)) {
-    throw new SignInRejectedError("Posti did not hand out tokens for the login.");
+    throw new SignInRejectedError3("Posti did not hand out tokens for the login.");
   }
   const body = parseJsonBody2(response.body);
-  const idToken = isObject2(body) ? text(body["id_token"]) : null;
-  const refreshToken = isObject2(body) ? text(body["refresh_token"]) : null;
+  const idToken = isObject4(body) ? text4(body["id_token"]) : null;
+  const refreshToken = isObject4(body) ? text4(body["refresh_token"]) : null;
   if (response.status !== 200 || idToken === null || refreshToken === null) {
-    throw new TransientError(`Posti's token exchange answered HTTP ${response.status}.`);
+    throw new TransientError4(`Posti's token exchange answered HTTP ${response.status}.`);
   }
   return { idToken, refreshToken };
 }
@@ -739,16 +764,16 @@ function bankSignIn() {
         })
       });
       const body = parseJsonBody2(started.body);
-      const loginPage = isObject2(body) ? text(body["login_url"]) : null;
+      const loginPage = isObject4(body) ? text4(body["login_url"]) : null;
       if (started.status !== 200 || loginPage === null) {
-        throw new TransientError(`Posti's login answered HTTP ${started.status}.`);
+        throw new TransientError4(`Posti's login answered HTTP ${started.status}.`);
       }
-      const jar = new CookieJar2();
+      const jar = new CookieJar();
       const methods = methodLinks(
         (await browse(context.http, jar, new URL(loginPage), "follow")).body
       );
       if (methods.size === 0) {
-        throw new UnexpectedResponseError("Posti's login page lists no identification method.");
+        throw new UnexpectedResponseError4("Posti's login page lists no identification method.");
       }
       return {
         step: {
@@ -756,16 +781,16 @@ function bankSignIn() {
           options: options(methods),
           message: "How do you want to identify yourself to Posti?"
         },
-        state: { verifier, jar: serializeJar2(jar), methods: Object.fromEntries(methods) }
+        state: { verifier, jar: serializeJar(jar), methods: Object.fromEntries(methods) }
       };
     },
     async continue(context, rawState, input) {
       const state = stateSchema.parse(rawState);
-      const jar = restoreJar2(state.jar);
+      const jar = restoreJar(state.jar);
       if (state.methods !== void 0) {
         const link = own2(state.methods, input["choice"] ?? "");
         if (link === void 0) {
-          throw new SignInRejectedError("That identification method is not offered.");
+          throw new SignInRejectedError3("That identification method is not offered.");
         }
         const url = await bankAddress(context.http, jar, link);
         return {
@@ -775,7 +800,7 @@ function bankSignIn() {
             message: "Open the address, identify yourself, and paste the address your browser ends on.",
             redirectPrefix: `https://${POSTI_APP.uasHost}/uas/return/`
           },
-          state: { verifier: state.verifier, jar: serializeJar2(jar) }
+          state: { verifier: state.verifier, jar: serializeJar(jar) }
         };
       }
       const login = await finish(context.http, jar, state.verifier, input["pasted"] ?? "");
@@ -786,6 +811,7 @@ function bankSignIn() {
 }
 
 // providers/posti/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // S10 (FI)
   {
@@ -794,28 +820,28 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/posti/index.ts
-var BARCODE = carrierPattern2("posti");
-var configSchema = z4.object({});
-var secretSchema = z4.object({
+var BARCODE = carrierPattern("posti");
+var configSchema = z3.object({});
+var secretSchema = z3.object({
   device: deviceSchema.meta({ title: "Device" }),
-  idToken: z4.string().min(1).meta({ title: "ID token" }),
-  roleTokens: z4.array(z4.record(z4.string(), z4.unknown())).meta({ title: "Role tokens" })
+  idToken: z3.string().min(1).meta({ title: "ID token" }),
+  roleTokens: z3.array(z3.record(z3.string(), z3.unknown())).meta({ title: "Role tokens" })
 }).nullable();
 function track(context, barcodes) {
   const client = new PostiTracking(context.http);
   const report = (kind, key) => {
     context.reportUnknown(kind, key);
   };
-  return trackEach2(barcodes, BARCODE, async (barcode) => {
+  return trackEach(barcodes, BARCODE, async (barcode) => {
     const raw = await client.lookUp(barcode);
     return raw === null ? null : trackingSnapshot(raw, barcode, report);
   });
 }
-var posti = defineCarrier2({
+var posti = defineCarrier({
   id: CARRIER_ID,
   checkTrackingNumber,
   configSchema,
@@ -834,7 +860,7 @@ var posti = defineCarrier2({
   track,
   async fetchAccount(context) {
     if (context.secret === null) {
-      throw new SignInRejectedError("Sign in to OmaPosti first.");
+      throw new SignInRejectedError4("Sign in to OmaPosti first.");
     }
     return fetchPostiAccount(
       context,

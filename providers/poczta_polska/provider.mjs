@@ -10,39 +10,33 @@ var poczta_polska_exports = {};
 __export(poczta_polska_exports, {
   pocztaPolska: () => pocztaPolska
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var checkDigits2 = server.checkDigits;
-var defineCarrier2 = server.defineCarrier;
-var echoRef2 = server.echoRef;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var objects2 = server.objects;
-var positive2 = server.positive;
-var readObject = server.readObject;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
+import {
+  carrierPattern,
+  asObject,
+  defineCarrier,
+  isObject,
+  isoTime,
+  objects,
+  positive,
+  readObject,
+  rulesTrackingUrl,
+  snapshot,
+  text as kitText,
+  TransientError,
+  UnexpectedResponseError,
+  echoRef,
+  trackEach
+} from "open-parcels/provider";
 
 // providers/poczta_polska/status.ts
+import { ruleStatus } from "open-parcels/provider";
 function codeStatus(code) {
-  return ruleStatus2("poczta_polska", code);
+  return ruleStatus("poczta_polska", code);
 }
 
 // providers/poczta_polska/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // S10 (PL)
   {
@@ -51,7 +45,7 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/poczta_polska/index.ts
@@ -60,10 +54,10 @@ var ZONE = "Europe/Warsaw";
 var PORTAL = new URL("https://emonitoring.poczta-polska.pl/");
 var API_HOST = "uss.poczta-polska.pl";
 var API_BASE = `https://${API_HOST}/uss/v2.0/tracking`;
-var BARCODE = carrierPattern2("poczta_polska");
-var text3 = (value) => text(value, { numbers: false });
-var configSchema = z2.object({});
-var secretSchema = z2.null();
+var BARCODE = carrierPattern("poczta_polska");
+var text = (value) => kitText(value, { numbers: false });
+var configSchema = z.object({});
+var secretSchema = z.null();
 async function readKey(http) {
   const response = await http.request(PORTAL, { redirect: "manual" });
   if (response.status !== 200) {
@@ -96,10 +90,10 @@ async function post(http, barcode, key) {
   }
   return readObject(response, "Poczta Polska tracking");
 }
-var usable = (mail) => objects2(mail["events"]).filter((event) => event["canceled"] !== true);
+var usable = (mail) => objects(mail["events"]).filter((event) => event["canceled"] !== true);
 function found(payload) {
   const mail = payload["mailInfo"];
-  if (!isObject2(mail)) {
+  if (!isObject(mail)) {
     if (payload["mailStatus"] !== -1) {
       throw new UnexpectedResponseError("Poczta Polska answered without parcel details.");
     }
@@ -109,40 +103,40 @@ function found(payload) {
   return grouped || usable(mail).length === 0 ? null : payload;
 }
 function toSnapshot(raw, barcode, report) {
-  const mail = asObject2(raw["mailInfo"]);
+  const mail = asObject(raw["mailInfo"]);
   const timed = usable(mail).map((event) => ({
     event,
-    at: isoTime2(event["time"], { naive: { zone: ZONE } })
+    at: isoTime(event["time"], { naive: { zone: ZONE } })
   })).filter((entry) => entry.at !== null).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const history = [];
   for (const { event, at } of timed) {
-    const code2 = text3(event["code"]);
-    const rawStatus = text3(event["name"]) ?? code2;
+    const code2 = text(event["code"]);
+    const rawStatus = text(event["name"]) ?? code2;
     if (rawStatus !== null) {
       history.push({ at, status: codeStatus(code2), rawStatus, location: null });
     }
   }
   const latest = history[0];
   const latestEvent = timed[0]?.event;
-  const code = text3(latestEvent?.["code"]);
+  const code = text(latestEvent?.["code"]);
   const status = codeStatus(code);
   if (code !== null && status === null) {
     report(code);
   }
   const delivered = status === "delivered" || mail["finished"] === true && status === null;
-  const office = asObject2(latestEvent?.["postOffice"]);
-  return snapshot2({
+  const office = asObject(latestEvent?.["postOffice"]);
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
-    externalRef: echoRef2(text3(raw["number"]), barcode),
+    externalRef: echoRef(text(raw["number"]), barcode),
     status,
     rawStatus: latest?.rawStatus ?? null,
     delivered,
     deliveredAt: delivered ? latest?.at ?? null : null,
     pickup: status === "at_pickup_point",
-    pickupPoint: status === "at_pickup_point" ? text3(office["name"]) : null,
-    url: rulesTrackingUrl2(CARRIER_ID, barcode, "pl"),
-    weightKg: positive2(mail["weight"]),
+    pickupPoint: status === "at_pickup_point" ? text(office["name"]) : null,
+    url: rulesTrackingUrl(CARRIER_ID, barcode, "pl"),
+    weightKg: positive(mail["weight"]),
     history,
     raw
   });
@@ -164,12 +158,12 @@ function track(context, barcodes) {
   const report = (code) => {
     context.reportUnknown("status_code", code);
   };
-  return trackEach2(barcodes, BARCODE, async (barcode) => {
+  return trackEach(barcodes, BARCODE, async (barcode) => {
     const raw = await lookUp(context.http, holder, barcode);
     return raw === null ? null : toSnapshot(raw, barcode, report);
   });
 }
-var pocztaPolska = defineCarrier2({
+var pocztaPolska = defineCarrier({
   id: CARRIER_ID,
   checkTrackingNumber,
   configSchema,
@@ -187,12 +181,12 @@ var pocztaPolska = defineCarrier2({
 
 // poczta_polska.entry.ts
 var values = Object.values(poczta_polska_exports);
-var objects3 = values.filter((value) => typeof value === "object" && value !== null);
+var objects2 = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects3.length > 1 || objects3.length === 0 && functions.length !== 1) {
+if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
   throw new Error("providers/poczta_polska/index.ts must export one provider");
 }
-var poczta_polska_entry_default = objects3.length === 1 ? objects3[0] : functions[0]();
+var poczta_polska_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
 export {
   poczta_polska_entry_default as default
 };

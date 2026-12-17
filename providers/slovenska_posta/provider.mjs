@@ -10,32 +10,29 @@ var slovenska_posta_exports = {};
 __export(slovenska_posta_exports, {
   slovenskaPosta: () => slovenskaPosta
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var TransientError = server.TransientError;
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var asArray2 = server.asArray;
-var asObject2 = server.asObject;
-var carrierPattern2 = server.carrierPattern;
-var checkDigits2 = server.checkDigits;
-var defineCarrier2 = server.defineCarrier;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var readJson2 = server.readJson;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackBatches2 = server.trackBatches;
+import {
+  carrierPattern,
+  asObject as asObject2,
+  defineCarrier,
+  readJson,
+  text as text2,
+  TransientError,
+  UnexpectedResponseError,
+  trackBatches
+} from "open-parcels/provider";
 
 // providers/slovenska_posta/parse.ts
+import {
+  ruleStatus,
+  asArray,
+  asObject,
+  isoTime,
+  newestFirst,
+  snapshot,
+  text,
+  rulesTrackingUrl
+} from "open-parcels/provider";
 var CARRIER_ID = "slovenska_posta";
 var STRINGS = { numbers: false };
 var LOCAL_TIME = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?$/;
@@ -45,12 +42,12 @@ function localDate(value) {
     return null;
   }
   if (LOCAL_TIME.test(raw)) {
-    return isoTime2(raw, { naive: { zone: "Europe/Bratislava" } });
+    return isoTime(raw, { naive: { zone: "Europe/Bratislava" } });
   }
-  return isoTime2(raw, { naive: "reject" });
+  return isoTime(raw, { naive: "reject" });
 }
 function mapState(code) {
-  return ruleStatus2(CARRIER_ID, code);
+  return ruleStatus(CARRIER_ID, code);
 }
 function rawStatus(event) {
   const code = text(event["stateCode"], STRINGS);
@@ -58,7 +55,7 @@ function rawStatus(event) {
   return code !== null && detail !== null && detail !== code ? `${code}: ${detail}` : code ?? detail;
 }
 function resultSnapshot(raw, barcode, report) {
-  const events = asArray2(raw["events"]).map((event) => asObject2(event));
+  const events = asArray(raw["events"]).map((event) => asObject(event));
   const found = [];
   for (const event of events) {
     const at = localDate(event["localDate"]);
@@ -66,12 +63,12 @@ function resultSnapshot(raw, barcode, report) {
       found.push({ at, event });
     }
   }
-  const dated = newestFirst2(found);
+  const dated = newestFirst(found);
   const history = dated.map(({ at, event }) => ({
     at,
     status: mapState(text(event["stateCode"], STRINGS)),
     rawStatus: rawStatus(event) ?? "?",
-    location: text(asObject2(event["postOffice"])["name"], STRINGS)
+    location: text(asObject(event["postOffice"])["name"], STRINGS)
   }));
   const latest = dated[0];
   const code = latest === void 0 ? null : text(latest.event["stateCode"], STRINGS);
@@ -80,21 +77,22 @@ function resultSnapshot(raw, barcode, report) {
     report(code);
   }
   const atPoint = status === "at_pickup_point";
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
     rawStatus: latest === void 0 ? null : rawStatus(latest.event),
     deliveredAt: status === "delivered" ? latest?.at ?? null : null,
     pickup: atPoint,
-    pickupPoint: atPoint && latest !== void 0 ? text(asObject2(latest.event["postOffice"])["name"], STRINGS) : null,
-    url: rulesTrackingUrl2(CARRIER_ID, barcode),
+    pickupPoint: atPoint && latest !== void 0 ? text(asObject(latest.event["postOffice"])["name"], STRINGS) : null,
+    url: rulesTrackingUrl(CARRIER_ID, barcode),
     history,
     raw
   });
 }
 
 // providers/slovenska_posta/check-digits.ts
+import { checkDigits } from "open-parcels/provider";
 var FORMATS = [
   // S10 (SK)
   {
@@ -103,15 +101,15 @@ var FORMATS = [
   }
 ];
 function checkTrackingNumber(number) {
-  return checkDigits2(number, FORMATS);
+  return checkDigits(number, FORMATS);
 }
 
 // providers/slovenska_posta/index.ts
 var HOST = "api.posta.sk";
 var BATCH_SIZE = 100;
-var CODE_PATTERN = carrierPattern2("slovenska_posta");
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
+var CODE_PATTERN = carrierPattern("slovenska_posta");
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
 async function lookUpBatch(http, codes) {
   const url = new URL(`https://${HOST}/tracking`);
   url.searchParams.set("q", codes.join(","));
@@ -121,14 +119,14 @@ async function lookUpBatch(http, codes) {
   if (response.status !== 200) {
     throw new TransientError(`Slovenská pošta answered HTTP ${response.status}.`);
   }
-  const results = asObject2(readJson2(response, "Slovenská pošta"))["results"];
+  const results = asObject2(readJson(response, "Slovenská pošta"))["results"];
   if (!Array.isArray(results)) {
     throw new UnexpectedResponseError("Slovenská pošta answered without a result list.");
   }
   const byNumber = /* @__PURE__ */ new Map();
   for (const item of results) {
     const result = asObject2(item);
-    const number = text(result["number"], STRINGS);
+    const number = text2(result["number"], STRINGS);
     if (number !== null && result["status"] !== "invalid_format") {
       byNumber.set(number.toUpperCase(), result);
     }
@@ -139,7 +137,7 @@ function track(context, barcodes) {
   const report = (code) => {
     context.reportUnknown("status_code", code);
   };
-  return trackBatches2(barcodes, CODE_PATTERN, BATCH_SIZE, async (chunk) => {
+  return trackBatches(barcodes, CODE_PATTERN, BATCH_SIZE, async (chunk) => {
     const results = await lookUpBatch(context.http, chunk);
     const found = /* @__PURE__ */ new Map();
     for (const code of chunk) {
@@ -152,7 +150,7 @@ function track(context, barcodes) {
     return found;
   });
 }
-var slovenskaPosta = defineCarrier2({
+var slovenskaPosta = defineCarrier({
   id: CARRIER_ID,
   checkTrackingNumber,
   configSchema,
@@ -169,12 +167,12 @@ var slovenskaPosta = defineCarrier2({
 
 // slovenska_posta.entry.ts
 var values = Object.values(slovenska_posta_exports);
-var objects2 = values.filter((value) => typeof value === "object" && value !== null);
+var objects = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
+if (objects.length > 1 || objects.length === 0 && functions.length !== 1) {
   throw new Error("providers/slovenska_posta/index.ts must export one provider");
 }
-var slovenska_posta_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
+var slovenska_posta_entry_default = objects.length === 1 ? objects[0] : functions[0]();
 export {
   slovenska_posta_entry_default as default
 };

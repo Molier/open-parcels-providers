@@ -10,45 +10,37 @@ var parcel_scraper_exports = {};
 __export(parcel_scraper_exports, {
   parcelScraper: () => parcelScraper
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var RecheckLog2 = server.RecheckLog;
-var TransientError = server.TransientError;
-var defineCarrier2 = server.defineCarrier;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var objects2 = server.objects;
-var readJson2 = server.readJson;
-var sessionObject2 = server.sessionObject;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var unknownReporter2 = server.unknownReporter;
-
-// providers/parcel_scraper/index.ts
+import {
+  defineCarrier,
+  isObject,
+  isoTime,
+  newestFirst,
+  objects,
+  readJson,
+  RecheckLog,
+  sessionObject,
+  snapshot,
+  text,
+  trackEach,
+  TransientError,
+  unknownReporter
+} from "open-parcels/provider";
 var CARRIER_ID = "parcel_scraper";
 var RECHECK_MS = 3 * 60 * 60 * 1e3;
 var PER_RUN = 20;
 var EVERY_CODE = /^/u;
 var BUDGET_MS = 45e3;
-var configSchema = z2.object({
-  url: z2.url({ protocol: /^https?$/ }).describe(
+var configSchema = z.object({
+  url: z.url({ protocol: /^https?$/ }).describe(
     "Address of your Universal Parcel Scraper server (parcel-scraper serve), for example http://192.168.1.10:8080"
   ).meta({ title: "Address" }),
-  allow_private_network: z2.boolean().default(false).describe(
+  allow_private_network: z.boolean().default(false).describe(
     "On: the address may be on your own network (a LAN address). Off, such an address is refused."
   ).meta({ title: "Allow an address on your own network" })
 });
-var secretSchema = z2.object({
-  token: z2.string().min(1).describe("The server's SCRAPER_TOKEN, sent as a bearer token with every request.").meta({ title: "Token" })
+var secretSchema = z.object({
+  token: z.string().min(1).describe("The server's SCRAPER_TOKEN, sent as a bearer token with every request.").meta({ title: "Token" })
 });
 var STAGES = {
   unknown: null,
@@ -75,8 +67,8 @@ function statusOf(raw, report) {
 }
 function history(result, report) {
   const events = [];
-  for (const event of objects2(result["events"])) {
-    const at = isoTime2(text(event["instant"]) ?? event["time"], { naive: "utc" });
+  for (const event of objects(result["events"])) {
+    const at = isoTime(text(event["instant"]) ?? event["time"], { naive: "utc" });
     const rawStatus = text(event["description"]);
     if (at === null || rawStatus === null) continue;
     events.push({
@@ -86,22 +78,22 @@ function history(result, report) {
       location: text(event["location"])
     });
   }
-  return newestFirst2(events);
+  return newestFirst(events);
 }
 function toSnapshot(payload, code, report) {
-  if (!isObject2(payload) || !isObject2(payload["result"])) return null;
+  if (!isObject(payload) || !isObject(payload["result"])) return null;
   const result = payload["result"];
   const events = history(result, report);
   const stage = text(result["current_stage"]) ?? text(result["status"]);
   if (events.length === 0 && stage === null) return null;
   const status = statusOf(stage, report) ?? events[0]?.status ?? null;
-  return snapshot2({
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
     rawStatus: text(result["last_status_text"]) ?? events[0]?.rawStatus ?? null,
     deliveredAt: status === "delivered" ? events[0]?.at ?? null : null,
-    expectedFrom: isoTime2(result["expected_delivery"], { naive: "utc" }),
+    expectedFrom: isoTime(result["expected_delivery"], { naive: "utc" }),
     history: events
   });
 }
@@ -124,19 +116,19 @@ function ask(context, input) {
 function needsPostcode(response) {
   try {
     const payload = JSON.parse(response.body);
-    return isObject2(payload) && text(payload["field"]) === "postcode";
+    return isObject(payload) && text(payload["field"]) === "postcode";
   } catch {
     return false;
   }
 }
 async function track(context, trackingNumbers) {
   const now = context.clock.now().getTime();
-  const state = sessionObject2(context.session);
-  const log = RecheckLog2.from(state["checked"]);
+  const state = sessionObject(context.session);
+  const log = RecheckLog.from(state["checked"]);
   const due = log.due(trackingNumbers, now, RECHECK_MS, context.forced).slice(0, PER_RUN);
-  const report = unknownReporter2(context, "stage");
+  const report = unknownReporter(context, "stage");
   let refused = null;
-  const result = await trackEach2(due, EVERY_CODE, async (code) => {
+  const result = await trackEach(due, EVERY_CODE, async (code) => {
     if (refused !== null) throw refused;
     let response = await ask(context, { number: code });
     if (response.status === 400 && context.home && needsPostcode(response)) {
@@ -154,14 +146,14 @@ async function track(context, trackingNumbers) {
     if (response.status !== 200) {
       throw new TransientError(`The Universal Parcel Scraper answered HTTP ${response.status}.`);
     }
-    return toSnapshot(readJson2(response, "parcel-scraper"), code, report);
+    return toSnapshot(readJson(response, "parcel-scraper"), code, report);
   });
   const asked = result.asked ?? due;
   log.record(asked, now, trackingNumbers);
   await context.session.save({ ...state, checked: log.toJSON() });
   return { snapshots: result.snapshots, complete: false, asked };
 }
-var parcelScraper = defineCarrier2({
+var parcelScraper = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
@@ -173,12 +165,12 @@ var parcelScraper = defineCarrier2({
 
 // parcel_scraper.entry.ts
 var values = Object.values(parcel_scraper_exports);
-var objects3 = values.filter((value) => typeof value === "object" && value !== null);
+var objects2 = values.filter((value) => typeof value === "object" && value !== null);
 var functions = values.filter((value) => typeof value === "function");
-if (objects3.length > 1 || objects3.length === 0 && functions.length !== 1) {
+if (objects2.length > 1 || objects2.length === 0 && functions.length !== 1) {
   throw new Error("providers/parcel_scraper/index.ts must export one provider");
 }
-var parcel_scraper_entry_default = objects3.length === 1 ? objects3[0] : functions[0]();
+var parcel_scraper_entry_default = objects2.length === 1 ? objects2[0] : functions[0]();
 export {
   parcel_scraper_entry_default as default
 };

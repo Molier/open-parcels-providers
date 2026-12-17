@@ -10,42 +10,41 @@ var gofo_exports = {};
 __export(gofo_exports, {
   gofo: () => gofo
 });
-import { z as z2 } from "zod";
-
-// open-parcels-api:api
-import * as server from "open-parcels/provider";
-
-// open-parcels-kit:postcode.ts
 import { z } from "zod";
-
-// open-parcels-api:api
-var UnexpectedResponseError = server.UnexpectedResponseError;
-var carrierPattern2 = server.carrierPattern;
-var defineCarrier2 = server.defineCarrier;
-var expectStatus2 = server.expectStatus;
-var isObject2 = server.isObject;
-var isoTime2 = server.isoTime;
-var newestFirst2 = server.newestFirst;
-var num = server.num;
-var objects2 = server.objects;
-var readObject = server.readObject;
-var ruleStatus2 = server.ruleStatus;
-var rulesTrackingUrl2 = server.rulesTrackingUrl;
-var snapshot2 = server.snapshot;
-var text = server.text;
-var trackEach2 = server.trackEach;
-var unknownReporter2 = server.unknownReporter;
-var zonedIso2 = server.zonedIso;
+import {
+  carrierPattern,
+  defineCarrier,
+  expectStatus,
+  isObject as isObject2,
+  objects as objects2,
+  readObject,
+  text as text2,
+  trackEach,
+  unknownReporter,
+  UnexpectedResponseError
+} from "open-parcels/provider";
 
 // providers/gofo/parse.ts
+import {
+  isObject,
+  isoTime as kitIsoTime,
+  newestFirst,
+  num,
+  objects,
+  ruleStatus,
+  rulesTrackingUrl,
+  snapshot,
+  text,
+  zonedIso
+} from "open-parcels/provider";
 var CARRIER_ID = "gofo";
 var WALL_CLOCK_ZONE = "America/Los_Angeles";
-function isoTime3(value, wallClock) {
+function isoTime(value, wallClock) {
   if (typeof value !== "string") {
     return null;
   }
   if (!wallClock) {
-    return isoTime2(value.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"), {
+    return kitIsoTime(value.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"), {
       naive: { zone: "America/Los_Angeles" }
     });
   }
@@ -54,19 +53,19 @@ function isoTime3(value, wallClock) {
     return null;
   }
   const n = (index) => Number(match[index] ?? "0");
-  return zonedIso2(
+  return zonedIso(
     { year: n(1), month: n(2), day: n(3), hour: n(4), minute: n(5), second: n(6) },
     WALL_CLOCK_ZONE
   );
 }
 function events(raw) {
-  return objects2(raw["trackEventList"]);
+  return objects(raw["trackEventList"]);
 }
 function mapCode(code) {
-  return code === null ? null : ruleStatus2(CARRIER_ID, `process:${code}`);
+  return code === null ? null : ruleStatus(CARRIER_ID, `process:${code}`);
 }
 function resolve(raw, report) {
-  const last = isObject2(raw["lastTrackEvent"]) ? raw["lastTrackEvent"] : events(raw)[0] ?? {};
+  const last = isObject(raw["lastTrackEvent"]) ? raw["lastTrackEvent"] : events(raw)[0] ?? {};
   const code = text(last["processCode"]);
   const mapped = mapCode(code);
   if (mapped !== null) {
@@ -76,39 +75,39 @@ function resolve(raw, report) {
     report(code);
   }
   const itemStatus = text(raw["status"]);
-  const fallback = itemStatus === null ? null : ruleStatus2(CARRIER_ID, `item:${itemStatus}`);
+  const fallback = itemStatus === null ? null : ruleStatus(CARRIER_ID, `item:${itemStatus}`);
   if (itemStatus !== null && fallback === null) {
     report(`status:${itemStatus}`);
   }
   return { status: fallback, rawStatus: itemStatus ?? code };
 }
 function publicUrl(barcode) {
-  return rulesTrackingUrl2(CARRIER_ID, barcode);
+  return rulesTrackingUrl(CARRIER_ID, barcode);
 }
 function toSnapshot(raw, barcode, options) {
   const { status, rawStatus } = resolve(raw, options.report);
   const delivered = status === "delivered";
   const history = [];
   for (const event of events(raw)) {
-    const at = isoTime3(event["processDate"], options.wallClock);
+    const at = isoTime(event["processDate"], options.wallClock);
     const code = text(event["processCode"]);
     const label = text(event["processContent"]) ?? code;
     if (at !== null && label !== null) {
       history.push({ at, rawStatus: label, status: mapCode(code), location: null });
     }
   }
-  const deliveryEvent = events(raw).find((e) => mapCode(text(e["processCode"])) === "delivered") ?? (isObject2(raw["lastTrackEvent"]) ? raw["lastTrackEvent"] : {});
-  return snapshot2({
+  const deliveryEvent = events(raw).find((e) => mapCode(text(e["processCode"])) === "delivered") ?? (isObject(raw["lastTrackEvent"]) ? raw["lastTrackEvent"] : {});
+  return snapshot({
     carrier: CARRIER_ID,
     trackingNumber: barcode,
     status,
     rawStatus,
     delivered,
-    deliveredAt: delivered ? isoTime3(deliveryEvent["processDate"], options.wallClock) : null,
+    deliveredAt: delivered ? isoTime(deliveryEvent["processDate"], options.wallClock) : null,
     pickup: status === "at_pickup_point",
     url: publicUrl(barcode),
     weightKg: num(raw["weight"]),
-    history: newestFirst2(history),
+    history: newestFirst(history),
     raw
   });
 }
@@ -122,7 +121,7 @@ var TRANSPORT_B_LANG = {
   ES: "es",
   NL: "nl"
 };
-var BARCODE_PATTERN = carrierPattern2("gofo");
+var BARCODE_PATTERN = carrierPattern("gofo");
 function countryOf(barcode) {
   return BARCODE_PATTERN.exec(barcode)?.[1] ?? null;
 }
@@ -132,11 +131,11 @@ async function post(http, path, barcode, headers) {
     body: JSON.stringify({ numberList: [barcode] }),
     headers: { "content-type": "application/json", accept: "application/json", ...headers }
   });
-  expectStatus2(response, "GOFO", 200);
+  expectStatus(response, "GOFO", 200);
   return readObject(response, "GOFO");
 }
 function pick(items, barcode) {
-  return objects2(items).find((item) => text(item["waybillNo"]) === barcode) ?? null;
+  return objects2(items).find((item) => text2(item["waybillNo"]) === barcode) ?? null;
 }
 async function transportA(http, barcode, country) {
   const payload = await post(
@@ -170,11 +169,11 @@ async function transportB(http, barcode, country) {
   }
   return pick(payload["data"], barcode);
 }
-var configSchema = z2.looseObject({});
-var secretSchema = z2.null();
+var configSchema = z.looseObject({});
+var secretSchema = z.null();
 async function track(context, barcodes) {
-  const report = unknownReporter2(context, "status_code", { once: false });
-  return trackEach2(barcodes, BARCODE_PATTERN, async (barcode) => {
+  const report = unknownReporter(context, "status_code", { once: false });
+  return trackEach(barcodes, BARCODE_PATTERN, async (barcode) => {
     const country = countryOf(barcode) ?? "";
     const wallClock = TRANSPORT_A.has(country);
     let raw = null;
@@ -186,7 +185,7 @@ async function track(context, barcodes) {
     return raw === null ? null : toSnapshot(raw, barcode, { wallClock, report });
   });
 }
-var gofo = defineCarrier2({
+var gofo = defineCarrier({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
