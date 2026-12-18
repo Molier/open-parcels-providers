@@ -56,28 +56,32 @@ export function liveTargetOf(element: Json): LiveTarget | null {
   return { ref: { pieceCode }, mapShown: live["authorized"] === true };
 }
 
-/** Far away, DHL sends no count, only a bucket: CD30 is "Noch etwas mehr als 30 Zustellstopps". */
+/**
+ * Far away, DHL sends no count, only a bucket: CD30 is "Noch etwas mehr als 30 Zustellstopps"
+ * on dhl.de. The message is English, as every provider text is.
+ */
 const BUCKETS = /^CD(10|20|30|40|50)$/;
 const NEAR = new Set(["CD01", "CD02"]);
 
 function stopsOf(
   deps: Pick<Deps, "reportUnknown">,
   live: Json,
-): { stopsAway: number | null; message: string | null } {
+): { stopsAway: number | null; stopsMore: boolean; message: string | null } {
   const countdown = live["countdown"];
   if (typeof countdown === "number" && Number.isInteger(countdown) && countdown >= 0) {
-    return { stopsAway: countdown, message: null };
+    return { stopsAway: countdown, stopsMore: false, message: null };
   }
   const key = asString(live["countdownTextKey"]);
   const bucket = key === null ? null : BUCKETS.exec(key);
   if (bucket?.[1] !== undefined) {
     return {
       stopsAway: Number(bucket[1]),
-      message: `Noch etwas mehr als ${bucket[1]} Zustellstopps`,
+      stopsMore: true,
+      message: `More than ${bucket[1]} stops away`,
     };
   }
   if (key !== null && !NEAR.has(key)) deps.reportUnknown("live_countdown", key);
-  return { stopsAway: null, message: null };
+  return { stopsAway: null, stopsMore: false, message: null };
 }
 
 /** One reading of the courier map from an account entry. */
@@ -99,11 +103,12 @@ export function readingOf(deps: Pick<Deps, "reportUnknown">, element: Json): Liv
     };
   }
   if (!ON_MAP.has(state) || live["authorized"] !== true) return null;
-  const { stopsAway, message } = stopsOf(deps, live);
+  const { stopsAway, stopsMore, message } = stopsOf(deps, live);
   const van = coordinates(live["tourCoords"]);
   return {
     state: stopsAway === 0 || live["countdownTextKey"] === "CD01" ? "next_stop" : "en_route",
     stopsAway,
+    stopsMore,
     latitude: van?.latitude ?? null,
     longitude: van?.longitude ?? null,
     accuracy: null,

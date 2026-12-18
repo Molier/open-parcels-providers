@@ -48,6 +48,7 @@ describe("DHL courier map (dhl.de liveTracking)", () => {
     expect(reading).toEqual({
       state: "en_route",
       stopsAway: 3,
+      stopsMore: false,
       latitude: 50.5,
       longitude: 10.5,
       accuracy: null,
@@ -72,7 +73,8 @@ describe("DHL courier map (dhl.de liveTracking)", () => {
     expect(reading).toMatchObject({
       state: "en_route",
       stopsAway: 30,
-      message: "Noch etwas mehr als 30 Zustellstopps",
+      stopsMore: true,
+      message: "More than 30 stops away",
       latitude: 50.5,
     });
     expect(deps.unknown).toEqual([]);
