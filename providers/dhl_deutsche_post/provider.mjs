@@ -44,7 +44,7 @@ var DE_TOKEN_HEADERS = {
   "content-type": "application/x-www-form-urlencoded",
   origin: "https://login.dhl.de",
   "user-agent": carrierKey(CARRIER_ID, "de_token_user_agent"),
-  "accept-language": "de-de"
+  "accept-language": "en"
 };
 var DE_TRACKING_URL = "https://www.dhl.de/int-verfolgen/data/search";
 var DE_TRACKING_HEADERS = {
@@ -85,23 +85,23 @@ import {
   objects,
   readObject
 } from "open-parcels/provider";
-async function requestOnce(deps, idToken, pieceCode) {
+async function requestOnce(deps, idToken, pieceCode, cid) {
   const url = new URL(DE_TRACKING_URL);
   if (pieceCode !== null) {
     url.searchParams.set("piececode", pieceCode);
   }
   url.searchParams.set("noRedirect", "true");
-  url.searchParams.set("language", "de");
-  url.searchParams.set("cid", "app");
+  url.searchParams.set("language", "en");
+  url.searchParams.set("cid", cid);
   return deps.http.request(url, {
     headers: { ...DE_TRACKING_HEADERS, cookie: `${DE_COOKIE_NAME}=${idToken}` },
     redirect: "manual"
   });
 }
-async function fetchEnvelope(deps, session, pieceCode = null) {
-  let response = await requestOnce(deps, await session.idToken(), pieceCode);
+async function fetchEnvelope(deps, session, pieceCode = null, cid = "app") {
+  let response = await requestOnce(deps, await session.idToken(), pieceCode, cid);
   if (response.status === 401) {
-    response = await requestOnce(deps, await session.refresh(), pieceCode);
+    response = await requestOnce(deps, await session.refresh(), pieceCode, cid);
     if (response.status === 401) {
       throw new SignInRejectedError("DHL refused the renewed session.");
     }
@@ -110,7 +110,7 @@ async function fetchEnvelope(deps, session, pieceCode = null) {
     throw new TransientError(`DHL's tracking endpoint answered HTTP ${response.status}.`);
   }
   const body = readObject(response, "DHL's tracking endpoint");
-  if (body["rateLimited"] === true) {
+  if (body["rateLimited"] === true || body["isRateLimited"] === true) {
     throw new RateLimitedError("DHL's tracking endpoint reported a rate limit.", void 0);
   }
   if (!Array.isArray(body["sendungen"])) {
@@ -383,17 +383,25 @@ function readingOf(deps, element) {
     message
   };
 }
+var LIVE_REFRESH_MS = 6e4;
+var lastReadings = /* @__PURE__ */ new Map();
 async function readDeLive(deps, refreshToken, target) {
   const ref = target.ref;
   const pieceCode = typeof ref?.pieceCode === "string" ? ref.pieceCode : null;
   if (pieceCode === null) return null;
+  const now = deps.clock.now().getTime();
+  const last = lastReadings.get(pieceCode);
+  if (last !== void 0 && now - last.at < LIVE_REFRESH_MS) return last.reading;
   const session = new DeSession(deps, refreshToken);
-  const element = (await fetchEnvelope(deps, session, pieceCode)).find(
+  const element = (await fetchEnvelope(deps, session, pieceCode, "livetracking")).find(
     (entry2) => asString(entry2["id"]) === pieceCode
   );
-  if (element === void 0) return null;
-  deps.logger.info(describeLive(element) ?? { state: null }, "DHL's courier map was read.");
-  return readingOf(deps, element);
+  const reading = element === void 0 ? null : readingOf(deps, element);
+  if (element !== void 0) {
+    deps.logger.info(describeLive(element) ?? { state: null }, "DHL's courier map was read.");
+  }
+  lastReadings.set(pieceCode, { at: now, reading });
+  return reading;
 }
 
 // providers/dhl_deutsche_post/de-normalize.ts
