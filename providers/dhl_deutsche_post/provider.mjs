@@ -337,18 +337,19 @@ var NEAR = /* @__PURE__ */ new Set(["CD01", "CD02"]);
 function stopsOf(deps, live) {
   const countdown = live["countdown"];
   if (typeof countdown === "number" && Number.isInteger(countdown) && countdown >= 0) {
-    return { stopsAway: countdown, message: null };
+    return { stopsAway: countdown, stopsMore: false, message: null };
   }
   const key = asString(live["countdownTextKey"]);
   const bucket = key === null ? null : BUCKETS.exec(key);
   if (bucket?.[1] !== void 0) {
     return {
       stopsAway: Number(bucket[1]),
-      message: `Noch etwas mehr als ${bucket[1]} Zustellstopps`
+      stopsMore: true,
+      message: `More than ${bucket[1]} stops away`
     };
   }
   if (key !== null && !NEAR.has(key)) deps.reportUnknown("live_countdown", key);
-  return { stopsAway: null, message: null };
+  return { stopsAway: null, stopsMore: false, message: null };
 }
 function readingOf(deps, element) {
   const live = liveTracking(element);
@@ -368,11 +369,12 @@ function readingOf(deps, element) {
     };
   }
   if (!ON_MAP.has(state) || live["authorized"] !== true) return null;
-  const { stopsAway, message } = stopsOf(deps, live);
+  const { stopsAway, stopsMore, message } = stopsOf(deps, live);
   const van = coordinates(live["tourCoords"]);
   return {
     state: stopsAway === 0 || live["countdownTextKey"] === "CD01" ? "next_stop" : "en_route",
     stopsAway,
+    stopsMore,
     latitude: van?.latitude ?? null,
     longitude: van?.longitude ?? null,
     accuracy: null,
@@ -451,9 +453,15 @@ function pickupPointFrom(events) {
   const anchor = /<a\b[^>]*>([\s\S]*?)<\/a>/i.exec(asString(latest?.["status"]) ?? "");
   return anchor?.[1] === void 0 ? null : textOf(anchor[1]) || null;
 }
-function window(zustellung) {
+function window(zustellung, live) {
   let from = isoTime(zustellung["zustellzeitfensterVon"], { naive: { zone: BERLIN } });
   let to = isoTime(zustellung["zustellzeitfensterBis"], { naive: { zone: BERLIN } });
+  const timeframe = live === null ? null : asObject(live["timeframe"]);
+  if (timeframe !== null) {
+    const liveFrom = isoTime(timeframe["from"], { naive: { zone: BERLIN } });
+    const liveTo = isoTime(timeframe["to"], { naive: { zone: BERLIN } });
+    if (liveFrom !== null && liveTo !== null) return { from: liveFrom, to: liveTo };
+  }
   if (from === null && to === null) {
     from = isoTime(zustellung["zustellzeitfenster"], { naive: { zone: BERLIN } }) ?? isoTime(zustellung["zustelldatum"], { naive: { zone: BERLIN } });
   }
@@ -512,7 +520,7 @@ function normalizeDe(deps, element) {
   if (returning) {
     status = "returning";
   }
-  const planned = delivered ? { from: null, to: null } : window(zustellung);
+  const planned = delivered ? { from: null, to: null } : window(zustellung, asObject(details["liveTracking"]));
   const rawStatus = asString(verlauf["status"]) ?? asString(verlauf["kurzStatus"]);
   return snapshot({
     carrier: "dhl_deutsche_post",
