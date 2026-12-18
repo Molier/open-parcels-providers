@@ -99,6 +99,11 @@ describe("DHL courier map (dhl.de liveTracking)", () => {
     ).toBeNull();
   });
 
+  it("reads a delivery that removed the map as delivered (dhl.de 2026-12-18)", () => {
+    expect(readingOf(recorder(), entry(undefined, true))?.state).toBe("delivered");
+    expect(readingOf(recorder(), entry(undefined, false))).toBeNull();
+  });
+
   it("ends with the map: delivered when DHL says so, else ended", () => {
     expect(readingOf(recorder(), entry({ state: "finished" }, true))?.state).toBe("delivered");
     expect(readingOf(recorder(), entry({ state: "finished" }, false))?.state).toBe("ended");

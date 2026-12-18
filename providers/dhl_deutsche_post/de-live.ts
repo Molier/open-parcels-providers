@@ -84,24 +84,34 @@ function stopsOf(
   return { stopsAway: null, stopsMore: false, message: null };
 }
 
+function delivered(element: Json): boolean {
+  const details = element["sendungsdetails"];
+  return (
+    typeof details === "object" && details !== null && (details as Json)["istZugestellt"] === true
+  );
+}
+
+/** A reading that ends the courier session. */
+function ended(state: "delivered" | "ended"): LiveReading {
+  return {
+    state,
+    stopsAway: null,
+    latitude: null,
+    longitude: null,
+    accuracy: null,
+    positionAt: null,
+    message: null,
+  };
+}
+
 /** One reading of the courier map from an account entry. */
 export function readingOf(deps: Pick<Deps, "reportUnknown">, element: Json): LiveReading | null {
   const live = liveTracking(element);
-  if (live === null) return null;
+  // At delivery dhl.de drops `liveTracking` altogether (seen 2026-12-18) instead of "finished".
+  if (live === null) return delivered(element) ? ended("delivered") : null;
   const state = asString(live["state"]) ?? "";
   if (!KNOWN.has(state)) deps.reportUnknown("live_state", state);
-  if (state === "finished") {
-    const delivered = element["sendungsdetails"] as Json;
-    return {
-      state: delivered["istZugestellt"] === true ? "delivered" : "ended",
-      stopsAway: null,
-      latitude: null,
-      longitude: null,
-      accuracy: null,
-      positionAt: null,
-      message: null,
-    };
-  }
+  if (state === "finished") return ended(delivered(element) ? "delivered" : "ended");
   if (!ON_MAP.has(state) || live["authorized"] !== true) return null;
   const { stopsAway, stopsMore, message } = stopsOf(deps, live);
   const van = coordinates(live["tourCoords"]);
