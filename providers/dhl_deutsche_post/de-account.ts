@@ -2,6 +2,7 @@ import { type FetchResult, type ParcelSnapshot, type ProviderContext } from "../
 import { DE_ENRICH_LIMIT } from "./constants.js";
 import { asString, type Json } from "./util.js";
 import { activeElements, fetchEnvelope, isNotFound, needsEnrichment } from "./de-inbox.js";
+import { liveTargetOf } from "./de-live.js";
 import { normalizeDe } from "./de-normalize.js";
 import { DeSession } from "./de-session.js";
 
@@ -28,7 +29,8 @@ export async function fetchDeAccount(deps: Deps, refreshToken: string): Promise<
     if (needsEnrichment(element) || !isNotFound(element)) {
       const parcel = normalizeDe(deps, element);
       if (parcel !== null) {
-        snapshots.push(parcel);
+        // Only the signed-in account gets the courier map without the recipient's postcode.
+        snapshots.push({ ...parcel, live: liveTargetOf(element) });
       }
     }
   }

@@ -146,11 +146,248 @@ function isNotFound(element) {
   return events.length === 0 && asString(verlauf["kurzStatus"]) === null;
 }
 
+// providers/dhl_deutsche_post/de-session.ts
+import { createHash, randomBytes } from "node:crypto";
+import { z } from "zod";
+import {
+  BoundSession,
+  SignInRejectedError as SignInRejectedError2,
+  TransientError as TransientError2,
+  UnexpectedResponseError as UnexpectedResponseError2,
+  num,
+  parseJsonBody
+} from "open-parcels/provider";
+var signInStateSchema = z.object({ verifier: z.string(), state: z.string() });
+var storedSchema = z.object({
+  refreshToken: z.string(),
+  idToken: z.string().nullable(),
+  expiresAt: z.number()
+});
+function base64Url(bytes) {
+  return bytes.toString("base64url");
+}
+function startSignIn() {
+  const verifier = base64Url(randomBytes(48));
+  const state = base64Url(randomBytes(24));
+  const url = new URL(DE_AUTHORIZE_URL);
+  const params = {
+    response_type: "code",
+    client_id: DE_CLIENT_ID,
+    redirect_uri: DE_REDIRECT_URI,
+    scope: DE_SCOPE,
+    claims: DE_LOGIN_CLAIMS,
+    code_challenge: base64Url(createHash("sha256").update(verifier).digest()),
+    code_challenge_method: "S256",
+    state,
+    nonce: base64Url(randomBytes(24)),
+    prompt: "login"
+  };
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+  return { url: url.toString(), state: { verifier, state } };
+}
+function idTokenClaims(idToken) {
+  const payload = idToken.split(".")[1];
+  if (payload === void 0) {
+    return null;
+  }
+  return asObject(parseJsonBody(Buffer.from(payload, "base64url").toString("utf8")));
+}
+async function tokenEndpoint(http) {
+  const response = await http.request(new URL(DE_DISCOVERY_URL), {
+    headers: { accept: "application/json" }
+  });
+  if (response.status !== 200) {
+    throw new TransientError2(`DHL's sign-in discovery answered HTTP ${response.status}.`);
+  }
+  const endpoint = asString(asObject(parseJsonBody(response.body))?.["token_endpoint"]);
+  if (endpoint === null) {
+    throw new UnexpectedResponseError2("DHL's sign-in discovery has no token endpoint.");
+  }
+  const url = new URL(endpoint);
+  if (url.protocol !== "https:" || url.hostname !== "login.dhl.de") {
+    throw new UnexpectedResponseError2("DHL's token endpoint is not on login.dhl.de.");
+  }
+  return url;
+}
+async function postToken(http, form) {
+  const response = await http.request(await tokenEndpoint(http), {
+    method: "POST",
+    headers: {
+      ...DE_TOKEN_HEADERS,
+      authorization: `Basic ${Buffer.from(`${DE_CLIENT_ID}:`).toString("base64")}`
+    },
+    body: new URLSearchParams({ redirect_uri: DE_REDIRECT_URI, ...form })
+  });
+  const body = asObject(parseJsonBody(response.body));
+  const error = asString(body?.["error"]);
+  if ((response.status === 400 || response.status === 401) && (error === "invalid_grant" || error === "unauthorized_client" || error === "invalid_client")) {
+    throw new SignInRejectedError2(`DHL refused the sign-in (${error}).`);
+  }
+  if (response.status !== 200 || body === null) {
+    throw new TransientError2(`DHL's token endpoint answered HTTP ${response.status}.`);
+  }
+  const idToken = asString(body["id_token"]);
+  if (idToken === null) {
+    throw new UnexpectedResponseError2("DHL's token response has no ID token.");
+  }
+  if (!(DE_ACCOUNT_CLAIM in (idTokenClaims(idToken) ?? {}))) {
+    throw new SignInRejectedError2("DHL's ID token is no longer linked to the account.");
+  }
+  const expiresIn = num(body["expires_in"], { strings: false });
+  return {
+    idToken,
+    refreshToken: asString(body["refresh_token"]),
+    lifetimeMs: expiresIn === null ? DE_TOKEN_LIFETIME_MS : expiresIn * 1e3
+  };
+}
+async function finishSignIn(http, rawState, pasted) {
+  const expected = signInStateSchema.parse(rawState);
+  const url = URL.parse(pasted.trim());
+  if (url === null) {
+    throw new SignInRejectedError2("The pasted text is not an address.");
+  }
+  const code = url.searchParams.get("code");
+  if (url.searchParams.get("state") !== expected.state || code === null) {
+    throw new SignInRejectedError2("The pasted address does not belong to this sign-in.");
+  }
+  const tokens = await postToken(http, {
+    grant_type: "authorization_code",
+    code,
+    code_verifier: expected.verifier
+  });
+  if (tokens.refreshToken === null) {
+    throw new SignInRejectedError2("DHL did not grant offline access.");
+  }
+  return { refreshToken: tokens.refreshToken };
+}
+var DeSession = class {
+  constructor(deps, signedInWith) {
+    this.deps = deps;
+    this.#session = new BoundSession(deps.session, storedSchema, signedInWith);
+    this.#stored = this.#session.load() ?? {
+      refreshToken: signedInWith,
+      idToken: null,
+      expiresAt: 0
+    };
+  }
+  deps;
+  #session;
+  #stored;
+  async idToken() {
+    const { idToken, expiresAt } = this.#stored;
+    if (idToken !== null && this.deps.clock.now().getTime() < expiresAt - DE_TOKEN_MARGIN_MS) {
+      return idToken;
+    }
+    return this.refresh();
+  }
+  /** Renews the ID token. Called once after DHL refused one; callers never loop on it. */
+  async refresh() {
+    const tokens = await postToken(this.deps.http, {
+      grant_type: "refresh_token",
+      refresh_token: this.#stored.refreshToken
+    });
+    this.#stored = {
+      ...this.#stored,
+      refreshToken: tokens.refreshToken ?? this.#stored.refreshToken,
+      idToken: tokens.idToken,
+      expiresAt: this.deps.clock.now().getTime() + tokens.lifetimeMs
+    };
+    await this.#session.save(this.#stored);
+    return tokens.idToken;
+  }
+};
+
+// providers/dhl_deutsche_post/de-live.ts
+var ON_MAP = /* @__PURE__ */ new Set(["ok", "reduced"]);
+var KNOWN = /* @__PURE__ */ new Set([...ON_MAP, "finished", "n/a", "notavailable", "invalid"]);
+function liveTracking(element) {
+  const details = element["sendungsdetails"];
+  if (typeof details !== "object" || details === null || Array.isArray(details)) return null;
+  const live = details["liveTracking"];
+  return typeof live === "object" && live !== null && !Array.isArray(live) ? live : null;
+}
+function coordinates(value) {
+  if (typeof value !== "object" || value === null) return null;
+  const { lat, lng } = value;
+  if (typeof lat !== "number" || typeof lng !== "number") return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { latitude: lat, longitude: lng };
+}
+function liveTargetOf(element) {
+  const live = liveTracking(element);
+  const pieceCode = asString(element["id"]);
+  const state = live === null ? null : asString(live["state"]);
+  if (live === null || pieceCode === null || state === null || !ON_MAP.has(state)) return null;
+  return { ref: { pieceCode }, mapShown: live["authorized"] === true };
+}
+var BUCKETS = /^CD(10|20|30|40|50)$/;
+var NEAR = /* @__PURE__ */ new Set(["CD01", "CD02"]);
+function stopsOf(deps, live) {
+  const countdown = live["countdown"];
+  if (typeof countdown === "number" && Number.isInteger(countdown) && countdown >= 0) {
+    return { stopsAway: countdown, message: null };
+  }
+  const key = asString(live["countdownTextKey"]);
+  const bucket = key === null ? null : BUCKETS.exec(key);
+  if (bucket?.[1] !== void 0) {
+    return {
+      stopsAway: Number(bucket[1]),
+      message: `Noch etwas mehr als ${bucket[1]} Zustellstopps`
+    };
+  }
+  if (key !== null && !NEAR.has(key)) deps.reportUnknown("live_countdown", key);
+  return { stopsAway: null, message: null };
+}
+function readingOf(deps, element) {
+  const live = liveTracking(element);
+  if (live === null) return null;
+  const state = asString(live["state"]) ?? "";
+  if (!KNOWN.has(state)) deps.reportUnknown("live_state", state);
+  if (state === "finished") {
+    const delivered = element["sendungsdetails"];
+    return {
+      state: delivered["istZugestellt"] === true ? "delivered" : "ended",
+      stopsAway: null,
+      latitude: null,
+      longitude: null,
+      accuracy: null,
+      positionAt: null,
+      message: null
+    };
+  }
+  if (!ON_MAP.has(state) || live["authorized"] !== true) return null;
+  const { stopsAway, message } = stopsOf(deps, live);
+  const van = coordinates(live["tourCoords"]);
+  return {
+    state: stopsAway === 0 || live["countdownTextKey"] === "CD01" ? "next_stop" : "en_route",
+    stopsAway,
+    latitude: van?.latitude ?? null,
+    longitude: van?.longitude ?? null,
+    accuracy: null,
+    // DHL sends no time with the position; the reading's own time stands for it.
+    positionAt: null,
+    message
+  };
+}
+async function readDeLive(deps, refreshToken, target) {
+  const ref = target.ref;
+  const pieceCode = typeof ref?.pieceCode === "string" ? ref.pieceCode : null;
+  if (pieceCode === null) return null;
+  const session = new DeSession(deps, refreshToken);
+  const element = (await fetchEnvelope(deps, session, pieceCode)).find(
+    (entry2) => asString(entry2["id"]) === pieceCode
+  );
+  return element === void 0 ? null : readingOf(deps, element);
+}
+
 // providers/dhl_deutsche_post/de-normalize.ts
 import {
   snapshot,
   objects as objects2,
-  num,
+  num as num2,
   textOf,
   unescapeHtml,
   isoTime,
@@ -162,8 +399,8 @@ var INCOMING = /* @__PURE__ */ new Set(["ANKOMMEND", "EINGEHEND"]);
 var OUTGOING = /* @__PURE__ */ new Set(["ABGEHEND", "AUSGEHEND"]);
 var DROP_FROM_RAW = /abholcode(?!available)|pin$|liveTracking/i;
 function ladderStatus(deps, verlauf) {
-  const value = num(verlauf["fortschritt"], { strings: false });
-  const maximum = num(verlauf["maximalFortschritt"], { strings: false }) ?? 5;
+  const value = num2(verlauf["fortschritt"], { strings: false });
+  const maximum = num2(verlauf["maximalFortschritt"], { strings: false }) ?? 5;
   if (value === null) {
     return null;
   }
@@ -288,159 +525,6 @@ function normalizeDe(deps, element) {
   });
 }
 
-// providers/dhl_deutsche_post/de-session.ts
-import { createHash, randomBytes } from "node:crypto";
-import { z } from "zod";
-import {
-  BoundSession,
-  SignInRejectedError as SignInRejectedError2,
-  TransientError as TransientError2,
-  UnexpectedResponseError as UnexpectedResponseError2,
-  num as num2,
-  parseJsonBody
-} from "open-parcels/provider";
-var signInStateSchema = z.object({ verifier: z.string(), state: z.string() });
-var storedSchema = z.object({
-  refreshToken: z.string(),
-  idToken: z.string().nullable(),
-  expiresAt: z.number()
-});
-function base64Url(bytes) {
-  return bytes.toString("base64url");
-}
-function startSignIn() {
-  const verifier = base64Url(randomBytes(48));
-  const state = base64Url(randomBytes(24));
-  const url = new URL(DE_AUTHORIZE_URL);
-  const params = {
-    response_type: "code",
-    client_id: DE_CLIENT_ID,
-    redirect_uri: DE_REDIRECT_URI,
-    scope: DE_SCOPE,
-    claims: DE_LOGIN_CLAIMS,
-    code_challenge: base64Url(createHash("sha256").update(verifier).digest()),
-    code_challenge_method: "S256",
-    state,
-    nonce: base64Url(randomBytes(24)),
-    prompt: "login"
-  };
-  for (const [key, value] of Object.entries(params)) {
-    url.searchParams.set(key, value);
-  }
-  return { url: url.toString(), state: { verifier, state } };
-}
-function idTokenClaims(idToken) {
-  const payload = idToken.split(".")[1];
-  if (payload === void 0) {
-    return null;
-  }
-  return asObject(parseJsonBody(Buffer.from(payload, "base64url").toString("utf8")));
-}
-async function tokenEndpoint(http) {
-  const response = await http.request(new URL(DE_DISCOVERY_URL), {
-    headers: { accept: "application/json" }
-  });
-  if (response.status !== 200) {
-    throw new TransientError2(`DHL's sign-in discovery answered HTTP ${response.status}.`);
-  }
-  const endpoint = asString(asObject(parseJsonBody(response.body))?.["token_endpoint"]);
-  if (endpoint === null) {
-    throw new UnexpectedResponseError2("DHL's sign-in discovery has no token endpoint.");
-  }
-  const url = new URL(endpoint);
-  if (url.protocol !== "https:" || url.hostname !== "login.dhl.de") {
-    throw new UnexpectedResponseError2("DHL's token endpoint is not on login.dhl.de.");
-  }
-  return url;
-}
-async function postToken(http, form) {
-  const response = await http.request(await tokenEndpoint(http), {
-    method: "POST",
-    headers: {
-      ...DE_TOKEN_HEADERS,
-      authorization: `Basic ${Buffer.from(`${DE_CLIENT_ID}:`).toString("base64")}`
-    },
-    body: new URLSearchParams({ redirect_uri: DE_REDIRECT_URI, ...form })
-  });
-  const body = asObject(parseJsonBody(response.body));
-  const error = asString(body?.["error"]);
-  if ((response.status === 400 || response.status === 401) && (error === "invalid_grant" || error === "unauthorized_client" || error === "invalid_client")) {
-    throw new SignInRejectedError2(`DHL refused the sign-in (${error}).`);
-  }
-  if (response.status !== 200 || body === null) {
-    throw new TransientError2(`DHL's token endpoint answered HTTP ${response.status}.`);
-  }
-  const idToken = asString(body["id_token"]);
-  if (idToken === null) {
-    throw new UnexpectedResponseError2("DHL's token response has no ID token.");
-  }
-  if (!(DE_ACCOUNT_CLAIM in (idTokenClaims(idToken) ?? {}))) {
-    throw new SignInRejectedError2("DHL's ID token is no longer linked to the account.");
-  }
-  const expiresIn = num2(body["expires_in"], { strings: false });
-  return {
-    idToken,
-    refreshToken: asString(body["refresh_token"]),
-    lifetimeMs: expiresIn === null ? DE_TOKEN_LIFETIME_MS : expiresIn * 1e3
-  };
-}
-async function finishSignIn(http, rawState, pasted) {
-  const expected = signInStateSchema.parse(rawState);
-  const url = URL.parse(pasted.trim());
-  if (url === null) {
-    throw new SignInRejectedError2("The pasted text is not an address.");
-  }
-  const code = url.searchParams.get("code");
-  if (url.searchParams.get("state") !== expected.state || code === null) {
-    throw new SignInRejectedError2("The pasted address does not belong to this sign-in.");
-  }
-  const tokens = await postToken(http, {
-    grant_type: "authorization_code",
-    code,
-    code_verifier: expected.verifier
-  });
-  if (tokens.refreshToken === null) {
-    throw new SignInRejectedError2("DHL did not grant offline access.");
-  }
-  return { refreshToken: tokens.refreshToken };
-}
-var DeSession = class {
-  constructor(deps, signedInWith) {
-    this.deps = deps;
-    this.#session = new BoundSession(deps.session, storedSchema, signedInWith);
-    this.#stored = this.#session.load() ?? {
-      refreshToken: signedInWith,
-      idToken: null,
-      expiresAt: 0
-    };
-  }
-  deps;
-  #session;
-  #stored;
-  async idToken() {
-    const { idToken, expiresAt } = this.#stored;
-    if (idToken !== null && this.deps.clock.now().getTime() < expiresAt - DE_TOKEN_MARGIN_MS) {
-      return idToken;
-    }
-    return this.refresh();
-  }
-  /** Renews the ID token. Called once after DHL refused one; callers never loop on it. */
-  async refresh() {
-    const tokens = await postToken(this.deps.http, {
-      grant_type: "refresh_token",
-      refresh_token: this.#stored.refreshToken
-    });
-    this.#stored = {
-      ...this.#stored,
-      refreshToken: tokens.refreshToken ?? this.#stored.refreshToken,
-      idToken: tokens.idToken,
-      expiresAt: this.deps.clock.now().getTime() + tokens.lifetimeMs
-    };
-    await this.#session.save(this.#stored);
-    return tokens.idToken;
-  }
-};
-
 // providers/dhl_deutsche_post/de-account.ts
 async function fetchDeAccount(deps, refreshToken) {
   const session = new DeSession(deps, refreshToken);
@@ -459,7 +543,7 @@ async function fetchDeAccount(deps, refreshToken) {
     if (needsEnrichment(element) || !isNotFound(element)) {
       const parcel = normalizeDe(deps, element);
       if (parcel !== null) {
-        snapshots.push(parcel);
+        snapshots.push({ ...parcel, live: liveTargetOf(element) });
       }
     }
   }
@@ -2212,6 +2296,12 @@ var dhlDeutschePost = defineCarrier({
       throw new SignInRejectedError6("Sign in to your DHL account first.");
     }
     return fetchDeAccount(context, refreshToken);
+  },
+  async readLive(context, target) {
+    const refreshToken = context.secret?.refreshToken;
+    if (context.config.account === "nl" || context.config.account === "pl") return null;
+    if (refreshToken === void 0) return null;
+    return readDeLive(context, refreshToken, target);
   },
   async track(context, barcodes) {
     const letters = barcodes.filter((code) => isDeutschePostCode(code));

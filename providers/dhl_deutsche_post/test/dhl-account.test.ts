@@ -179,7 +179,14 @@ describe("DHL Germany account", () => {
                 zustellzeitfensterVon: "2026-11-18T13:00:00+01:00",
                 zustellzeitfensterBis: "2026-11-18T15:00:00+01:00",
               },
-              liveTracking: { lat: 1, lon: 2 },
+              // The shape dhl.de's tracking page reads (2026-12-18); made-up position.
+              liveTracking: {
+                state: "ok",
+                authorized: true,
+                countdown: 4,
+                tourCoords: { lat: 50.5, lng: 10.5 },
+                destinationCoords: { lat: 50.6, lng: 10.6 },
+              },
             },
           }),
           element(OTHER, {
@@ -224,6 +231,9 @@ describe("DHL Germany account", () => {
       status: "registered",
     });
     expect(JSON.stringify(active?.raw)).not.toContain("liveTracking");
+    // The courier map is offered for the parcel on the van, and for no other.
+    expect(active?.live).toEqual({ ref: { pieceCode: CODE }, mapShown: true });
+    expect(station?.live).toBeNull();
     expect(station).toMatchObject({
       status: "at_pickup_point",
       pickup: true,

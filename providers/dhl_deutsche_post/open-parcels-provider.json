@@ -7,7 +7,7 @@
   "aliases": ["DHL", "Deutsche Post", "Einschreiben", "Warenpost International"],
   "provides": {
     "connections": ["account", "tracking"],
-    "live": false,
+    "live": true,
     "fallback": false
   },
   "permissions": {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineCarrier, pastedRedirect, SignInRejectedError } from "../../provider/api.js";
 import { fetchDeAccount } from "./de-account.js";
+import { readDeLive } from "./de-live.js";
 import { DHL_EMAIL_RULES } from "./email-rules.js";
 import { CARRIER_ID } from "./constants.js";
 import { finishSignIn, startSignIn } from "./de-session.js";
@@ -142,6 +143,13 @@ export const dhlDeutschePost = defineCarrier<Config, Secret>({
       throw new SignInRejectedError("Sign in to your DHL account first.");
     }
     return fetchDeAccount(context, refreshToken);
+  },
+  async readLive(context, target) {
+    // The German account only: its answer carries the courier map for its own parcels.
+    const refreshToken = context.secret?.refreshToken;
+    if (context.config.account === "nl" || context.config.account === "pl") return null;
+    if (refreshToken === undefined) return null;
+    return readDeLive(context, refreshToken, target);
   },
   async track(context, barcodes) {
     const letters = barcodes.filter((code) => isDeutschePostCode(code));
