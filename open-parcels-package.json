@@ -2,7 +2,7 @@
   "schema": 1,
   "package": "official",
   "name": "Open Parcels official",
-  "version": "1.0.47",
+  "version": "1.0.48",
   "items": [
     {
       "kind": "provider",
@@ -69,7 +69,7 @@
         "i18n/it.json": "2287205ecdb44ae0f2e941e7f230754e4a6330a08a2d27dd92619f85d6bcff75",
         "i18n/nl.json": "8e6f746cc622ebff315a55b7ef55bf728c8634ee73ab826c87c7e9cf662277af",
         "i18n/pl.json": "fdfe03ce221a164433d672e4c3b971417b3444907a8de331b488179638dd4485",
-        "open-parcels-provider.json": "5e955d6f37369e65132568a1415b1416a8cf377cbf66723fca3588480caf5b3f",
+        "open-parcels-provider.json": "641615985bee3b41473e3065d4a6f573df596b4cad030687ff8fef55193b7e87",
         "provider.mjs": "90ff6e7a4516ea09310a05918924eec9cae5073588982bf174f8fb8fd6703b55"
       }
     },
@@ -639,7 +639,7 @@
         "i18n/it.json": "02cbe43559ab328e8b94d85b6619d4f27336e11b09c3f8a50eb31043073ea51b",
         "i18n/nl.json": "ed335e0141cfd706e9e5ddc55171cfd5248eaccfb27546d7de71747a85dbf751",
         "i18n/pl.json": "683b705f00857f52a5e9014b4b9604d797b1a3b27576460e41fc5505e2c1e51b",
-        "open-parcels-provider.json": "00cc4a0647189ac0f970519d71458fa464dfc7418a084393d60032346567a241",
+        "open-parcels-provider.json": "3ce1a92dd621d3b5721a5a1f185a953c679169b171055f3a248a5a6660862b57",
         "provider.mjs": "9339f701c40906070dd66eb6a377683d64aa6d68a6b08829b90e7026ee7a5e86"
       }
     },
@@ -1155,7 +1155,7 @@
         "i18n/it.json": "0437a49297bb2c0f6083dea356497c8793516d2c27c154a3167a251bd63de4f2",
         "i18n/nl.json": "6505faf1303ec51f9ffd15020318cdcd2c55a5d6e8ebba53c2655685babb10c8",
         "i18n/pl.json": "8321e7514fffef329ee1fc8815883bfe75d585a3459688c8b54b259874a51348",
-        "open-parcels-provider.json": "667c2a4dc0fb39221bbad3c4ecf353701ce3edee3fa1dab1b897afc2442b12d5",
+        "open-parcels-provider.json": "e80e0cf34cabff1f753058a86070613e46fa30679b7965ba3db7971231bb283c",
         "provider.mjs": "b3c0806429ba5e86eb4399645b0120cd9cd41a0f4baed33f6ed335aa14148854"
       }
     },
