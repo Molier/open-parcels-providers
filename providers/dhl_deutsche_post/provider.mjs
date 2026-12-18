@@ -300,6 +300,15 @@ var DeSession = class {
 };
 
 // providers/dhl_deutsche_post/de-live.ts
+function describeLive(element) {
+  const live = liveTracking(element);
+  if (live === null) return null;
+  return {
+    state: asString(live["state"]),
+    authorized: live["authorized"] === true,
+    fields: Object.keys(live).sort()
+  };
+}
 var ON_MAP = /* @__PURE__ */ new Set(["ok", "reduced"]);
 var KNOWN = /* @__PURE__ */ new Set([...ON_MAP, "finished", "n/a", "notavailable", "invalid"]);
 function liveTracking(element) {
@@ -380,7 +389,9 @@ async function readDeLive(deps, refreshToken, target) {
   const element = (await fetchEnvelope(deps, session, pieceCode)).find(
     (entry2) => asString(entry2["id"]) === pieceCode
   );
-  return element === void 0 ? null : readingOf(deps, element);
+  if (element === void 0) return null;
+  deps.logger.info(describeLive(element) ?? { state: null }, "DHL's courier map was read.");
+  return readingOf(deps, element);
 }
 
 // providers/dhl_deutsche_post/de-normalize.ts
@@ -526,6 +537,11 @@ function normalizeDe(deps, element) {
 }
 
 // providers/dhl_deutsche_post/de-account.ts
+function liveOf(deps, element) {
+  const live = describeLive(element);
+  if (live !== null) deps.logger.info(live, "DHL's courier map for an account parcel.");
+  return liveTargetOf(element);
+}
 async function fetchDeAccount(deps, refreshToken) {
   const session = new DeSession(deps, refreshToken);
   const elements = activeElements(await fetchEnvelope(deps, session));
@@ -543,7 +559,7 @@ async function fetchDeAccount(deps, refreshToken) {
     if (needsEnrichment(element) || !isNotFound(element)) {
       const parcel = normalizeDe(deps, element);
       if (parcel !== null) {
-        snapshots.push({ ...parcel, live: liveTargetOf(element) });
+        snapshots.push({ ...parcel, live: liveOf(deps, element) });
       }
     }
   }

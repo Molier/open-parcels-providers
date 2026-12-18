@@ -3,7 +3,24 @@ import { fetchEnvelope } from "./de-inbox.js";
 import { DeSession } from "./de-session.js";
 import { asString, type Json } from "./util.js";
 
-type Deps = Pick<ProviderContext<unknown, unknown>, "http" | "clock" | "session" | "reportUnknown">;
+type Deps = Pick<
+  ProviderContext<unknown, unknown>,
+  "http" | "clock" | "session" | "reportUnknown" | "logger"
+>;
+
+/**
+ * What DHL says about the courier map, without positions: its state, whether this session may
+ * see it, and which fields came. Logged so a missing map can be told apart from a refused one.
+ */
+export function describeLive(element: Json): Record<string, unknown> | null {
+  const live = liveTracking(element);
+  if (live === null) return null;
+  return {
+    state: asString(live["state"]),
+    authorized: live["authorized"] === true,
+    fields: Object.keys(live).sort(),
+  };
+}
 
 /**
  * dhl.de's live tracking block (`sendungsdetails.liveTracking`), as its tracking page reads it:
@@ -112,5 +129,7 @@ export async function readDeLive(
   const element = (await fetchEnvelope(deps, session, pieceCode)).find(
     (entry) => asString(entry["id"]) === pieceCode,
   );
-  return element === undefined ? null : readingOf(deps, element);
+  if (element === undefined) return null;
+  deps.logger.info(describeLive(element) ?? { state: null }, "DHL's courier map was read.");
+  return readingOf(deps, element);
 }

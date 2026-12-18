@@ -2,11 +2,21 @@ import { type FetchResult, type ParcelSnapshot, type ProviderContext } from "../
 import { DE_ENRICH_LIMIT } from "./constants.js";
 import { asString, type Json } from "./util.js";
 import { activeElements, fetchEnvelope, isNotFound, needsEnrichment } from "./de-inbox.js";
-import { liveTargetOf } from "./de-live.js";
+import { describeLive, liveTargetOf } from "./de-live.js";
 import { normalizeDe } from "./de-normalize.js";
 import { DeSession } from "./de-session.js";
 
-type Deps = Pick<ProviderContext<unknown, unknown>, "http" | "clock" | "session" | "reportUnknown">;
+type Deps = Pick<
+  ProviderContext<unknown, unknown>,
+  "http" | "clock" | "session" | "reportUnknown" | "logger"
+>;
+
+/** The courier map's target; only the signed-in account gets it without the recipient's postcode. */
+function liveOf(deps: Deps, element: Json): ParcelSnapshot["live"] {
+  const live = describeLive(element);
+  if (live !== null) deps.logger.info(live, "DHL's courier map for an account parcel.");
+  return liveTargetOf(element);
+}
 
 /**
  * Everything the German DHL account lists. Bare entries are looked up by number, a few per run;
@@ -29,8 +39,7 @@ export async function fetchDeAccount(deps: Deps, refreshToken: string): Promise<
     if (needsEnrichment(element) || !isNotFound(element)) {
       const parcel = normalizeDe(deps, element);
       if (parcel !== null) {
-        // Only the signed-in account gets the courier map without the recipient's postcode.
-        snapshots.push({ ...parcel, live: liveTargetOf(element) });
+        snapshots.push({ ...parcel, live: liveOf(deps, element) });
       }
     }
   }
