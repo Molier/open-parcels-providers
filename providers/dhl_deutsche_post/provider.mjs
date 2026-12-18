@@ -351,23 +351,27 @@ function stopsOf(deps, live) {
   if (key !== null && !NEAR.has(key)) deps.reportUnknown("live_countdown", key);
   return { stopsAway: null, stopsMore: false, message: null };
 }
+function delivered(element) {
+  const details = element["sendungsdetails"];
+  return typeof details === "object" && details !== null && details["istZugestellt"] === true;
+}
+function ended(state) {
+  return {
+    state,
+    stopsAway: null,
+    latitude: null,
+    longitude: null,
+    accuracy: null,
+    positionAt: null,
+    message: null
+  };
+}
 function readingOf(deps, element) {
   const live = liveTracking(element);
-  if (live === null) return null;
+  if (live === null) return delivered(element) ? ended("delivered") : null;
   const state = asString(live["state"]) ?? "";
   if (!KNOWN.has(state)) deps.reportUnknown("live_state", state);
-  if (state === "finished") {
-    const delivered = element["sendungsdetails"];
-    return {
-      state: delivered["istZugestellt"] === true ? "delivered" : "ended",
-      stopsAway: null,
-      latitude: null,
-      longitude: null,
-      accuracy: null,
-      positionAt: null,
-      message: null
-    };
-  }
+  if (state === "finished") return ended(delivered(element) ? "delivered" : "ended");
   if (!ON_MAP.has(state) || live["authorized"] !== true) return null;
   const { stopsAway, stopsMore, message } = stopsOf(deps, live);
   const van = coordinates(live["tourCoords"]);
@@ -515,20 +519,20 @@ function normalizeDe(deps, element) {
   const ladder = outgoing ? null : ladderStatus(deps, verlauf);
   const flag = details["istZugestellt"];
   const returning = details["retoure"] === true || details["ruecksendung"] === true;
-  const delivered = !returning && (typeof flag === "boolean" ? flag : ladder === "delivered");
-  let status = delivered ? "delivered" : ladder;
+  const delivered2 = !returning && (typeof flag === "boolean" ? flag : ladder === "delivered");
+  let status = delivered2 ? "delivered" : ladder;
   const texts = history(events);
   status ??= texts.findLast((e) => e.status !== null)?.status ?? null;
   let pickupPoint = null;
   const station = asString(zustellung["packageStationType"]);
-  if (!delivered && status === "out_for_delivery" && station?.startsWith("PACKAGE_STATION") === true && zustellung["abholcodeAvailable"] === true) {
+  if (!delivered2 && status === "out_for_delivery" && station?.startsWith("PACKAGE_STATION") === true && zustellung["abholcodeAvailable"] === true) {
     status = "at_pickup_point";
     pickupPoint = pickupPointFrom(events);
   }
   if (returning) {
     status = "returning";
   }
-  const planned = delivered ? { from: null, to: null } : window(zustellung, asObject(details["liveTracking"]));
+  const planned = delivered2 ? { from: null, to: null } : window(zustellung, asObject(details["liveTracking"]));
   const rawStatus = asString(verlauf["status"]) ?? asString(verlauf["kurzStatus"]);
   return snapshot({
     carrier: "dhl_deutsche_post",
@@ -536,8 +540,8 @@ function normalizeDe(deps, element) {
     direction: outgoing ? "sending" : "receiving",
     status,
     rawStatus: rawStatus === null ? null : textOf(rawStatus),
-    delivered,
-    deliveredAt: delivered ? isoTime(verlauf["datumAktuellerStatus"], { naive: { zone: BERLIN } }) : null,
+    delivered: delivered2,
+    deliveredAt: delivered2 ? isoTime(verlauf["datumAktuellerStatus"], { naive: { zone: BERLIN } }) : null,
     expectedFrom: planned.from,
     expectedTo: planned.to,
     pickup: status === "at_pickup_point",
@@ -830,7 +834,7 @@ function normalizeIberia(deps, code, raw) {
   if (status === "in_transit" && mapped.some((m) => m.status === "returning")) {
     status = "returning";
   }
-  const delivered = status === "delivered";
+  const delivered2 = status === "delivered";
   const pickup = raw["DeliveredInServicePoint"] === true || // Codes that put the parcel on its way to, or at, a ServicePoint carry `pickup`.
   events.some((e) => iberia(text(e["Code"]))?.pickup === true);
   const history3 = mapped.flatMap(({ event, status: eventStatus }) => {
@@ -844,8 +848,8 @@ function normalizeIberia(deps, code, raw) {
     trackingNumber: code,
     status,
     rawStatus: newest === void 0 ? null : wording(newest),
-    delivered,
-    deliveredAt: delivered && decided !== void 0 ? eventTime(decided.event) : null,
+    delivered: delivered2,
+    deliveredAt: delivered2 && decided !== void 0 ? eventTime(decided.event) : null,
     pickup,
     pickupPoint: pickup ? text(asObject2(raw["ServicePoint"])["Name"]) : null,
     url: publicTrackingUrl(code),
@@ -938,16 +942,16 @@ function normalizeGateway(deps, code, raw) {
   const deliveredAt = isoTime2(raw["deliveredAt"], { naive: "reject" });
   const latest = last === void 0 ? null : mapEvent2(deps, last);
   const status = deliveredAt !== null && latest === null ? "delivered" : latest;
-  const delivered = status === "delivered";
+  const delivered2 = status === "delivered";
   const pickup = status === "at_pickup_point";
   return snapshot3({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     status,
     rawStatus: last === void 0 ? null : asString(last["status"]) ?? asString(last["category"]),
-    delivered,
-    deliveredAt: delivered ? deliveredAt : null,
-    expectedFrom: delivered ? null : isoTime2(last?.["momentIndication"], { naive: "reject" }),
+    delivered: delivered2,
+    deliveredAt: delivered2 ? deliveredAt : null,
+    expectedFrom: delivered2 ? null : isoTime2(last?.["momentIndication"], { naive: "reject" }),
     pickup,
     url: publicTrackingUrl(code),
     history: history3,
@@ -1049,7 +1053,7 @@ function normalizeNl(deps, parcel, sent) {
     return null;
   }
   const status = mapEvent2(deps, parcel);
-  const delivered = text2(parcel["category"]) === "DELIVERED";
+  const delivered2 = text2(parcel["category"]) === "DELIVERED";
   const destination = asObject3(parcel["destination"]);
   const pickup = text2(destination["locationType"]) === "SERVICEPOINT";
   const window2 = deliveryWindow(parcel);
@@ -1058,12 +1062,12 @@ function normalizeNl(deps, parcel, sent) {
     trackingNumber: barcode,
     direction: sent || parcel["isReturn"] === true ? "sending" : "receiving",
     // A finished return also says DELIVERED: it is back with the sender.
-    status: delivered ? "delivered" : status,
+    status: delivered2 ? "delivered" : status,
     rawStatus: text2(parcel["status"]) ?? text2(parcel["category"]),
-    delivered,
-    deliveredAt: delivered ? window2.from : null,
-    expectedFrom: delivered ? null : window2.from,
-    expectedTo: delivered ? null : window2.to,
+    delivered: delivered2,
+    deliveredAt: delivered2 ? window2.from : null,
+    expectedFrom: delivered2 ? null : window2.from,
+    expectedTo: delivered2 ? null : window2.to,
     pickup,
     pickupPoint: pickup ? text2(destination["name"]) : null,
     sender: text2(asObject3(parcel["sender"])["name"]),
@@ -1257,7 +1261,7 @@ function plStatus(raw, step, report) {
 var utc = (value) => isoTime4(value, { naive: "utc" });
 function publicSnapshot(code, raw, report) {
   const status = plStatus(text4(raw["status"]), text4(raw["timelineStep"]), report);
-  const delivered = status === "delivered";
+  const delivered2 = status === "delivered";
   const shipmentNumber = text4(raw["shipmentNumber"]);
   return snapshot5({
     carrier: "dhl_deutsche_post",
@@ -1265,10 +1269,10 @@ function publicSnapshot(code, raw, report) {
     externalRef: shipmentNumber !== null && shipmentNumber !== code ? shipmentNumber : null,
     status,
     rawStatus: text4(raw["step"]) ?? text4(raw["status"]),
-    delivered,
-    deliveredAt: delivered ? utc(raw["receiptDateUtc"]) ?? utc(raw["deliveryDateUtc"]) : null,
-    expectedFrom: delivered ? null : utc(raw["planOfDeliveryFromUtc"]),
-    expectedTo: delivered ? null : utc(raw["planOfDeliveryToUtc"]),
+    delivered: delivered2,
+    deliveredAt: delivered2 ? utc(raw["receiptDateUtc"]) ?? utc(raw["deliveryDateUtc"]) : null,
+    expectedFrom: delivered2 ? null : utc(raw["planOfDeliveryFromUtc"]),
+    expectedTo: delivered2 ? null : utc(raw["planOfDeliveryToUtc"]),
     pickup: status === "at_pickup_point",
     sender: text4(raw["sender"]),
     raw: Object.fromEntries(Object.entries(raw).filter(([key]) => key !== "shipmentPin"))
@@ -1404,14 +1408,14 @@ function accountSnapshot(raw, report) {
   }
   const timeline = asObject6(raw["menuTimelineLabel"]);
   const status = plStatus(text5(raw["status"]), text5(timeline["status"]), report);
-  const delivered = status === "delivered";
+  const delivered2 = status === "delivered";
   return snapshot6({
     carrier: "dhl_deutsche_post",
     trackingNumber: number,
     status,
     rawStatus: text5(raw["status"]),
-    delivered,
-    deliveredAt: delivered ? isoTime5(timeline["dateUtc"], { naive: "utc" }) : null,
+    delivered: delivered2,
+    deliveredAt: delivered2 ? isoTime5(timeline["dateUtc"], { naive: "utc" }) : null,
     pickup: status === "at_pickup_point",
     sender: text5(raw["sender"]),
     // The locker PIN never leaves the provider.
@@ -1561,7 +1565,7 @@ function normalizeSweden(deps, code, raw) {
   const status = overall(raw, events, method, (key) => {
     deps.reportUnknown("status_code", key);
   });
-  const delivered = status === "delivered";
+  const delivered2 = status === "delivered";
   const handover = events.findLast((e) => isHandover(e, method)) ?? events.at(-1);
   const pickup = method !== null && !HOME_METHODS.has(method);
   const history3 = events.flatMap((event) => {
@@ -1574,8 +1578,8 @@ function normalizeSweden(deps, code, raw) {
     trackingNumber: code,
     status,
     rawStatus: text6(events.at(-1)?.["eventText"]),
-    delivered,
-    deliveredAt: delivered ? isoTime6(handover?.["occuredAtTime"], { naive: "utc", epoch: "ms" }) : null,
+    delivered: delivered2,
+    deliveredAt: delivered2 ? isoTime6(handover?.["occuredAtTime"], { naive: "utc", epoch: "ms" }) : null,
     pickup,
     pickupPoint: pickup ? text6(asObject7(raw["servicePoint"])["name"]) : null,
     url: publicTrackingUrl(code),
@@ -1980,15 +1984,15 @@ function normalize(deps, code, element, language) {
   } else {
     status = texts.findLast((e) => e.status !== null)?.status ?? (current === null ? null : textStatus(current)) ?? ladderStatus2(verlauf);
   }
-  const delivered = status === "delivered";
-  const deliveredAt = delivered ? isoTime7(verlauf["datumAktuellerStatus"], { naive: { zone: BERLIN } }) ?? texts.findLast((e) => e.status === "delivered")?.at ?? null : null;
+  const delivered2 = status === "delivered";
+  const deliveredAt = delivered2 ? isoTime7(verlauf["datumAktuellerStatus"], { naive: { zone: BERLIN } }) ?? texts.findLast((e) => e.status === "delivered")?.at ?? null : null;
   const echoed = text7(asObject8(details["sendungsnummern"])["sendungsnummer"]);
   return snapshot8({
     carrier: CARRIER_ID,
     trackingNumber: code,
     status,
     rawStatus: current ?? texts.at(-1)?.rawStatus ?? null,
-    delivered,
+    delivered: delivered2,
     deliveredAt,
     pickup: status === "at_pickup_point",
     url: publicTrackingUrl2(normalizeCode(code), language),
@@ -2115,21 +2119,21 @@ function normalizeUnified(deps, code, shipment) {
   }
   history3.sort((a, b) => epoch3(a.at) - epoch3(b.at));
   const mapped = mapCode(deps, status);
-  const delivered = asString(status["statusCode"]) === "delivered";
+  const delivered2 = asString(status["statusCode"]) === "delivered";
   const frame = asObject(shipment["estimatedDeliveryTimeFrame"]);
   const eta = isoTime8(shipment["estimatedTimeOfDelivery"], { naive: "reject" });
   const from = isoTime8(frame?.["estimatedFrom"], { naive: "reject" }) ?? eta;
   const to = isoTime8(frame?.["estimatedThrough"], { naive: "reject" }) ?? eta;
-  const deliveredAt = delivered ? history3.findLast((e) => e.status === "delivered")?.at ?? isoTime8(status["timestamp"], { naive: "reject" }) : null;
+  const deliveredAt = delivered2 ? history3.findLast((e) => e.status === "delivered")?.at ?? isoTime8(status["timestamp"], { naive: "reject" }) : null;
   return snapshot9({
     carrier: "dhl_deutsche_post",
     trackingNumber: code,
     status: mapped,
     rawStatus: asString(status["status"]) ?? asString(status["statusCode"]),
-    delivered,
+    delivered: delivered2,
     deliveredAt,
-    expectedFrom: delivered ? null : from,
-    expectedTo: delivered ? null : to,
+    expectedFrom: delivered2 ? null : from,
+    expectedTo: delivered2 ? null : to,
     url: publicTrackingUrl(code),
     weightKg: weightKg2(asObject(shipment["details"])),
     history: history3,
