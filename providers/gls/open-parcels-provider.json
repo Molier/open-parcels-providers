@@ -3,6 +3,7 @@
   "id": "gls",
   "name": "GLS",
   "logo_url": "https://www.gls-pakete.de/apple-touch-icon.png",
+  "brand_colors": ["#061ab1", "#ffd100"],
   "countries": [
     "NL",
     "DE",

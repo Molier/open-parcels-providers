@@ -3,6 +3,7 @@
   "id": "postnl",
   "name": "PostNL",
   "logo_url": "https://cdn.postnl.nl/images/icons/svg/logo-postnl-outline.svg",
+  "brand_colors": ["#ff6200", "#ffffff"],
   "countries": ["NL", "BE"],
   "provides": {
     "connections": ["account"],

@@ -3,6 +3,7 @@
   "id": "amazon",
   "name": "Amazon",
   "logo_url": "https://www.aboutamazon.com/apple-touch-icon.png",
+  "brand_colors": ["#232f3e", "#ff9900"],
   "countries": ["DE", "AT", "GB", "US", "IE", "CA", "AU", "IN"],
   "provides": {
     "connections": ["shop"],
