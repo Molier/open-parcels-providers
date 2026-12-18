@@ -186,6 +186,8 @@ describe("DHL Germany account", () => {
                 countdown: 4,
                 tourCoords: { lat: 50.5, lng: 10.5 },
                 destinationCoords: { lat: 50.6, lng: 10.6 },
+                // Narrowed during the tour: newer than the window in `zustellung`.
+                timeframe: { from: "2026-11-18T13:20:00+01:00", to: "2026-11-18T14:50:00+01:00" },
               },
             },
           }),
@@ -222,8 +224,8 @@ describe("DHL Germany account", () => {
     expect(active).toMatchObject({
       status: "out_for_delivery",
       sender: "Beispiel & Co",
-      expectedFrom: "2026-11-18T12:00:00.000Z",
-      expectedTo: "2026-11-18T14:00:00.000Z",
+      expectedFrom: "2026-11-18T12:20:00.000Z",
+      expectedTo: "2026-11-18T13:50:00.000Z",
       url: expect.stringContaining(`piececode=${CODE}`) as string,
     });
     expect(active?.history[0]).toMatchObject({

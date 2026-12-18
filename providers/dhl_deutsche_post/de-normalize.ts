@@ -71,9 +71,16 @@ function pickupPointFrom(events: readonly Json[]): string | null {
   return anchor?.[1] === undefined ? null : textOf(anchor[1]) || null;
 }
 
-function window(zustellung: Json): { from: string | null; to: string | null } {
+function window(zustellung: Json, live: Json | null): { from: string | null; to: string | null } {
   let from = isoTime(zustellung["zustellzeitfensterVon"], { naive: { zone: BERLIN } });
   let to = isoTime(zustellung["zustellzeitfensterBis"], { naive: { zone: BERLIN } });
+  // On the delivery day the courier map's window is the newest one; it narrows during the tour.
+  const timeframe = live === null ? null : asObject(live["timeframe"]);
+  if (timeframe !== null) {
+    const liveFrom = isoTime(timeframe["from"], { naive: { zone: BERLIN } });
+    const liveTo = isoTime(timeframe["to"], { naive: { zone: BERLIN } });
+    if (liveFrom !== null && liveTo !== null) return { from: liveFrom, to: liveTo };
+  }
   if (from === null && to === null) {
     from =
       isoTime(zustellung["zustellzeitfenster"], { naive: { zone: BERLIN } }) ??
@@ -150,7 +157,9 @@ export function normalizeDe(deps: Deps, element: Json): ParcelSnapshot | null {
   if (returning) {
     status = "returning";
   }
-  const planned = delivered ? { from: null, to: null } : window(zustellung);
+  const planned = delivered
+    ? { from: null, to: null }
+    : window(zustellung, asObject(details["liveTracking"]));
   const rawStatus = asString(verlauf["status"]) ?? asString(verlauf["kurzStatus"]);
 
   return snapshot({
