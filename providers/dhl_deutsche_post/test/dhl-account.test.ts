@@ -274,16 +274,18 @@ describe("DHL Germany account", () => {
     ]);
     const context = world.context({ refreshToken: REFRESH });
     const target = { ref: { pieceCode: CODE }, mapShown: true };
-    const readLive = dhlDeutschePost.readLive;
-    if (readLive === undefined) throw new Error("DHL reads no courier map");
-    const first = await readLive(context, target);
+    const read = async () => {
+      if (dhlDeutschePost.readLive === undefined) throw new Error("DHL reads no courier map");
+      return dhlDeutschePost.readLive(context, target);
+    };
+    const first = await read();
     expect(first).toMatchObject({ stopsAway: 10, stopsMore: true, latitude: 50.5 });
-    expect(await readLive(context, target)).toEqual(first);
+    expect(await read()).toEqual(first);
     const asked = () => world.calls.filter((c) => c.url.hostname === "www.dhl.de");
     expect(asked()).toHaveLength(1);
     expect(asked()[0]?.url.searchParams.get("cid")).toBe("livetracking");
     world.clock.advance(61_000);
-    await readLive(context, target);
+    await read();
     expect(asked()).toHaveLength(2);
   });
 
