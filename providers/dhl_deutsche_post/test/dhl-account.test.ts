@@ -246,6 +246,45 @@ describe("DHL Germany account", () => {
     const inboxCall = world.calls.find((c) => c.url.hostname === "www.dhl.de");
     expect(header(inboxCall, "cookie")).toBe(`dhli=${idToken(true, "first")}`);
     expect(inboxCall?.init.redirect).toBe("manual");
+    // English, the main language, as the app's list asks (cid=app).
+    expect(inboxCall?.url.searchParams.get("language")).toBe("en");
+    expect(inboxCall?.url.searchParams.get("cid")).toBe("app");
+  });
+
+  it("reads the courier map as dhl.de's refresh does, at most once a minute", async () => {
+    const world = new World();
+    discovery(world);
+    tokens(world, [tokenResponse("first")]);
+    inbox(world, [
+      json({
+        sendungen: [
+          element(CODE, {
+            verlauf: { fortschritt: 4 },
+            details: {
+              liveTracking: {
+                state: "ok",
+                authorized: true,
+                countdownTextKey: "CD10",
+                tourCoords: { lat: 50.5, lng: 10.5 },
+              },
+            },
+          }),
+        ],
+      }),
+    ]);
+    const context = world.context({ refreshToken: REFRESH });
+    const target = { ref: { pieceCode: CODE }, mapShown: true };
+    const readLive = dhlDeutschePost.readLive;
+    if (readLive === undefined) throw new Error("DHL reads no courier map");
+    const first = await readLive(context, target);
+    expect(first).toMatchObject({ stopsAway: 10, stopsMore: true, latitude: 50.5 });
+    expect(await readLive(context, target)).toEqual(first);
+    const asked = () => world.calls.filter((c) => c.url.hostname === "www.dhl.de");
+    expect(asked()).toHaveLength(1);
+    expect(asked()[0]?.url.searchParams.get("cid")).toBe("livetracking");
+    world.clock.advance(61_000);
+    await readLive(context, target);
+    expect(asked()).toHaveLength(2);
   });
 
   it("reuses a valid ID token and saves a rotated refresh token", async () => {

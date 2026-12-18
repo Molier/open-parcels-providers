@@ -47,7 +47,7 @@ export const DE_TOKEN_HEADERS: Readonly<Record<string, string>> = {
   "content-type": "application/x-www-form-urlencoded",
   origin: "https://login.dhl.de",
   "user-agent": carrierKey(CARRIER_ID, "de_token_user_agent"),
-  "accept-language": "de-de",
+  "accept-language": "en",
 };
 export const DE_TRACKING_URL = "https://www.dhl.de/int-verfolgen/data/search";
 export const DE_TRACKING_HEADERS: Readonly<Record<string, string>> = {

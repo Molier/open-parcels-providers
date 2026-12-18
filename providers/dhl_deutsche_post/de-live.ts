@@ -118,9 +118,15 @@ export function readingOf(deps: Pick<Deps, "reportUnknown">, element: Json): Liv
   };
 }
 
+/** dhl.de's own page asks again at most once a minute (`liveTrackingRefreshTime`). */
+const LIVE_REFRESH_MS = 60_000;
+/** The last reading per parcel, answered again until it is a minute old. */
+const lastReadings = new Map<string, { at: number; reading: LiveReading | null }>();
+
 /**
- * Reads the courier map of one parcel through the German account, as the next run would: the
- * same tracking answer, asked for that one parcel. Null without a German account sign-in.
+ * Reads the courier map of one parcel through the German account, as dhl.de's "Status
+ * aktualisieren" does (`cid=livetracking`), at most once a minute per parcel. Null without a
+ * German account sign-in.
  */
 export async function readDeLive(
   deps: Deps,
@@ -130,11 +136,17 @@ export async function readDeLive(
   const ref = target.ref as { pieceCode?: unknown } | null;
   const pieceCode = typeof ref?.pieceCode === "string" ? ref.pieceCode : null;
   if (pieceCode === null) return null;
+  const now = deps.clock.now().getTime();
+  const last = lastReadings.get(pieceCode);
+  if (last !== undefined && now - last.at < LIVE_REFRESH_MS) return last.reading;
   const session = new DeSession(deps, refreshToken);
-  const element = (await fetchEnvelope(deps, session, pieceCode)).find(
+  const element = (await fetchEnvelope(deps, session, pieceCode, "livetracking")).find(
     (entry) => asString(entry["id"]) === pieceCode,
   );
-  if (element === undefined) return null;
-  deps.logger.info(describeLive(element) ?? { state: null }, "DHL's courier map was read.");
-  return readingOf(deps, element);
+  const reading = element === undefined ? null : readingOf(deps, element);
+  if (element !== undefined) {
+    deps.logger.info(describeLive(element) ?? { state: null }, "DHL's courier map was read.");
+  }
+  lastReadings.set(pieceCode, { at: now, reading });
+  return reading;
 }

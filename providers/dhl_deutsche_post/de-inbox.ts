@@ -13,14 +13,18 @@ import type { DeSession } from "./de-session.js";
 
 type Deps = Pick<ProviderContext<unknown, unknown>, "http">;
 
-async function requestOnce(deps: Deps, idToken: string, pieceCode: string | null) {
+/** `cid` as dhl.de's own page sends it: `app` for the list, `livetracking` for a map refresh. */
+type Cid = "app" | "livetracking";
+
+async function requestOnce(deps: Deps, idToken: string, pieceCode: string | null, cid: Cid) {
   const url = new URL(DE_TRACKING_URL);
   if (pieceCode !== null) {
     url.searchParams.set("piececode", pieceCode);
   }
   url.searchParams.set("noRedirect", "true");
-  url.searchParams.set("language", "de");
-  url.searchParams.set("cid", "app");
+  // English, the main language; the shared rules map dhl.de's English texts as the German ones.
+  url.searchParams.set("language", "en");
+  url.searchParams.set("cid", cid);
   // The ID token goes to www.dhl.de only; redirects are not followed so it never leaves.
   return deps.http.request(url, {
     headers: { ...DE_TRACKING_HEADERS, cookie: `${DE_COOKIE_NAME}=${idToken}` },
@@ -36,10 +40,11 @@ export async function fetchEnvelope(
   deps: Deps,
   session: DeSession,
   pieceCode: string | null = null,
+  cid: Cid = "app",
 ): Promise<Json[]> {
-  let response = await requestOnce(deps, await session.idToken(), pieceCode);
+  let response = await requestOnce(deps, await session.idToken(), pieceCode, cid);
   if (response.status === 401) {
-    response = await requestOnce(deps, await session.refresh(), pieceCode);
+    response = await requestOnce(deps, await session.refresh(), pieceCode, cid);
     if (response.status === 401) {
       throw new SignInRejectedError("DHL refused the renewed session.");
     }
@@ -49,7 +54,8 @@ export async function fetchEnvelope(
   }
   // Not JSON is most likely a consent or challenge page: stop instead of guessing.
   const body = readObject(response, "DHL's tracking endpoint");
-  if (body["rateLimited"] === true) {
+  // The answer says so itself (HTTP 200): `rateLimited`, or `isRateLimited` as the page reads it.
+  if (body["rateLimited"] === true || body["isRateLimited"] === true) {
     throw new RateLimitedError("DHL's tracking endpoint reported a rate limit.", undefined);
   }
   if (!Array.isArray(body["sendungen"])) {
