@@ -1739,7 +1739,7 @@ var AMAZON_EMAIL_RULES = [
       ],
       tracking_url: [
         {
-          pattern: '(?<tracking_url>https://www\\.amazon\\.[a-z.]+/(?:gp/your-account/ship-track|progress-tracker/package|gp/css/shiptrack)[^\\s"<>]*)',
+          pattern: '(?<tracking_url>https://www\\.amazon\\.(?:com?\\.)?[a-z]{2,3}/(?:gp/your-account/ship-track|progress-tracker/package|gp/css/shiptrack)[^\\s"<>]*)',
           in: ["text", "html"]
         }
       ]

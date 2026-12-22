@@ -243,7 +243,7 @@ export const AMAZON_EMAIL_RULES: readonly EmailRuleDefinition[] = [
       tracking_url: [
         {
           pattern:
-            '(?<tracking_url>https://www\\.amazon\\.[a-z.]+/(?:gp/your-account/ship-track|progress-tracker/package|gp/css/shiptrack)[^\\s"<>]*)',
+            '(?<tracking_url>https://www\\.amazon\\.(?:com?\\.)?[a-z]{2,3}/(?:gp/your-account/ship-track|progress-tracker/package|gp/css/shiptrack)[^\\s"<>]*)',
           in: ["text", "html"],
         },
       ],
