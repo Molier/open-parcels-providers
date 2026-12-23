@@ -6,7 +6,7 @@
   "brand_colors": ["#ff6200", "#ffffff"],
   "countries": ["NL", "BE"],
   "provides": {
-    "connections": ["account"],
+    "connections": ["account", "tracking"],
     "live": false,
     "fallback": false
   },
@@ -20,6 +20,11 @@
     "image_hosts": [],
     "secrets": ["token"],
     "session": true,
-    "user_agent": false
+    "user_agent": false,
+    "home_postcode": true
+  },
+  "tracking": {
+    "accepts": "^3S(?:[A-Z](?:[0-9]{10}|[0-9]{12})|[A-Z]{2}(?:[0-9]{9}|[0-9]{11})|[A-Z]{3}(?:[0-9]{8}|[0-9]{10})|[A-Z]{4}(?:[0-9]{7}|[0-9]{9}))$",
+    "needs_postcode": true
   }
 }

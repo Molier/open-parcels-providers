@@ -1,4 +1,8 @@
 {
+  "Country": "Kraj",
+  "No sign-in": "Bez logowania",
+  "Postcode": "Kod pocztowy",
   "Refresh token": "Token odświeżania",
-  "Sign in in your browser": "Zaloguj się w przeglądarce"
+  "Sign in in your browser": "Zaloguj się w przeglądarce",
+  "The recipient's postcode; PostNL's tracking needs it with every tracking number.": "Kod pocztowy odbiorcy; śledzenie PostNL wymaga go przy każdym numerze przesyłki."
 }

@@ -1,4 +1,3 @@
-import { z } from "zod";
 import {
   asObject,
   defineCarrier,
@@ -14,10 +13,11 @@ import {
   type ParcelSnapshot,
   type ProviderContext,
 } from "../../provider/api.js";
+import { API_HOST, configSchema, secretSchema, type Config, type Secret } from "./config.js";
 import { finishSignIn, LOGIN_HOST, PostnlSession, startSignIn } from "./auth.js";
 import { CARRIER_ID, shipmentSnapshot } from "./parcel.js";
+import { track } from "./tracking.js";
 
-const API_HOST = "jouw.postnl.nl";
 const STRINGS = { numbers: false } as const;
 /** At most this many track & trace calls per run; delivered parcels never need one. */
 const DETAIL_LIMIT = 25;
@@ -32,13 +32,6 @@ fragment shipment on TrackedShipmentResultType {
   key creationDateTime title barcode delivered deliveredTimeStamp deliveryWindowFrom
   deliveryWindowTo deliveryWindowType detailsUrl shipmentType receiverTitle deliveryAddressType
 }`;
-
-const configSchema = z.object({});
-const secretSchema = z
-  .object({ refreshToken: z.string().min(1).meta({ title: "Refresh token" }) })
-  .nullable();
-type Config = z.infer<typeof configSchema>;
-type Secret = z.infer<typeof secretSchema>;
 
 /** A signed-in request. PostNL refusing the token leads to one refresh, never more. */
 async function signed(
@@ -144,15 +137,22 @@ async function fetchAccount(context: ProviderContext<Config, Secret>) {
   return { snapshots, complete: true };
 }
 
-/** PostNL: the account's tracked shipments, signed in through PostNL's own login page. */
+/**
+ * PostNL: the account's tracked shipments, signed in through PostNL's own login page, or single
+ * numbers through its public track & trace, which needs no account.
+ */
 export const postnl = defineCarrier<Config, Secret>({
   id: CARRIER_ID,
   configSchema,
   secretSchema,
-  signIn: pastedRedirect<Config, Secret>({
-    start: () => Promise.resolve(startSignIn()),
-    finish: (context, state, pasted) => finishSignIn(context.http, state, pasted),
-  }),
+  signIn: [
+    pastedRedirect<Config, Secret>({
+      kinds: ["account"],
+      start: () => Promise.resolve(startSignIn()),
+      finish: (context, state, pasted) => finishSignIn(context.http, state, pasted),
+    }),
+    { type: "none", kinds: ["tracking"] },
+  ],
   http: {
     limits: {
       [API_HOST]: { intervalMs: 4_000, burst: 2 },
@@ -161,4 +161,5 @@ export const postnl = defineCarrier<Config, Secret>({
     },
   },
   fetchAccount,
+  track,
 });

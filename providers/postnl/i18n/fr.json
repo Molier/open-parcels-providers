@@ -1,4 +1,8 @@
 {
+  "Country": "Pays",
+  "No sign-in": "Aucune connexion",
+  "Postcode": "Code postal",
   "Refresh token": "Jeton d’actualisation",
-  "Sign in in your browser": "Se connecter dans votre navigateur"
+  "Sign in in your browser": "Se connecter dans votre navigateur",
+  "The recipient's postcode; PostNL's tracking needs it with every tracking number.": "Le code postal du destinataire ; le suivi de PostNL l’exige avec chaque numéro de suivi."
 }

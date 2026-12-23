@@ -1,4 +1,8 @@
 {
+  "Country": "Paese",
+  "No sign-in": "Nessun accesso",
+  "Postcode": "CAP",
   "Refresh token": "Token di aggiornamento",
-  "Sign in in your browser": "Accedi nel browser"
+  "Sign in in your browser": "Accedi nel browser",
+  "The recipient's postcode; PostNL's tracking needs it with every tracking number.": "Il CAP del destinatario; il tracciamento di PostNL lo richiede con ogni numero di tracciamento."
 }
